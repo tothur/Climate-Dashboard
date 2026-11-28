@@ -13,6 +13,8 @@ interface PathwaysPanelProps {
   data: PathwaysData;
   /** The latest observed year is still in progress (year to date). */
   partialLatest: boolean;
+  /** Long-term warming to date (10-year mean of daily values), which the headline reports. */
+  longTermWarming: { value: number; throughLabel: string } | null;
   /** The reference period of the anomalies, e.g. "1850–1900". */
   referenceLabel: string;
   unit: string;
@@ -30,7 +32,7 @@ interface PathwaysPanelProps {
 
 const COPY = {
   en: {
-    soFar: "so far",
+    longTermKicker: (through: string) => `Long-term warming · 10-year average to ${through}`,
     vsReference: (label: string) => `vs ${label}`,
     observed: "Observed",
     observedAnnual: "Observed annual",
@@ -48,7 +50,7 @@ const COPY = {
     firstAbove: (level: string, year: number) => `First calendar year above ${level}: ${year}`,
   },
   hu: {
-    soFar: "eddig",
+    longTermKicker: (through: string) => `Hosszú távú melegedés · 10 éves átlag, ${through}`,
     vsReference: (label: string) => `${/^1/.test(label) ? "az" : "a"} ${label}-as szinthez képest`,
     observed: "Mért",
     observedAnnual: "Mért éves érték",
@@ -84,6 +86,7 @@ export function PathwaysPanel({
   anchorId,
   data,
   partialLatest,
+  longTermWarming,
   referenceLabel,
   unit,
   language,
@@ -170,12 +173,12 @@ export function PathwaysPanel({
     <div className="daily-context-intro pathways-intro">
       <div className="daily-context-headline">
         <p className="daily-context-kicker">
-          {ready ? `${data.latest.year}${partialLatest ? ` ${copy.soFar}` : ""} · ${copy.vsReference(referenceLabel)}` : " "}
+          {ready && longTermWarming ? `${copy.longTermKicker(longTermWarming.throughLabel)} · ${copy.vsReference(referenceLabel)}` : " "}
         </p>
         <p className="daily-context-value">
-          {ready ? (
+          {ready && longTermWarming ? (
             <>
-              {formatNumber(data.latest.value, 2, data.latest.value > 0)}
+              {formatNumber(longTermWarming.value, 2, longTermWarming.value > 0)}
               <small>{unit}</small>
             </>
           ) : (

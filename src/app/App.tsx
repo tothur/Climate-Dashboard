@@ -2628,14 +2628,17 @@ export function App() {
       ),
     [annualGlobalMeanAnomalyPoints, language]
   );
-  // Tipping thresholds are defined against long-term global warming, not a
-  // single year (which El Niño or La Niña can move by a tenth or two), so the
-  // ladder compares them with the mean of the last ten years of daily values.
-  const currentTippingWarming = useMemo(() => {
+  // Long-term warming to date: the mean of the last ten years of daily values,
+  // so a single El Niño or La Niña year (a tenth or two either way) barely
+  // moves it. The pathways headline reports it, and the tipping ladder
+  // compares its thresholds, which are defined against long-term warming, with it.
+  const longTermWarming = useMemo(() => {
     if (!dailyGlobalMeanAnomalyMetric) return null;
     const decadeMean = trailingMeanByDays(dailyGlobalMeanAnomalyMetric.points, LONG_TERM_WARMING_DAYS, 0.9);
-    return decadeMean.length ? decadeMean[decadeMean.length - 1].value : null;
+    const latest = decadeMean[decadeMean.length - 1];
+    return latest ? { value: latest.value, date: latest.date } : null;
   }, [dailyGlobalMeanAnomalyMetric]);
+  const currentTippingWarming = longTermWarming?.value ?? null;
   const tippingLadderItems = useMemo<TippingLadderItem[]>(
     () =>
       MCKAY_TIPPING_POINTS.map((tippingPoint) => ({
@@ -4495,6 +4498,7 @@ export function App() {
                       title={t.longRangeTemperatureHorizonTitle}
                       data={pathwaysData}
                       partialLatest={annualGlobalMeanAnomalyIsYtd}
+                      longTermWarming={longTermWarming ? { value: longTermWarming.value, throughLabel: formatDateLabel(longTermWarming.date, language) } : null}
                       referenceLabel="1850–1900"
                       unit={projectionUnitLabel}
                       language={language}
@@ -5112,6 +5116,7 @@ export function App() {
                       subtitle={t.longRangeTemperatureTrendSubtitle}
                       data={pathwaysData}
                       partialLatest={annualGlobalMeanAnomalyIsYtd}
+                      longTermWarming={longTermWarming ? { value: longTermWarming.value, throughLabel: formatDateLabel(longTermWarming.date, language) } : null}
                       referenceLabel="1850–1900"
                       unit={projectionUnitLabel}
                       language={language}

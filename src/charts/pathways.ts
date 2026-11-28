@@ -218,7 +218,7 @@ export function buildPathwaysOption({ data, hidden, focus, partialLatest, unit, 
             ],
           ],
         },
-        // The latest year, which the headline reports; provisional while it is in progress.
+        // The latest observed year, ringed; provisional while it is in progress.
         markPoint: {
           silent: true,
           symbol: "circle",
