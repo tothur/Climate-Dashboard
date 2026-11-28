@@ -9,7 +9,7 @@ export const BUNDLED_ENSO_OUTLOOK: EnsoOutlook | null = {
   "nextThreeMonths": {
     "condition": "el_nino",
     "probability": 100,
-    "targetLabel": "November-January 2026"
+    "targetLabel": "November 2026-January 2027"
   },
   "nextSixMonths": {
     "condition": "el_nino",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAtIso": "2026-11-28T19:30:55.469Z",
+  "generatedAtIso": "2026-11-28T21:53:31.379Z",
   "scope": "Read-only compact snapshot of the latest published Climate Dashboard observations. It excludes full historical series; answer historical trend questions only when data for them is present.",
   "interpretationRules": [
     "State the observation date alongside each reported latest value.",
@@ -275,7 +275,7 @@
     "nextThreeMonths": {
       "condition": "el_nino",
       "probability": 100,
-      "targetLabel": "November-January 2026"
+      "targetLabel": "November 2026-January 2027"
     },
     "nextSixMonths": {
       "condition": "el_nino",
