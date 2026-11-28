@@ -698,3 +698,39 @@ function buildAnnualBarsOption({
     ],
   } as EChartsOption;
 }
+
+/**
+ * Long-term warming level at the latest date, Copernicus-style: a straight-line
+ * fit through the last `windowYears` of values, read off at the latest point.
+ * That equals the mean of a window centred on today whose future half follows
+ * the recent trend. Returns null without enough of the window covered.
+ */
+export function trendLevelAtLatest(
+  points: DailyPoint[],
+  windowYears: number,
+  minFraction = 0.9
+): { value: number; date: string; ratePerDecade: number } | null {
+  const yearMs = 365.25 * 86_400_000;
+  const series = points
+    .map((point) => [toTime(point.date), point.value, point.date] as const)
+    .filter(([time, value]) => Number.isFinite(time) && Number.isFinite(value))
+    .sort((a, b) => a[0] - b[0]);
+  const latest = series[series.length - 1];
+  if (!latest) return null;
+  const window = series.filter(([time]) => time > latest[0] - windowYears * yearMs);
+  if (window.length < windowYears * 365.25 * minFraction) return null;
+
+  // Years before the latest date, so the intercept is the level today.
+  const xs = window.map(([time]) => (time - latest[0]) / yearMs);
+  const meanX = xs.reduce((sum, x) => sum + x, 0) / xs.length;
+  const meanY = window.reduce((sum, [, value]) => sum + value, 0) / window.length;
+  let covariance = 0;
+  let variance = 0;
+  window.forEach(([, value], index) => {
+    covariance += (xs[index] - meanX) * (value - meanY);
+    variance += (xs[index] - meanX) ** 2;
+  });
+  if (!(variance > 0)) return null;
+  const slope = covariance / variance;
+  return { value: meanY - slope * meanX, date: latest[2], ratePerDecade: slope * 10 };
+}

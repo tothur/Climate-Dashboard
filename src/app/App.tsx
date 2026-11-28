@@ -47,14 +47,14 @@ import {
   type LongRangeScenarioDefinition,
   type TippingPointDefinition,
 } from "../data/projection-reference";
-import { buildTrendContextData, meanBetweenYears, trailingMeanByDays, type TrendContextData } from "../charts/trendContext";
+import { buildTrendContextData, meanBetweenYears, trailingMeanByDays, trendLevelAtLatest, type TrendContextData } from "../charts/trendContext";
 import { domainColor, domainColorAlpha, type ChartDomain } from "../theme/domainColors";
 import { buildDailyContextData, type DailyContextData } from "../charts/dailyContext";
 
 const STORAGE_LANG_KEY = "climate-dashboard-lang";
 const STORAGE_THEME_KEY = "climate-dashboard-theme";
 const DAY_MS = 86_400_000;
-const LONG_TERM_WARMING_DAYS = Math.round(10 * 365.25);
+const LONG_TERM_WARMING_YEARS = 30;
 const PROJECTION_ANALOG_POOL_SIZE = 12;
 const PROJECTION_MAX_ANALOGS = 8;
 const PROJECTION_YTD_SIGMA = 0.16;
@@ -2628,16 +2628,16 @@ export function App() {
       ),
     [annualGlobalMeanAnomalyPoints, language]
   );
-  // Long-term warming to date: the mean of the last ten years of daily values,
-  // so a single El Niño or La Niña year (a tenth or two either way) barely
-  // moves it. The pathways headline reports it, and the tipping ladder
-  // compares its thresholds, which are defined against long-term warming, with it.
-  const longTermWarming = useMemo(() => {
-    if (!dailyGlobalMeanAnomalyMetric) return null;
-    const decadeMean = trailingMeanByDays(dailyGlobalMeanAnomalyMetric.points, LONG_TERM_WARMING_DAYS, 0.9);
-    const latest = decadeMean[decadeMean.length - 1];
-    return latest ? { value: latest.value, date: latest.date } : null;
-  }, [dailyGlobalMeanAnomalyMetric]);
+  // Long-term warming to date, as Copernicus estimates it: the 30-year linear
+  // trend of daily values read off at today, i.e. a 30-year window centred on
+  // now. A trailing average would lag by half its window, and a single El Niño
+  // or La Niña year barely moves the trend. The pathways headline reports it,
+  // and the tipping ladder compares its thresholds (defined against long-term
+  // warming) with it.
+  const longTermWarming = useMemo(
+    () => (dailyGlobalMeanAnomalyMetric ? trendLevelAtLatest(dailyGlobalMeanAnomalyMetric.points, LONG_TERM_WARMING_YEARS) : null),
+    [dailyGlobalMeanAnomalyMetric]
+  );
   const currentTippingWarming = longTermWarming?.value ?? null;
   const tippingLadderItems = useMemo<TippingLadderItem[]>(
     () =>

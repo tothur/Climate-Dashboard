@@ -122,7 +122,7 @@ export const STRINGS = {
     scenarioLowLabel: "Low",
     tippingPointsTitle: "Earth System Tipping Points",
     tippingPointsSubtitle:
-      "Global-warming thresholds for major Earth-system tipping elements from Armstrong McKay et al. (2022), set against long-term warming: the average of the last 10 years, which a single hot or cool year barely moves.",
+      "Global-warming thresholds for major Earth-system tipping elements from Armstrong McKay et al. (2022), set against long-term warming: the 30-year trend read off at today, as Copernicus estimates it, which a single hot or cool year barely moves.",
     tippingPointsSourceLabel: "McKay et al. 2022",
     projectionExperimentalLabel: "Experimental",
     projectionIntervalLabel: "15th-85th percentile interval",
@@ -325,7 +325,7 @@ export const STRINGS = {
     scenarioLowLabel: "Alacsony",
     tippingPointsTitle: "A földrendszer billenőpontjai",
     tippingPointsSubtitle:
-      "A földrendszer fő billenőelemeinek melegedési küszöbei Armstrong McKay és mtsai (2022) alapján, a hosszú távú melegedéshez, vagyis az elmúlt 10 év átlagához viszonyítva, amelyet egyetlen meleg vagy hűvös év alig mozdít el.",
+      "A földrendszer fő billenőelemeinek melegedési küszöbei Armstrong McKay és mtsai (2022) alapján, a hosszú távú melegedéshez, vagyis a 30 éves trend mai értékéhez viszonyítva (a Copernicus módszere szerint), amelyet egyetlen meleg vagy hűvös év alig mozdít el.",
     tippingPointsSourceLabel: "McKay és mtsai, 2022",
     projectionExperimentalLabel: "Kísérleti",
     projectionIntervalLabel: "15–85. percentilis tartomány",

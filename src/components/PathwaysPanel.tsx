@@ -13,7 +13,7 @@ interface PathwaysPanelProps {
   data: PathwaysData;
   /** The latest observed year is still in progress (year to date). */
   partialLatest: boolean;
-  /** Long-term warming to date (10-year mean of daily values), which the headline reports. */
+  /** Long-term warming to date (30-year trend read off at today), which the headline reports. */
   longTermWarming: { value: number; throughLabel: string } | null;
   /** The reference period of the anomalies, e.g. "1850–1900". */
   referenceLabel: string;
@@ -32,7 +32,7 @@ interface PathwaysPanelProps {
 
 const COPY = {
   en: {
-    longTermKicker: (through: string) => `Long-term warming · 10-year average to ${through}`,
+    longTermKicker: (through: string) => `Long-term warming · 30-year trend to ${through}`,
     vsReference: (label: string) => `vs ${label}`,
     observed: "Observed",
     observedAnnual: "Observed annual",
@@ -50,7 +50,7 @@ const COPY = {
     firstAbove: (level: string, year: number) => `First calendar year above ${level}: ${year}`,
   },
   hu: {
-    longTermKicker: (through: string) => `Hosszú távú melegedés · 10 éves átlag, ${through}`,
+    longTermKicker: (through: string) => `Hosszú távú melegedés · 30 éves trend, ${through}`,
     vsReference: (label: string) => `${/^1/.test(label) ? "az" : "a"} ${label}-as szinthez képest`,
     observed: "Mért",
     observedAnnual: "Mért éves érték",

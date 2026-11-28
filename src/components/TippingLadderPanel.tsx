@@ -5,7 +5,7 @@ import type { PathwaysData } from "../charts/pathways";
 /**
  * Tipping thresholds on one shared warming scale: each element's assessed
  * range as a band and its central estimate as a dot, against long-term warming
- * (the solid vertical line, a 10-year mean), this year's mean (the dashed
+ * (the solid vertical line, the 30-year trend read off at today), this year's mean (the dashed
  * line) and where each pathway ends in 2100 (markers on the scale). Rows sort by threshold or group by part of the Earth system.
  */
 
@@ -26,7 +26,7 @@ export interface TippingLadderItem {
 interface TippingLadderPanelProps {
   title: string;
   items: TippingLadderItem[];
-  /** Long-term warming (10-year mean), which decides each threshold's state. */
+  /** Long-term warming (30-year trend at today), which decides each threshold's state. */
   currentWarming: number | null;
   /** The latest year's own mean, shown for comparison only. */
   yearWarming: number | null;
@@ -58,7 +58,7 @@ const GROUP_OF: Record<string, SystemGroup> = {
 
 const COPY = {
   en: {
-    kicker: "Long-term warming · 10-year average · vs 1850–1900",
+    kicker: "Long-term warming · 30-year trend · vs 1850–1900",
     yearChip: (year: number, partial: boolean, value: string) => `${year}${partial ? " so far" : ""}: ${value}, a single year`,
     withinRange: (count: number, total: number) => `Inside the assessed range of ${count} of ${total} thresholds`,
     aboveCentral: (count: number) => `Past ${count} central ${count === 1 ? "threshold" : "thresholds"}`,
@@ -67,7 +67,7 @@ const COPY = {
     byThreshold: "By threshold",
     bySystem: "By system",
     groups: { cryosphere: "Ice and frozen ground", circulation: "Ocean and atmosphere circulation", biosphere: "Ecosystems" } as Record<SystemGroup, string>,
-    now: "10-yr avg",
+    now: "30-yr trend",
     central: "Central threshold",
     range: "assessed range",
     states: { likely: "Above central threshold", possible: "Inside uncertainty range", below: "Below assessed range" } as Record<TippingState, string>,
@@ -78,7 +78,7 @@ const COPY = {
     legendBand: "Band: assessed range · dot: central threshold",
   },
   hu: {
-    kicker: "Hosszú távú melegedés · 10 éves átlag · az 1850–1900-as szinthez képest",
+    kicker: "Hosszú távú melegedés · 30 éves trend · az 1850–1900-as szinthez képest",
     yearChip: (year: number, partial: boolean, value: string) => `${year}${partial ? ", eddig" : ""}: ${value}, egyetlen év`,
     withinRange: (count: number, total: number) => `${total} küszöbből ${count} becsült tartományán belül`,
     aboveCentral: (count: number) => `${count} központi küszöböt már meghaladott`,
@@ -87,7 +87,7 @@ const COPY = {
     byThreshold: "Küszöb szerint",
     bySystem: "Rendszer szerint",
     groups: { cryosphere: "Jég és fagyott talaj", circulation: "Óceáni és légköri áramlások", biosphere: "Ökoszisztémák" } as Record<SystemGroup, string>,
-    now: "10 éves átl.",
+    now: "30 éves trend",
     central: "Központi küszöb",
     range: "becsült tartomány",
     states: { likely: "A központi küszöb felett", possible: "A bizonytalansági tartományban", below: "A becsült tartomány alatt" } as Record<TippingState, string>,
