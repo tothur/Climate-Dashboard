@@ -196,3 +196,10 @@ test("AI summary prompt prioritizes daily records over slow background indicator
   assert.match(updateScript, /global_sea_ice_extent: 8/);
   assert.match(updateScript, /atmospheric_co2: 1/);
 });
+
+test("annual warming estimate keeps its analogs through the last weeks of the year", async () => {
+  const appSource = await readProjectFile("src/app/App.tsx");
+
+  assert.match(appSource, /if \(remainderPoints\.length < remainingDays \* 0\.82\) return null;/);
+  assert.doesNotMatch(appSource, /remainderPoints\.length < Math\.max\(\d+, remainingDays/);
+});

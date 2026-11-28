@@ -1252,7 +1252,9 @@ function buildAnnualProjectionEstimate(
       });
 
       if (ytdPoints.length < currentObservedPoints.length * 0.94) return null;
-      if (remainderPoints.length < Math.max(45, remainingDays * 0.82)) return null;
+      // Scale with the days actually left: a fixed floor (once 45 days) rejects
+      // every analog in the last weeks of the year and empties the estimate.
+      if (remainderPoints.length < remainingDays * 0.82) return null;
 
       const ytdMean = meanPointValues(ytdPoints);
       const annualMean = meanPointValues(yearPoints);
