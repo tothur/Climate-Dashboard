@@ -1575,8 +1575,15 @@ function buildEnsoWindowFromProbabilities(targetLabel, laNinaProbability, neutra
   };
 }
 
-function formatIriSeasonTargetLabel(season, year) {
+// `year` is the year of the season's centre month. NDJ and DJF span the new
+// year, so they name both years: "November 2026-January 2027".
+export function formatIriSeasonTargetLabel(season, year) {
   const monthRange = ENSO_SEASON_TARGET_LABELS[season] ?? season;
+  if (season === "NDJ" || season === "DJF") {
+    const [startMonth, endMonth] = monthRange.split("-");
+    const startYear = season === "DJF" ? year - 1 : year;
+    return `${startMonth} ${startYear}-${endMonth} ${startYear + 1}`;
+  }
   return `${monthRange} ${year}`;
 }
 

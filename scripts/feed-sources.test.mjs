@@ -9,6 +9,7 @@ import {
   buildGlobalMeanSeaLevelCandidateUrls,
   extractLatestCeresGranule,
   extractLatestGlobalMeanSeaLevelUrl,
+  formatIriSeasonTargetLabel,
   parseCpcEnsoOutlook,
   parseCpcEnsoProbabilityTable,
   parseIriEnsoOutlook,
@@ -65,7 +66,7 @@ test("CPC probability table dates seasons across the new year and falls back to 
   const outlook = parseCpcEnsoProbabilityTable(html);
 
   assert.equal(outlook.issuedDate, "2026-12-01");
-  assert.deepEqual(outlook.nextThreeMonths, { condition: "el_nino", probability: 80, targetLabel: "December-February 2027" });
+  assert.deepEqual(outlook.nextThreeMonths, { condition: "el_nino", probability: 80, targetLabel: "December 2026-February 2027" });
   assert.deepEqual(outlook.nextSixMonths, { condition: "neutral", probability: 60, targetLabel: "March-May 2027" });
   assert.equal(parseCpcEnsoProbabilityTable("<p>No table here</p>"), null);
 });
@@ -115,4 +116,11 @@ test("CERES time offsets become monthly dates and fill values are dropped", () =
       { date: "2026-08-01", value: 1.25 },
     ]
   );
+});
+
+test("ENSO seasons that span the new year name both years", () => {
+  assert.equal(formatIriSeasonTargetLabel("NDJ", 2026), "November 2026-January 2027");
+  assert.equal(formatIriSeasonTargetLabel("DJF", 2027), "December 2026-February 2027");
+  assert.equal(formatIriSeasonTargetLabel("OND", 2026), "October-December 2026");
+  assert.equal(formatIriSeasonTargetLabel("JFM", 2027), "January-March 2027");
 });

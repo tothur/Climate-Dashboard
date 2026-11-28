@@ -1125,13 +1125,33 @@ function formatEnsoTargetLabel(targetLabel: string | null, language: Language): 
     const seasonLabel = ENSO_TARGET_SEASON_LABELS[seasonMatch[1]]?.[language] ?? seasonMatch[1];
     return language === "hu" ? `${seasonMatch[2]}. ${seasonLabel}` : `${seasonLabel} ${seasonMatch[2]}`;
   }
+  const localizeMonth = (month: string) => ENSO_TARGET_MONTH_LABELS[month]?.[language] ?? month;
+  // Seasons spanning the new year: "November 2026-January 2027". Older
+  // datasets wrote them with the centre month's year only ("November-January
+  // 2026", "December-February 2027"), which reads as the wrong year; expand those.
+  const legacyCrossYear = /^(November)-(January)\s+(\d{4})$|^(December)-(February)\s+(\d{4})$/.exec(targetLabel.trim());
+  const crossYear =
+    /^([A-Z][a-z]+)\s+(\d{4})\s*-\s*([A-Z][a-z]+)\s+(\d{4})$/.exec(targetLabel.trim()) ??
+    (legacyCrossYear
+      ? legacyCrossYear[1]
+        ? [targetLabel, "November", legacyCrossYear[3], "January", String(Number(legacyCrossYear[3]) + 1)]
+        : [targetLabel, "December", String(Number(legacyCrossYear[6]) - 1), "February", legacyCrossYear[6]]
+      : null);
+  if (crossYear) {
+    const [, startMonth, startYear, endMonth, endYear] = crossYear;
+    return language === "hu"
+      ? `${startYear}. ${localizeMonth(startMonth)} – ${endYear}. ${localizeMonth(endMonth)}`
+      : `${startMonth} ${startYear}–${endMonth} ${endYear}`;
+  }
   const localized = targetLabel.replace(
     /\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/g,
-    (match) => ENSO_TARGET_MONTH_LABELS[match]?.[language] ?? match
+    localizeMonth
   );
   // Hungarian puts the year first and joins month ranges with an en dash: "2027. február–április".
   const yearAtEnd = language === "hu" ? /^(.+?)\s+(\d{4})$/.exec(localized.trim()) : null;
-  return yearAtEnd ? `${yearAtEnd[2]}. ${yearAtEnd[1].replace(/\s*-\s*/g, "–")}` : localized;
+  if (yearAtEnd) return `${yearAtEnd[2]}. ${yearAtEnd[1].replace(/\s*-\s*/g, "–")}`;
+  // Month ranges take an en dash in English too: "February–April 2027".
+  return localized.replace(/([A-Za-z])-([A-Za-z])/g, "$1–$2");
 }
 
 const SOURCE_SHORT_NAMES_HU: Record<string, string> = {
