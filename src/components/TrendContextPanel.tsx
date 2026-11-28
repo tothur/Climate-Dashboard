@@ -96,6 +96,11 @@ interface TrendContextPanelProps {
     probabilityRecord: number;
     analogCount: number;
     signal?: string | null;
+    /**
+     * The record race in plain arithmetic, shown instead of the analog record
+     * chance: what the rest of the year must average to beat the record.
+     */
+    recordRace?: { requiredAverage: number; remainingDays: number; verdict: "likely" | "close" | "unlikely" } | null;
   };
   freshnessLabel?: string;
   freshnessTone?: FreshnessTone;
@@ -175,6 +180,8 @@ const COPY = {
     likelyRange: (range: string) => `Likely range ${range} (15th–85th percentile)`,
     chanceAbove: (pct: string, level: string) => `${pct} chance of a year above ${level}`,
     chanceRecord: (pct: string, year: number, value: string) => `${pct} chance of beating the record (${year}, ${value})`,
+    recordRace: (year: number, value: string, days: number, needed: string, verdict: "likely" | "close" | "unlikely") =>
+      `Record (${year}, ${value}) needs ${needed} over the last ${days} days: ${verdict === "likely" ? "likely at the current pace" : verdict === "unlikely" ? "unlikely at the current pace" : "too close to call"}`,
     soFarThisYear: (value: string) => `So far this year: ${value}`,
     analogs: (count: number) => `From ${count} weighted analog years`,
     estimateTooltip: (range: string, ytd: string | null) => `Likely range ${range}${ytd ? ` · so far ${ytd}` : ""}`,
@@ -245,6 +252,8 @@ const COPY = {
     likelyRange: (range: string) => `Valószínű tartomány: ${range} (15–85. percentilis)`,
     chanceAbove: (pct: string, level: string) => `${pct} esély, hogy az év ${level} feletti lesz`,
     chanceRecord: (pct: string, year: number, value: string) => `${pct} esély új rekordra (${year}: ${value})`,
+    recordRace: (year: number, value: string, days: number, needed: string, verdict: "likely" | "close" | "unlikely") =>
+      `Rekord (${year}: ${value}): az utolsó ${days} nap átlagának ${needed} kell; ${verdict === "likely" ? "a mostani ütemben valószínű" : verdict === "unlikely" ? "a mostani ütemben nem valószínű" : "szoros verseny"}`,
     soFarThisYear: (value: string) => `Eddig az idén: ${value}`,
     analogs: (count: number) => `${count} súlyozott analóg év alapján`,
     estimateTooltip: (range: string, ytd: string | null) => `Valószínű tartomány: ${range}${ytd ? ` · eddig ${ytd}` : ""}`,
@@ -526,7 +535,13 @@ export function TrendContextPanel({
     const percent = (value: number) => formatChancePercent(value, language);
     chips.push({ text: copy.likelyRange(formatRange(estimate.low, estimate.high)) });
     chips.push({ text: copy.chanceAbove(percent(estimate.probabilityAbove), levelLabel(WARMING_LEVELS[0])), alert: estimate.probabilityAbove >= 0.5 });
-    if (record) {
+    if (record && estimate.recordRace) {
+      const race = estimate.recordRace;
+      chips.push({
+        text: copy.recordRace(new Date(record[0]).getUTCFullYear(), signedValue(record[1]), race.remainingDays, signedValue(race.requiredAverage), race.verdict),
+        alert: race.verdict !== "unlikely",
+      });
+    } else if (record) {
       chips.push({
         text: copy.chanceRecord(percent(estimate.probabilityRecord), new Date(record[0]).getUTCFullYear(), signedValue(record[1])),
         alert: estimate.probabilityRecord >= 0.5,

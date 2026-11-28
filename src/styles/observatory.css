@@ -2310,3 +2310,23 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .year-end-stats strong { color: var(--text); font-family: var(--font-display); font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
 .observatory .year-end-stats span { color: var(--muted); font-size: 11px; line-height: 1.35; }
 .observatory .overview-secondary-grid .year-end-card .outlook-details-link { margin-top: auto; padding-top: 0; }
+
+/* Projections page: the record race beside its monthly chart. */
+.observatory .year-end-race-body {
+  display: grid;
+  grid-template-areas: "callout chart" "stats chart";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  grid-template-rows: auto 1fr;
+  gap: 16px 28px;
+  padding: 0 22px 22px;
+}
+.observatory .year-end-race-body .year-end-callout { grid-area: callout; align-self: start; font-size: 13px; }
+.observatory .year-end-race-body .year-end-chart { grid-area: chart; }
+.observatory .year-end-race-body .year-end-stats { grid-area: stats; align-self: end; }
+@media(max-width: 760px) {
+  .observatory .year-end-race-body {
+    grid-template-areas: "callout" "chart" "stats";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+}

@@ -2549,14 +2549,11 @@ export function App() {
   );
   // Monthly bars for the year-end card: observed months, then the remaining
   // months drawn at the average a record needs.
-  const yearEndChart = useMemo(() => {
-    if (!yearEndOutlook) return null;
-    const width = 316;
-    const height = 156;
+  const layoutYearEndChart = (outlook: YearEndOutlook, width: number, height: number) => {
     const plotLeft = 28;
     const top = 8;
     const bottom = height - 16;
-    const values = [...yearEndOutlook.months.map((month) => month.value), yearEndOutlook.requiredAverage];
+    const values = [...outlook.months.map((month) => month.value), outlook.requiredAverage];
     const min = Math.floor((Math.min(...values) - 0.05) * 10) / 10;
     const max = Math.ceil((Math.max(...values) + 0.05) * 10) / 10;
     const span = max - min || 1;
@@ -2567,18 +2564,18 @@ export function App() {
       grid.push({ value: Math.round(value * 10) / 10, y: y(value) });
     }
     const slot = (width - plotLeft) / 12;
-    const barWidth = Math.min(18, slot - 6);
+    const barWidth = Math.min(28, slot - 6);
     const monthNames = new Intl.DateTimeFormat(language === "hu" ? "hu-HU" : "en-US", { month: "long", timeZone: "UTC" });
     const monthInitials = new Intl.DateTimeFormat(language === "hu" ? "hu-HU" : "en-US", { month: "narrow", timeZone: "UTC" });
-    const bars = yearEndOutlook.months.map((month) => {
-      const date = new Date(Date.UTC(yearEndOutlook.year, month.month - 1, 1));
+    const bars = outlook.months.map((month) => {
+      const date = new Date(Date.UTC(outlook.year, month.month - 1, 1));
       const barY = y(month.value);
       return {
         month: month.month,
         value: month.value,
         needed: month.needed,
-        abovePace: !month.needed && month.value >= yearEndOutlook.requiredAverage,
-        aboveRecord: !month.needed && month.value >= yearEndOutlook.recordValue,
+        abovePace: !month.needed && month.value >= outlook.requiredAverage,
+        aboveRecord: !month.needed && month.value >= outlook.recordValue,
         monthLabel: monthNames.format(date),
         initial: monthInitials.format(date).toUpperCase(),
         x: plotLeft + (month.month - 1) * slot + (slot - barWidth) / 2,
@@ -2587,8 +2584,19 @@ export function App() {
         height: Math.max(bottom - barY, 1),
       };
     });
-    return { width, height, plotLeft, grid, bars, neededY: y(yearEndOutlook.requiredAverage) };
-  }, [yearEndOutlook, language]);
+    return { width, height, plotLeft, grid, bars, neededY: y(outlook.requiredAverage) };
+  };
+  // Drawn at the size it shows, so its labels keep their size: the Overview
+  // card, and the wider Projections panel.
+  const yearEndChart = useMemo(
+    () => (yearEndOutlook ? layoutYearEndChart(yearEndOutlook, 316, 156) : null),
+    // layoutYearEndChart only reads language.
+    [yearEndOutlook, language]
+  );
+  const yearEndWideChart = useMemo(
+    () => (yearEndOutlook ? layoutYearEndChart(yearEndOutlook, 620, 230) : null),
+    [yearEndOutlook, language]
+  );
   // The annual record with this year replaced by its projected mean, drawn
   // with its likely range (Projections page).
   const estimateWarmingContext = useMemo(() => {
@@ -2611,8 +2619,15 @@ export function App() {
       signal: window
         ? `${t.projectionSignalLabel}: ${formatEnsoTargetLabel(window.targetLabel, language)} · ${formatEnsoConditionLabel(window.condition, t)} · ${window.probability ?? "-"}%`
         : null,
+      recordRace: yearEndOutlook
+        ? {
+            requiredAverage: yearEndOutlook.requiredAverage,
+            remainingDays: yearEndOutlook.remainingDays,
+            verdict: yearEndOutlook.verdict,
+          }
+        : null,
     };
-  }, [projectedAnnualGlobalMeanAnomaly, annualGlobalMeanAnomalyIsYtd, latestAnnualGlobalMeanAnomaly, language, t]);
+  }, [projectedAnnualGlobalMeanAnomaly, annualGlobalMeanAnomalyIsYtd, latestAnnualGlobalMeanAnomaly, yearEndOutlook, language, t]);
   // Observed annual warming, then each pathway's central estimate to 2100.
   const pathwaysData = useMemo(
     () =>
@@ -3606,6 +3621,15 @@ export function App() {
                 title: t.projectedAnnualTemperatureAnomalyChartTitle,
                 value: projectedAnnualGlobalMeanAnomaly ? `${format(projectedAnnualGlobalMeanAnomaly.value)} °C` : undefined,
               },
+              ...(yearEndOutlook
+                ? [
+                    {
+                      id: "chart-record-race",
+                      title: language === "hu" ? "Verseny a rekordért" : "Race to the record",
+                      value: `${format(yearEndOutlook.requiredAverage)} °C`,
+                    },
+                  ]
+                : []),
             ],
           },
           ...(pathwaysData
@@ -3637,7 +3661,7 @@ export function App() {
         ],
       },
     ];
-  }, [language, t, warmingEstimateHeading, projectedAnnualGlobalMeanAnomaly, pathwaysData, tippingLadderItems]);
+  }, [language, t, warmingEstimateHeading, projectedAnnualGlobalMeanAnomaly, yearEndOutlook, pathwaysData, tippingLadderItems]);
   const projectionScrollSpy = useIndicatorScrollSpy(activeView === "projections" ? projectionNavTopics[0] : undefined);
   const jumpToProjection = useIndicatorJump("projections", () => undefined);
   const projectionNavProps = {
@@ -3840,6 +3864,81 @@ export function App() {
           change: `${nextName} becomes most likely by ${changeAt} (${next.probability}%).`,
         };
   })();
+  // The record race in plain arithmetic: the sentence, this year's monthly
+  // bars with the remaining months at the average a record needs, and the
+  // verdict. Shared by the Overview card and the Projections page.
+  const renderYearEndRace = (chart: typeof yearEndChart) =>
+    projectedAnnualGlobalMeanAnomaly && yearEndOutlook && chart ? (
+      <>
+        <p className="year-end-callout">
+          {language === "hu" ? (
+            <>
+              A rekord ({yearEndOutlook.recordYear}) megdöntéséhez az év utolsó {yearEndOutlook.remainingDays} napjának legalább{" "}
+              <strong>{formatSignedProjection(yearEndOutlook.requiredAverage)}</strong> átlagot kell elérnie. {yearEndMonthLabel}
+              {yearEndOutlook.latestMonthComplete ? ": " : " eddig: "}
+              <strong className="year-end-pace">{formatSignedProjection(yearEndOutlook.latestMonthMean)}</strong>.
+            </>
+          ) : (
+            <>
+              To beat {yearEndOutlook.recordYear}, the last {yearEndOutlook.remainingDays} days must average at least{" "}
+              <strong>{formatSignedProjection(yearEndOutlook.requiredAverage)}</strong>. {yearEndMonthLabel}
+              {yearEndOutlook.latestMonthComplete ? ": " : " so far: "}
+              <strong className="year-end-pace">{formatSignedProjection(yearEndOutlook.latestMonthMean)}</strong>.
+            </>
+          )}
+        </p>
+        <figure className="year-end-chart">
+          <figcaption>
+            {language === "hu" ? `${yearEndOutlook.year} hónapról hónapra` : `${yearEndOutlook.year} month by month`} · {projectionUnitLabel}
+          </figcaption>
+          <svg
+            viewBox={`0 0 ${chart.width} ${chart.height}`}
+            role="img"
+            aria-label={yearEndChartLabel}
+          >
+            {chart.grid.map((line) => (
+              <g key={line.value}>
+                <line className="year-end-grid" x1={chart.plotLeft} x2={chart.width} y1={line.y} y2={line.y} />
+                <text className="year-end-axis" x={chart.plotLeft - 6} y={line.y + 3.5} textAnchor="end">
+                  {projectionAxisFormat.format(line.value)}
+                </text>
+              </g>
+            ))}
+            {chart.bars.map((bar) => (
+              <g key={bar.month}>
+                <rect
+                  className={`year-end-bar${bar.needed ? " is-needed" : bar.abovePace ? " is-above-pace" : bar.aboveRecord ? " is-above-record" : ""}`}
+                  x={bar.x}
+                  y={bar.y}
+                  width={bar.width}
+                  height={bar.height}
+                  rx={3}
+                >
+                  <title>{`${bar.monthLabel}: ${projectionNumberFormat.format(bar.value)} ${projectionUnitLabel}${bar.needed ? (language === "hu" ? " (rekordhoz szükséges)" : " (needed for a record)") : ""}`}</title>
+                </rect>
+                <text className="year-end-axis" x={bar.x + bar.width / 2} y={chart.height - 2} textAnchor="middle">
+                  {bar.initial}
+                </text>
+              </g>
+            ))}
+            <line className="year-end-needed-line" x1={chart.plotLeft} x2={chart.width} y1={chart.neededY} y2={chart.neededY} />
+            <text className="year-end-needed-label" x={chart.plotLeft + 4} y={chart.neededY - 6}>
+              {language === "hu" ? "rekordhoz szükséges" : "needed for a record"}: {projectionNumberFormat.format(yearEndOutlook.requiredAverage)}
+            </text>
+          </svg>
+        </figure>
+        <div className="year-end-stats">
+          <div>
+            <strong>{formatChancePercent(projectedAnnualGlobalMeanAnomaly.probabilityAboveOnePointFive, language)}</strong>
+            <span>{t.outlookChanceAboveOnePointFiveLabel}</span>
+          </div>
+          <div>
+            <strong>{yearEndVerdictLabel}</strong>
+            <span>{language === "hu" ? "rekordév a mostani ütemben" : "record year at the current pace"}</span>
+          </div>
+        </div>
+      </>
+    ) : null;
   const renderEnsoSeasonCard = () => (
     <article className="overview-card enso-outlook-card enso-season-card">
       <div className="overview-card-header">
@@ -4398,73 +4497,7 @@ export function App() {
                         <strong className="year-end-value">{formatSignedProjection(yearEndOutlook.recordValue)}</strong>
                       </div>
                     </div>
-                    <p className="year-end-callout">
-                      {language === "hu" ? (
-                        <>
-                          A rekord ({yearEndOutlook.recordYear}) megdöntéséhez az év utolsó {yearEndOutlook.remainingDays} napjának legalább{" "}
-                          <strong>{formatSignedProjection(yearEndOutlook.requiredAverage)}</strong> átlagot kell elérnie. {yearEndMonthLabel}
-                          {yearEndOutlook.latestMonthComplete ? ": " : " eddig: "}
-                          <strong className="year-end-pace">{formatSignedProjection(yearEndOutlook.latestMonthMean)}</strong>.
-                        </>
-                      ) : (
-                        <>
-                          To beat {yearEndOutlook.recordYear}, the last {yearEndOutlook.remainingDays} days must average at least{" "}
-                          <strong>{formatSignedProjection(yearEndOutlook.requiredAverage)}</strong>. {yearEndMonthLabel}
-                          {yearEndOutlook.latestMonthComplete ? ": " : " so far: "}
-                          <strong className="year-end-pace">{formatSignedProjection(yearEndOutlook.latestMonthMean)}</strong>.
-                        </>
-                      )}
-                    </p>
-                    <figure className="year-end-chart">
-                      <figcaption>
-                        {language === "hu" ? `${yearEndOutlook.year} hónapról hónapra` : `${yearEndOutlook.year} month by month`} · {projectionUnitLabel}
-                      </figcaption>
-                      <svg
-                        viewBox={`0 0 ${yearEndChart.width} ${yearEndChart.height}`}
-                        role="img"
-                        aria-label={yearEndChartLabel}
-                      >
-                        {yearEndChart.grid.map((line) => (
-                          <g key={line.value}>
-                            <line className="year-end-grid" x1={yearEndChart.plotLeft} x2={yearEndChart.width} y1={line.y} y2={line.y} />
-                            <text className="year-end-axis" x={yearEndChart.plotLeft - 6} y={line.y + 3.5} textAnchor="end">
-                              {projectionAxisFormat.format(line.value)}
-                            </text>
-                          </g>
-                        ))}
-                        {yearEndChart.bars.map((bar) => (
-                          <g key={bar.month}>
-                            <rect
-                              className={`year-end-bar${bar.needed ? " is-needed" : bar.abovePace ? " is-above-pace" : bar.aboveRecord ? " is-above-record" : ""}`}
-                              x={bar.x}
-                              y={bar.y}
-                              width={bar.width}
-                              height={bar.height}
-                              rx={3}
-                            >
-                              <title>{`${bar.monthLabel}: ${projectionNumberFormat.format(bar.value)} ${projectionUnitLabel}${bar.needed ? (language === "hu" ? " (rekordhoz szükséges)" : " (needed for a record)") : ""}`}</title>
-                            </rect>
-                            <text className="year-end-axis" x={bar.x + bar.width / 2} y={yearEndChart.height - 2} textAnchor="middle">
-                              {bar.initial}
-                            </text>
-                          </g>
-                        ))}
-                        <line className="year-end-needed-line" x1={yearEndChart.plotLeft} x2={yearEndChart.width} y1={yearEndChart.neededY} y2={yearEndChart.neededY} />
-                        <text className="year-end-needed-label" x={yearEndChart.plotLeft + 4} y={yearEndChart.neededY - 6}>
-                          {language === "hu" ? "rekordhoz szükséges" : "needed for a record"}: {projectionNumberFormat.format(yearEndOutlook.requiredAverage)}
-                        </text>
-                      </svg>
-                    </figure>
-                    <div className="year-end-stats">
-                      <div>
-                        <strong>{formatChancePercent(projectedAnnualGlobalMeanAnomaly.probabilityAboveOnePointFive, language)}</strong>
-                        <span>{t.outlookChanceAboveOnePointFiveLabel}</span>
-                      </div>
-                      <div>
-                        <strong>{yearEndVerdictLabel}</strong>
-                        <span>{language === "hu" ? "rekordév a mostani ütemben" : "record year at the current pace"}</span>
-                      </div>
-                    </div>
+                    {renderYearEndRace(yearEndChart)}
                   </>
                 ) : null}
                 <button type="button" className="text-link-button outlook-details-link card-stretched-link" onClick={() => setDashboardView("projections")}>{language === "hu" ? "Becslés és módszertan" : "View estimate & assumptions"} <span className="card-link-arrow" aria-hidden="true">→</span></button>
@@ -5097,6 +5130,23 @@ export function App() {
                     expandLabel={t.chartFullscreenEnter}
                     collapseLabel={t.chartFullscreenExit}
                   />
+                </div>
+              ) : null}
+              {yearEndOutlook ? (
+                <div className="charts-grid climate-grid climate-grid-single">
+                  <article id="chart-record-race" data-toc-anchor="" className="panel year-end-race-panel">
+                    <header className="panel-header">
+                      <div className="panel-header-main">
+                        <h2>{language === "hu" ? "Verseny a rekordért" : "Race to the record"}</h2>
+                        <p>
+                          {language === "hu"
+                            ? `Mennyi kell ${yearEndOutlook.year} hátralévő részében a rekord (${yearEndOutlook.recordYear}) megdöntéséhez, a havi átlagokkal együtt.`
+                            : `What the rest of ${yearEndOutlook.year} must average to beat ${yearEndOutlook.recordYear}, next to this year's monthly means.`}
+                        </p>
+                      </div>
+                    </header>
+                    <div className="year-end-race-body">{renderYearEndRace(compact ? yearEndChart : yearEndWideChart)}</div>
+                  </article>
                 </div>
               ) : null}
             </>,
