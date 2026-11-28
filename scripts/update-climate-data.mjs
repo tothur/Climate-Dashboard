@@ -1524,7 +1524,7 @@ export function parseCpcEnsoProbabilityTable(html, discussion = null) {
       ordinal -= 12;
     }
     previousOrdinal = ordinal;
-    return { ...row, ordinal, targetLabel: formatIriSeasonTargetLabel(row.season, year) };
+    return { ...row, ordinal, year, targetLabel: formatIriSeasonTargetLabel(row.season, year) };
   });
 
   const nextThreeRow = datedRows.find((row) => row.ordinal > issueOrdinal) ?? datedRows[0];
@@ -1545,6 +1545,15 @@ export function parseCpcEnsoProbabilityTable(html, discussion = null) {
     sourceUrl: NOAA_CPC_ENSO_PROBABILITIES_URL,
     nextThreeMonths: toWindow(nextThreeRow),
     nextSixMonths: toWindow(nextSixRow),
+    // Every season in the table, for the season-by-season chart. `year` is the
+    // year of the season's centre month (DJF 2027 = Dec 2026–Feb 2027).
+    seasons: datedRows.map((row) => ({
+      season: row.season,
+      year: row.year,
+      laNina: row.laNinaProbability,
+      neutral: row.neutralProbability,
+      elNino: row.elNinoProbability,
+    })),
   };
 }
 

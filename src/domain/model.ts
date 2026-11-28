@@ -79,6 +79,16 @@ export interface EnsoOutlookWindow {
   targetLabel: string | null;
 }
 
+// One overlapping 3-month season from the CPC probability table. `year` is the
+// year of the centre month, so DJF 2027 runs Dec 2026-Feb 2027.
+export interface EnsoSeasonProbabilities {
+  season: string;
+  year: number;
+  laNina: number;
+  neutral: number;
+  elNino: number;
+}
+
 export interface EnsoOutlook {
   issuedDate: string | null;
   alertStatus: string | null;
@@ -87,6 +97,7 @@ export interface EnsoOutlook {
   sourceUrl: string;
   nextThreeMonths: EnsoOutlookWindow | null;
   nextSixMonths: EnsoOutlookWindow | null;
+  seasons?: EnsoSeasonProbabilities[];
 }
 
 export type AiSummaryTone = "critical" | "watch" | "normal";

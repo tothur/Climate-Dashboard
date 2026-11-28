@@ -49,6 +49,10 @@ test("CPC official probability table gives both ENSO windows and keeps the discu
   assert.match(outlook.synopsis, /strong-to-very strong El Ni[nñ]o likely through January-March 2027/);
   assert.deepEqual(outlook.nextThreeMonths, { condition: "el_nino", probability: 100, targetLabel: "October-December 2026" });
   assert.deepEqual(outlook.nextSixMonths, { condition: "el_nino", probability: 100, targetLabel: "January-March 2027" });
+  assert.equal(outlook.seasons.length, 9);
+  assert.deepEqual(outlook.seasons[0], { season: "SON", year: 2026, laNina: 0, neutral: 0, elNino: 100 });
+  assert.deepEqual(outlook.seasons.find((row) => row.season === "DJF"), { season: "DJF", year: 2027, laNina: 0, neutral: 0, elNino: 100 });
+  assert.deepEqual(outlook.seasons.at(-1), { season: "MJJ", year: 2027, laNina: 13, neutral: 70, elNino: 17 });
 });
 
 test("CPC probability table dates seasons across the new year and falls back to the issue month", () => {

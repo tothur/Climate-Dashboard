@@ -8,6 +8,7 @@ import type {
   EnsoCondition,
   EnsoOutlook,
   EnsoOutlookWindow,
+  EnsoSeasonProbabilities,
   Language,
   ResolvedTheme,
   ThemeMode,
@@ -1077,6 +1078,46 @@ function hungarianInessiveSuffix(year: number): string {
   return year % 1000 === 0 ? front : back;
 }
 
+const ENSO_SEASON_CENTER_MONTH: Record<string, number> = {
+  DJF: 1, JFM: 2, FMA: 3, MAM: 4, AMJ: 5, MJJ: 6, JJA: 7, JAS: 8, ASO: 9, SON: 10, OND: 11, NDJ: 12,
+};
+
+/** First and last month (dates) of a season whose centre month falls in `year`. */
+function ensoSeasonBounds(season: EnsoSeasonProbabilities): { start: Date; end: Date } | null {
+  const center = ENSO_SEASON_CENTER_MONTH[season.season];
+  if (!center) return null;
+  return {
+    start: new Date(Date.UTC(season.year, center - 2, 1)),
+    end: new Date(Date.UTC(season.year, center, 1)),
+  };
+}
+
+/** "Oct–Dec", or "Oct–Dec 2026" with the year the season ends in. */
+function formatEnsoSeasonRange(season: EnsoSeasonProbabilities, language: Language, withYear = false): string {
+  const bounds = ensoSeasonBounds(season);
+  if (!bounds) return season.season;
+  const month = new Intl.DateTimeFormat(language === "hu" ? "hu-HU" : "en-US", { month: "short", timeZone: "UTC" });
+  const range = `${month.format(bounds.start)}–${month.format(bounds.end)}`;
+  return withYear ? `${range} ${bounds.end.getUTCFullYear()}` : range;
+}
+
+function dominantEnsoCondition(season: EnsoSeasonProbabilities): { condition: EnsoCondition; probability: number } {
+  const options: Array<{ condition: EnsoCondition; probability: number }> = [
+    { condition: "el_nino", probability: season.elNino },
+    { condition: "neutral", probability: season.neutral },
+    { condition: "la_nina", probability: season.laNina },
+  ];
+  return options.reduce((best, option) => (option.probability > best.probability ? option : best));
+}
+
+/** ONI strength class: the usual 0.5 / 1.0 / 1.5 / 2.0 °C thresholds. */
+function ensoStrengthLabel(oni: number | null, language: Language): string | null {
+  if (oni == null || Math.abs(oni) < 0.5) return null;
+  const size = Math.abs(oni);
+  if (language === "hu") return size >= 2 ? "Nagyon erős" : size >= 1.5 ? "Erős" : size >= 1 ? "Mérsékelt" : "Gyenge";
+  return size >= 2 ? "Very strong" : size >= 1.5 ? "Strong" : size >= 1 ? "Moderate" : "Weak";
+}
+
 function formatEnsoTargetLabel(targetLabel: string | null, language: Language): string {
   if (!targetLabel) return "-";
   const seasonMatch = /^([A-Z]{3})\s+(\d{4})$/.exec(targetLabel.trim());
@@ -1185,6 +1226,90 @@ function weightedQuantile(
   }
 
   return ordered[ordered.length - 1]?.value ?? null;
+}
+
+// Plain arithmetic for the record race: what the rest of the year must average
+// to beat the warmest full year, next to this year's month-by-month means.
+interface YearEndOutlook {
+  year: number;
+  recordYear: number;
+  recordValue: number;
+  remainingDays: number;
+  requiredAverage: number;
+  latestMonth: number;
+  latestMonthComplete: boolean;
+  latestMonthMean: number;
+  recentMean: number;
+  verdict: "likely" | "close" | "unlikely";
+  months: Array<{ month: number; value: number; needed: boolean }>;
+}
+
+const YEAR_END_RECENT_DAYS = 30;
+const YEAR_END_VERDICT_MARGIN = 0.1;
+
+function buildYearEndOutlook(points: DailyPoint[], year: number): YearEndOutlook | null {
+  const yearPoints = points.filter((point) => parseYearFromDateIso(point.date) === year);
+  const latest = yearPoints[yearPoints.length - 1];
+  const latestDayOfYear = latest ? dayOfYearFromDateIso(latest.date) : null;
+  const ytdMean = meanPointValues(yearPoints);
+  if (!latest || latestDayOfYear == null || ytdMean == null) return null;
+
+  const totalDays = daysInYear(year);
+  const remainingDays = totalDays - latestDayOfYear;
+  if (remainingDays <= 0) return null;
+
+  let record: { year: number; value: number } | null = null;
+  const byYear = new Map<number, DailyPoint[]>();
+  for (const point of points) {
+    const pointYear = parseYearFromDateIso(point.date);
+    if (pointYear == null || pointYear >= year) continue;
+    const bucket = byYear.get(pointYear) ?? [];
+    bucket.push(point);
+    byYear.set(pointYear, bucket);
+  }
+  for (const [pointYear, bucket] of byYear) {
+    if (bucket.length < daysInYear(pointYear) - 3) continue;
+    const value = meanPointValues(bucket);
+    if (value != null && (!record || value > record.value)) record = { year: pointYear, value };
+  }
+  if (!record) return null;
+
+  // Assumes no gaps so far this year, which the estimate already requires.
+  const requiredAverage = (record.value * totalDays - ytdMean * latestDayOfYear) / remainingDays;
+  const recentMean = meanPointValues(yearPoints.slice(-YEAR_END_RECENT_DAYS));
+  const latestMonth = Number(latest.date.slice(5, 7));
+  const latestMonthMean = meanPointValues(yearPoints.filter((point) => Number(point.date.slice(5, 7)) === latestMonth));
+  if (recentMean == null || latestMonthMean == null || !Number.isFinite(requiredAverage)) return null;
+
+  const months: YearEndOutlook["months"] = [];
+  for (let month = 1; month <= 12; month += 1) {
+    if (month > latestMonth) {
+      months.push({ month, value: requiredAverage, needed: true });
+      continue;
+    }
+    const value = meanPointValues(yearPoints.filter((point) => Number(point.date.slice(5, 7)) === month));
+    if (value != null) months.push({ month, value, needed: false });
+  }
+
+  const nextDay = new Date(Date.parse(`${latest.date}T00:00:00Z`) + DAY_MS);
+  return {
+    year,
+    recordYear: record.year,
+    recordValue: record.value,
+    remainingDays,
+    requiredAverage,
+    latestMonth,
+    latestMonthComplete: nextDay.getUTCMonth() + 1 !== latestMonth,
+    latestMonthMean,
+    recentMean,
+    verdict:
+      requiredAverage <= recentMean - YEAR_END_VERDICT_MARGIN
+        ? "likely"
+        : requiredAverage >= recentMean + YEAR_END_VERDICT_MARGIN
+          ? "unlikely"
+          : "close",
+    months,
+  };
 }
 
 interface AnnualProjectionEstimate {
@@ -2415,32 +2540,55 @@ export function App() {
       variabilityMetrics,
     ]
   );
-  const projectedAnnualChartPoints = useMemo(
-    () => annualGlobalMeanAnomalyPoints.filter((point) => (parseYearFromDateIso(point.date) ?? 0) >= 2020),
-    [annualGlobalMeanAnomalyPoints]
+  const yearEndOutlook = useMemo(
+    () =>
+      dailyGlobalMeanAnomalyMetric && projectedAnnualGlobalMeanAnomaly
+        ? buildYearEndOutlook(dailyGlobalMeanAnomalyMetric.points, projectedAnnualGlobalMeanAnomaly.year)
+        : null,
+    [dailyGlobalMeanAnomalyMetric, projectedAnnualGlobalMeanAnomaly]
   );
-  const outlookMiniChartBars = useMemo(() => {
-    if (!projectedAnnualGlobalMeanAnomaly) return [];
-    const historicalBars = projectedAnnualChartPoints
-      .map((point) => {
-        const year = parseYearFromDateIso(point.date);
-        return year == null ? null : { year, value: point.value, projected: false };
-      })
-      .filter(
-        (point): point is { year: number; value: number; projected: false } =>
-          point != null && point.year < projectedAnnualGlobalMeanAnomaly.year && Number.isFinite(point.value)
-      )
-      .slice(-5);
-
-    return [
-      ...historicalBars,
-      {
-        year: projectedAnnualGlobalMeanAnomaly.year,
-        value: projectedAnnualGlobalMeanAnomaly.value,
-        projected: true,
-      },
-    ];
-  }, [projectedAnnualChartPoints, projectedAnnualGlobalMeanAnomaly]);
+  // Monthly bars for the year-end card: observed months, then the remaining
+  // months drawn at the average a record needs.
+  const yearEndChart = useMemo(() => {
+    if (!yearEndOutlook) return null;
+    const width = 316;
+    const height = 156;
+    const plotLeft = 28;
+    const top = 8;
+    const bottom = height - 16;
+    const values = [...yearEndOutlook.months.map((month) => month.value), yearEndOutlook.requiredAverage];
+    const min = Math.floor((Math.min(...values) - 0.05) * 10) / 10;
+    const max = Math.ceil((Math.max(...values) + 0.05) * 10) / 10;
+    const span = max - min || 1;
+    const y = (value: number) => bottom - ((value - min) / span) * (bottom - top);
+    const step = span > 0.6 ? 0.2 : 0.1;
+    const grid: Array<{ value: number; y: number }> = [];
+    for (let value = Math.ceil(min / step) * step; value <= max + 1e-9; value += step) {
+      grid.push({ value: Math.round(value * 10) / 10, y: y(value) });
+    }
+    const slot = (width - plotLeft) / 12;
+    const barWidth = Math.min(18, slot - 6);
+    const monthNames = new Intl.DateTimeFormat(language === "hu" ? "hu-HU" : "en-US", { month: "long", timeZone: "UTC" });
+    const monthInitials = new Intl.DateTimeFormat(language === "hu" ? "hu-HU" : "en-US", { month: "narrow", timeZone: "UTC" });
+    const bars = yearEndOutlook.months.map((month) => {
+      const date = new Date(Date.UTC(yearEndOutlook.year, month.month - 1, 1));
+      const barY = y(month.value);
+      return {
+        month: month.month,
+        value: month.value,
+        needed: month.needed,
+        abovePace: !month.needed && month.value >= yearEndOutlook.requiredAverage,
+        aboveRecord: !month.needed && month.value >= yearEndOutlook.recordValue,
+        monthLabel: monthNames.format(date),
+        initial: monthInitials.format(date).toUpperCase(),
+        x: plotLeft + (month.month - 1) * slot + (slot - barWidth) / 2,
+        y: barY,
+        width: barWidth,
+        height: Math.max(bottom - barY, 1),
+      };
+    });
+    return { width, height, plotLeft, grid, bars, neededY: y(yearEndOutlook.requiredAverage) };
+  }, [yearEndOutlook, language]);
   // The annual record with this year replaced by its projected mean, drawn
   // with its likely range (Projections page).
   const estimateWarmingContext = useMemo(() => {
@@ -2922,7 +3070,7 @@ export function App() {
   const projectionFreshness = ensoOutlookFreshness ?? dailyGlobalMeanAnomalyFreshness;
   const currentYear = new Date().getFullYear();
   const warmingEstimateHeading =
-    language === "hu" ? `${t.warmingEstimateTitle} ${currentYear}-${hungarianInessiveSuffix(currentYear)}` : `${currentYear} ${t.warmingEstimateTitle}`;
+    language === "hu" ? `${currentYear}: ${t.warmingEstimateTitle}` : `${currentYear} ${t.warmingEstimateTitle}`;
   const projectionNumberFormat = new Intl.NumberFormat(language === "hu" ? "hu-HU" : "en-US", {
     minimumFractionDigits: dailyGlobalMeanAnomalyMetric?.decimals ?? 2,
     maximumFractionDigits: dailyGlobalMeanAnomalyMetric?.decimals ?? 2,
@@ -2934,32 +3082,33 @@ export function App() {
     dailyGlobalMeanAnomalyMetric?.unit ?? "°C",
     language
   );
-  const outlookIntervalMarker = projectedAnnualGlobalMeanAnomaly
+  const projectionAxisFormat = new Intl.NumberFormat(language === "hu" ? "hu-HU" : "en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const formatSignedProjection = (value: number) =>
+    `${value > 0 ? "+" : value < 0 ? "−" : ""}${projectionNumberFormat.format(Math.abs(value))} ${projectionUnitLabel}`;
+  const yearEndMonthLabel = yearEndOutlook
     ? (() => {
-        const span = projectedAnnualGlobalMeanAnomaly.high - projectedAnnualGlobalMeanAnomaly.low || 1;
-        return clamp(((projectedAnnualGlobalMeanAnomaly.value - projectedAnnualGlobalMeanAnomaly.low) / span) * 100, 0, 100);
+        const name = new Intl.DateTimeFormat(language === "hu" ? "hu-HU" : "en-US", { month: "long", timeZone: "UTC" }).format(
+          new Date(Date.UTC(yearEndOutlook.year, yearEndOutlook.latestMonth - 1, 1))
+        );
+        return name.charAt(0).toUpperCase() + name.slice(1);
       })()
-    : null;
-  const outlookMiniChartScale = projectedAnnualGlobalMeanAnomaly
-    ? (() => {
-        const values = [
-          ...outlookMiniChartBars.map((bar) => bar.value),
-          projectedAnnualGlobalMeanAnomaly.recordThreshold,
-          projectedAnnualGlobalMeanAnomaly.low,
-          projectedAnnualGlobalMeanAnomaly.high,
-          1.5,
-        ].filter(Number.isFinite);
-        const min = Math.min(...values) - 0.08;
-        const max = Math.max(...values) + 0.08;
-        const span = max - min || 1;
-        return {
-          min,
-          max,
-          barPercent: (value: number) => clamp(((value - min) / span) * 100, 4, 100),
-          linePercent: (value: number) => clamp(100 - ((value - min) / span) * 100, 0, 100),
-        };
-      })()
-    : null;
+    : "";
+  const yearEndVerdictLabel = yearEndOutlook
+    ? yearEndOutlook.verdict === "likely"
+      ? language === "hu" ? "Valószínű" : "Likely"
+      : yearEndOutlook.verdict === "unlikely"
+        ? language === "hu" ? "Nem valószínű" : "Unlikely"
+        : language === "hu" ? "Szoros verseny" : "Too close to call"
+    : "";
+  const yearEndChartLabel = yearEndOutlook && yearEndChart
+    ? `${yearEndChart.bars
+        .filter((bar) => !bar.needed)
+        .map((bar) => `${bar.monthLabel} ${projectionNumberFormat.format(bar.value)}`)
+        .join(", ")}. ${language === "hu" ? "Rekordhoz szükséges átlag" : "Average needed for a record"}: ${projectionNumberFormat.format(yearEndOutlook.requiredAverage)} ${projectionUnitLabel}.`
+    : "";
   const nextThemeMode: ThemeMode = themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light";
   const themeModeLabel = (mode: ThemeMode) => (mode === "light" ? t.themeLight : mode === "dark" ? t.themeDark : t.themeSystem);
   const setDashboardView = (view: DashboardView) => {
@@ -3658,7 +3807,123 @@ export function App() {
       />
     );
   };
-  const renderEnsoOutlookCard = () => (
+  const ensoSeasons = ensoOutlook?.seasons ?? [];
+  const oniMetric = variabilityMetrics.find((metric) => metric.key === "nino34_index") ?? null;
+  const ensoStrength = ensoOverviewCondition === "neutral" ? null : ensoStrengthLabel(oniMetric?.latestValue ?? null, language);
+  const nino34AnomalyMetric = dailyNino34AnomalyLine?.metric ?? null;
+  // "El Niño holds through Mar–May 2027. ENSO-neutral becomes most likely by Apr–Jun 2027 (61%)."
+  const ensoSeasonInsight = (() => {
+    if (!ensoSeasons.length) return null;
+    const lead = dominantEnsoCondition(ensoSeasons[0]);
+    const changeIndex = ensoSeasons.findIndex((season) => dominantEnsoCondition(season).condition !== lead.condition);
+    const leadName = formatEnsoConditionLabel(lead.condition, t);
+    if (changeIndex < 0) {
+      const last = formatEnsoSeasonRange(ensoSeasons[ensoSeasons.length - 1], language, true);
+      return language === "hu"
+        ? { lead: `${leadName} marad a legvalószínűbb az előrejelzés végéig (${last}).`, change: null }
+        : { lead: `${leadName} stays most likely through ${last}.`, change: null };
+    }
+    const next = dominantEnsoCondition(ensoSeasons[changeIndex]);
+    const nextName = formatEnsoConditionLabel(next.condition, t);
+    const holdsUntil = changeIndex > 0 ? formatEnsoSeasonRange(ensoSeasons[changeIndex - 1], language, true) : null;
+    const changeAt = formatEnsoSeasonRange(ensoSeasons[changeIndex], language, true);
+    return language === "hu"
+      ? {
+          lead: holdsUntil ? `${leadName} a legvalószínűbb eddig: ${holdsUntil}.` : null,
+          change: `Utána ${nextName} a legvalószínűbb: ${changeAt} (${next.probability}%).`,
+        }
+      : {
+          lead: holdsUntil ? `${leadName} holds through ${holdsUntil}.` : null,
+          change: `${nextName} becomes most likely by ${changeAt} (${next.probability}%).`,
+        };
+  })();
+  const renderEnsoSeasonCard = () => (
+    <article className="overview-card enso-outlook-card enso-season-card">
+      <div className="overview-card-header">
+        <div>
+          <h2>{t.ensoCardTitle}</h2>
+          {runtimeDataReady && ensoOutlook?.issuedDate ? (
+            <p>
+              NOAA CPC · {language === "hu" ? "kiadva" : "issued"} {formatDateLabel(ensoOutlook.issuedDate, language)}
+            </p>
+          ) : null}
+        </div>
+        <ToolkitIcon name="info" className="info-icon" />
+      </div>
+      <div className="enso-season-hero">
+        <div>
+          <span className="enso-season-kicker">{language === "hu" ? "Jelenlegi fázis" : "Current phase"}</span>
+          <strong>
+            {renderPrimaryValue(formatEnsoConditionLabel(ensoOverviewCondition, t), "value-loading-skeleton enso-status-loading")}
+          </strong>
+        </div>
+        {runtimeDataReady ? (
+          <div className="enso-season-meta">
+            {ensoStrength ? (
+              <span className={`enso-strength-chip phase-${ensoOverviewCondition}`} title={`ONI ${oniMetric?.latestValue?.toFixed(2) ?? ""} °C`}>
+                {ensoStrength}
+              </span>
+            ) : null}
+            {nino34AnomalyMetric?.latestValue != null ? (
+              <span>
+                Niño 3.4{" "}
+                <strong>
+                  {nino34AnomalyMetric.latestValue > 0 ? "+" : ""}
+                  {formatMetricValue(nino34AnomalyMetric, language, t.valueUnavailable)} °C
+                </strong>
+                {nino34AnomalyMetric.latestDate ? ` · ${formatDateLabel(nino34AnomalyMetric.latestDate, language)}` : ""}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      <div className="enso-season-chart">
+        <div className="enso-season-chart-head">
+          <span className="enso-season-kicker">{language === "hu" ? "Esély évszakonként" : "Chance by season"}</span>
+          <div className="enso-season-legend" aria-hidden="true">
+            <span><i className="phase-la_nina" />{t.ensoConditionLaNina}</span>
+            <span><i className="phase-neutral" />{language === "hu" ? "Semleges" : "Neutral"}</span>
+            <span><i className="phase-el_nino" />{t.ensoConditionElNino}</span>
+          </div>
+        </div>
+        <ol className="enso-season-rows">
+          {ensoSeasons.map((season, index) => {
+            const showYear = index === 0 || season.year !== ensoSeasons[index - 1].year;
+            const label = formatEnsoSeasonRange(season, language);
+            const fullLabel = formatEnsoSeasonRange(season, language, true);
+            return (
+              <li
+                key={`${season.season}-${season.year}`}
+                aria-label={`${fullLabel}: ${t.ensoConditionLaNina} ${season.laNina}%, ${language === "hu" ? "semleges" : "neutral"} ${season.neutral}%, ${t.ensoConditionElNino} ${season.elNino}%`}
+              >
+                <span className="enso-season-label">
+                  {label}
+                  {showYear ? <small> ’{String(ensoSeasonBounds(season)?.end.getUTCFullYear() ?? season.year).slice(-2)}</small> : null}
+                </span>
+                <span className="enso-season-bar" aria-hidden="true">
+                  <span className="phase-la_nina" style={{ width: `${season.laNina}%` }} />
+                  <span className="phase-neutral" style={{ width: `${season.neutral}%` }} />
+                  <span className="phase-el_nino" style={{ width: `${season.elNino}%` }} />
+                </span>
+                <span className="enso-season-value" aria-hidden="true">{season.elNino}%</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {ensoSeasonInsight ? (
+        <p className="enso-season-insight">
+          {ensoSeasonInsight.lead}
+          {ensoSeasonInsight.lead && ensoSeasonInsight.change ? " " : null}
+          {ensoSeasonInsight.change ? <strong>{ensoSeasonInsight.change}</strong> : null}
+        </p>
+      ) : null}
+    </article>
+  );
+  // Without CPC's season table (an older dataset, or a prose fallback source),
+  // keep the two-window layout.
+  const renderEnsoOutlookCard = () => (ensoSeasons.length ? renderEnsoSeasonCard() : renderEnsoTwoWindowCard());
+  const renderEnsoTwoWindowCard = () => (
     <article className="overview-card enso-outlook-card enso-outlook-card-editorial">
       <div className="overview-card-header">
         <div>
@@ -4096,108 +4361,110 @@ export function App() {
                 </div>
               ) : null}
               <div className="overview-enso-with-link is-linked-card">{renderEnsoOutlookCard()}<button type="button" className="text-link-button card-stretched-link" onClick={() => openClimateSystemTopic("enso")}>{language === "hu" ? "Évszakos előrejelzés" : "Explore seasonal outlook"} <span className="card-link-arrow" aria-hidden="true">→</span></button></div>
-              <article className="overview-card overview-projection-card outlook-featured is-linked-card">
-                <div className="outlook-card-grid">
-                    <div className="outlook-card-copy">
-                      <div className="outlook-title-row">
-                        <div>
-                          <h2>{warmingEstimateHeading}</h2>
-                          <span>{t.projectionExperimentalLabel.toLowerCase()} · {t.projectionProbabilityMethodLabel.toLowerCase()}</span>
-                        </div>
-                        <ToolkitIcon name="info" className="info-icon" />
-                      </div>
-                    {projectedAnnualGlobalMeanAnomaly ? (
-                      <>
-                        <p className="outlook-measure-label">{t.outlookProjectedAnnualMeanLabel}</p>
-                        <strong className="outlook-main-value">
+              <article className="overview-card overview-projection-card outlook-featured year-end-card is-linked-card">
+                <div className="outlook-title-row">
+                  <div>
+                    <h2>{warmingEstimateHeading}</h2>
+                    <span>
+                      {t.projectionExperimentalLabel.toLowerCase()}
+                      {dailyGlobalMeanAnomalyMetric?.latestDate
+                        ? ` · ${language === "hu" ? "adatok eddig" : "data through"} ${formatDateLabel(dailyGlobalMeanAnomalyMetric.latestDate, language)}`
+                        : ""}
+                    </span>
+                  </div>
+                  <ToolkitIcon name="info" className="info-icon" />
+                </div>
+                {projectedAnnualGlobalMeanAnomaly && yearEndOutlook && yearEndChart ? (
+                  <>
+                    <div className="year-end-figures">
+                      <div>
+                        <span className="year-end-label">
+                          {language === "hu" ? `Becsült ${yearEndOutlook.year}` : `Projected ${yearEndOutlook.year}`}
+                        </span>
+                        <strong className="year-end-value is-projected">
                           {renderPrimaryValue(
-                            `${projectedAnnualGlobalMeanAnomaly.value > 0 ? "+" : ""}${projectionNumberFormat.format(
-                              projectedAnnualGlobalMeanAnomaly.value
-                            )} ${projectionUnitLabel}`,
+                            formatSignedProjection(projectedAnnualGlobalMeanAnomaly.value),
                             "value-loading-skeleton projection-value-loading"
                           )}
                         </strong>
-                        <p className="outlook-value-context">{t.overviewPreindustrialSubtitle}</p>
-                        <div className="outlook-range-block">
-                          <p>{t.projectionIntervalLabel}</p>
-                          {runtimeDataReady ? (
-                            <div
-                              className="outlook-range-track"
-                              role="img"
-                              aria-label={`${t.projectionIntervalLabel}: ${projectionNumberFormat.format(projectedAnnualGlobalMeanAnomaly.low)}-${projectionNumberFormat.format(projectedAnnualGlobalMeanAnomaly.high)} ${projectionUnitLabel}`}
-                            >
-                              <span className="outlook-range-fill" />
-                              <span className="outlook-range-endpoint outlook-range-low" aria-hidden="true">
-                                {projectionNumberFormat.format(projectedAnnualGlobalMeanAnomaly.low)} {projectionUnitLabel}
-                              </span>
-                              <span className="outlook-range-marker" style={{ left: `${outlookIntervalMarker ?? 50}%` }} aria-hidden="true">
-                                <span>{projectionNumberFormat.format(projectedAnnualGlobalMeanAnomaly.value)} {projectionUnitLabel}</span>
-                              </span>
-                              <span className="outlook-range-endpoint outlook-range-high" aria-hidden="true">
-                                {projectionNumberFormat.format(projectedAnnualGlobalMeanAnomaly.high)} {projectionUnitLabel}
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="projection-track-loading" aria-hidden="true">
-                              {renderLoadingValue("value-loading-skeleton projection-track-loading-bar")}
-                            </div>
-                          )}
-                        </div>
-                        {runtimeDataReady ? (
-                          <div className="outlook-probability-row">
-                            <span className="outlook-chip">
-                              <strong>{formatChancePercent(projectedAnnualGlobalMeanAnomaly.probabilityAboveOnePointFive, language)}</strong>
-                              <span>{t.outlookChanceAboveOnePointFiveLabel}</span>
-                            </span>
-                            <span className="outlook-chip">
-                              <strong>{formatChancePercent(projectedAnnualGlobalMeanAnomaly.probabilityWarmestOnRecord, language)}</strong>
-                              <span>{t.outlookChanceWarmestYearLabel}</span>
-                            </span>
-                          </div>
-                        ) : null}
-                      </>
-                    ) : null}
-                    <button type="button" className="text-link-button outlook-details-link card-stretched-link" onClick={() => setDashboardView("projections")}>{language === "hu" ? "Becslés és módszertan" : "View estimate & assumptions"} <span className="card-link-arrow" aria-hidden="true">→</span></button>
-                  </div>
-                  {projectedAnnualGlobalMeanAnomaly && outlookMiniChartScale && outlookMiniChartBars.length ? (
-                    <div className="outlook-mini-chart" role="img" aria-label={t.outlookChartCaption}>
-                      <div
-                        className="outlook-chart-line threshold"
-                        style={{ top: `${outlookMiniChartScale.linePercent(1.5)}%` }}
-                        aria-hidden="true"
-                      >
-                        <span>1.5 °C</span>
                       </div>
-                      <div
-                        className="outlook-chart-line record"
-                        style={{ top: `${outlookMiniChartScale.linePercent(projectedAnnualGlobalMeanAnomaly.recordThreshold)}%` }}
-                        aria-hidden="true"
-                      >
-                        <span>
-                          {projectionNumberFormat.format(projectedAnnualGlobalMeanAnomaly.recordThreshold)} {t.outlookRecordLabel}
+                      <div>
+                        <span className="year-end-label">
+                          {language === "hu" ? "Rekord" : "Record"} · {yearEndOutlook.recordYear}
                         </span>
+                        <strong className="year-end-value">{formatSignedProjection(yearEndOutlook.recordValue)}</strong>
                       </div>
-                      <div className="outlook-bars" aria-hidden="true">
-                        {outlookMiniChartBars.map((bar) => (
-                          <div className="outlook-bar-cell" key={bar.year}>
-                            <div
-                              className={`outlook-bar ${bar.projected ? "projected" : ""}`}
-                              style={{ height: `${outlookMiniChartScale.barPercent(bar.value)}%` }}
-                              title={`${bar.year}: ${projectionNumberFormat.format(bar.value)} ${projectionUnitLabel}`}
-                            >
-                              <span className="outlook-bar-value">{projectionNumberFormat.format(bar.value)}</span>
-                            </div>
-                            <span className="outlook-bar-year">
-                              {bar.year}
-                              {bar.projected ? t.outlookProjectionSuffix : ""}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                      <p>{t.outlookChartCaption}</p>
                     </div>
-                  ) : null}
-                </div>
+                    <p className="year-end-callout">
+                      {language === "hu" ? (
+                        <>
+                          A rekord ({yearEndOutlook.recordYear}) megdöntéséhez az év utolsó {yearEndOutlook.remainingDays} napjának legalább{" "}
+                          <strong>{formatSignedProjection(yearEndOutlook.requiredAverage)}</strong> átlagot kell elérnie. {yearEndMonthLabel}
+                          {yearEndOutlook.latestMonthComplete ? ": " : " eddig: "}
+                          <strong className="year-end-pace">{formatSignedProjection(yearEndOutlook.latestMonthMean)}</strong>.
+                        </>
+                      ) : (
+                        <>
+                          To beat {yearEndOutlook.recordYear}, the last {yearEndOutlook.remainingDays} days must average at least{" "}
+                          <strong>{formatSignedProjection(yearEndOutlook.requiredAverage)}</strong>. {yearEndMonthLabel}
+                          {yearEndOutlook.latestMonthComplete ? ": " : " so far: "}
+                          <strong className="year-end-pace">{formatSignedProjection(yearEndOutlook.latestMonthMean)}</strong>.
+                        </>
+                      )}
+                    </p>
+                    <figure className="year-end-chart">
+                      <figcaption>
+                        {language === "hu" ? `${yearEndOutlook.year} hónapról hónapra` : `${yearEndOutlook.year} month by month`} · {projectionUnitLabel}
+                      </figcaption>
+                      <svg
+                        viewBox={`0 0 ${yearEndChart.width} ${yearEndChart.height}`}
+                        role="img"
+                        aria-label={yearEndChartLabel}
+                      >
+                        {yearEndChart.grid.map((line) => (
+                          <g key={line.value}>
+                            <line className="year-end-grid" x1={yearEndChart.plotLeft} x2={yearEndChart.width} y1={line.y} y2={line.y} />
+                            <text className="year-end-axis" x={yearEndChart.plotLeft - 6} y={line.y + 3.5} textAnchor="end">
+                              {projectionAxisFormat.format(line.value)}
+                            </text>
+                          </g>
+                        ))}
+                        {yearEndChart.bars.map((bar) => (
+                          <g key={bar.month}>
+                            <rect
+                              className={`year-end-bar${bar.needed ? " is-needed" : bar.abovePace ? " is-above-pace" : bar.aboveRecord ? " is-above-record" : ""}`}
+                              x={bar.x}
+                              y={bar.y}
+                              width={bar.width}
+                              height={bar.height}
+                              rx={3}
+                            >
+                              <title>{`${bar.monthLabel}: ${projectionNumberFormat.format(bar.value)} ${projectionUnitLabel}${bar.needed ? (language === "hu" ? " (rekordhoz szükséges)" : " (needed for a record)") : ""}`}</title>
+                            </rect>
+                            <text className="year-end-axis" x={bar.x + bar.width / 2} y={yearEndChart.height - 2} textAnchor="middle">
+                              {bar.initial}
+                            </text>
+                          </g>
+                        ))}
+                        <line className="year-end-needed-line" x1={yearEndChart.plotLeft} x2={yearEndChart.width} y1={yearEndChart.neededY} y2={yearEndChart.neededY} />
+                        <text className="year-end-needed-label" x={yearEndChart.plotLeft + 4} y={yearEndChart.neededY - 6}>
+                          {language === "hu" ? "rekordhoz szükséges" : "needed for a record"}: {projectionNumberFormat.format(yearEndOutlook.requiredAverage)}
+                        </text>
+                      </svg>
+                    </figure>
+                    <div className="year-end-stats">
+                      <div>
+                        <strong>{formatChancePercent(projectedAnnualGlobalMeanAnomaly.probabilityAboveOnePointFive, language)}</strong>
+                        <span>{t.outlookChanceAboveOnePointFiveLabel}</span>
+                      </div>
+                      <div>
+                        <strong>{yearEndVerdictLabel}</strong>
+                        <span>{language === "hu" ? "rekordév a mostani ütemben" : "record year at the current pace"}</span>
+                      </div>
+                    </div>
+                  </>
+                ) : null}
+                <button type="button" className="text-link-button outlook-details-link card-stretched-link" onClick={() => setDashboardView("projections")}>{language === "hu" ? "Becslés és módszertan" : "View estimate & assumptions"} <span className="card-link-arrow" aria-hidden="true">→</span></button>
               </article>
             </section>
 

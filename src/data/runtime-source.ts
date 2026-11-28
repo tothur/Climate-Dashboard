@@ -10,6 +10,7 @@ import type {
   EnsoCondition,
   EnsoOutlook,
   EnsoOutlookWindow,
+  EnsoSeasonProbabilities,
 } from "../domain/model";
 
 const ERA5_GLOBAL_SURFACE_TEMP_URL = "https://cr.acg.maine.edu/clim/t2_daily/json/era5_world_t2_day.json";
@@ -417,6 +418,23 @@ function parseGeneratedEnsoWindow(rawWindow: unknown): EnsoOutlookWindow | null 
   };
 }
 
+const ENSO_SEASON_CODES = new Set(["DJF", "JFM", "FMA", "MAM", "AMJ", "MJJ", "JJA", "JAS", "ASO", "SON", "OND", "NDJ"]);
+
+function parseGeneratedEnsoSeasons(rawSeasons: unknown): EnsoSeasonProbabilities[] | undefined {
+  if (!Array.isArray(rawSeasons)) return undefined;
+  const seasons: EnsoSeasonProbabilities[] = [];
+  for (const raw of rawSeasons) {
+    if (!isRecord(raw) || typeof raw.season !== "string" || !ENSO_SEASON_CODES.has(raw.season)) continue;
+    const year = toFiniteNumber(raw.year);
+    const laNina = toFiniteNumber(raw.laNina);
+    const neutral = toFiniteNumber(raw.neutral);
+    const elNino = toFiniteNumber(raw.elNino);
+    if (year == null || laNina == null || neutral == null || elNino == null) continue;
+    seasons.push({ season: raw.season, year, laNina, neutral, elNino });
+  }
+  return seasons.length ? seasons : undefined;
+}
+
 function readGeneratedEnsoOutlook(payload: unknown): EnsoOutlook | null {
   if (!isRecord(payload) || !isRecord(payload.ensoOutlook)) return null;
   const rawOutlook = payload.ensoOutlook;
@@ -440,6 +458,7 @@ function readGeneratedEnsoOutlook(payload: unknown): EnsoOutlook | null {
     sourceUrl,
     nextThreeMonths: parseGeneratedEnsoWindow(rawOutlook.nextThreeMonths),
     nextSixMonths: parseGeneratedEnsoWindow(rawOutlook.nextSixMonths),
+    seasons: parseGeneratedEnsoSeasons(rawOutlook.seasons),
   };
 }
 
