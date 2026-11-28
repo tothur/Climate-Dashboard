@@ -15,5 +15,70 @@ export const BUNDLED_ENSO_OUTLOOK: EnsoOutlook | null = {
     "condition": "el_nino",
     "probability": 98,
     "targetLabel": "February-April 2027"
-  }
+  },
+  "seasons": [
+    {
+      "season": "OND",
+      "year": 2026,
+      "laNina": 0,
+      "neutral": 0,
+      "elNino": 100
+    },
+    {
+      "season": "NDJ",
+      "year": 2026,
+      "laNina": 0,
+      "neutral": 0,
+      "elNino": 100
+    },
+    {
+      "season": "DJF",
+      "year": 2027,
+      "laNina": 0,
+      "neutral": 0,
+      "elNino": 100
+    },
+    {
+      "season": "JFM",
+      "year": 2027,
+      "laNina": 0,
+      "neutral": 0,
+      "elNino": 100
+    },
+    {
+      "season": "FMA",
+      "year": 2027,
+      "laNina": 0,
+      "neutral": 2,
+      "elNino": 98
+    },
+    {
+      "season": "MAM",
+      "year": 2027,
+      "laNina": 0,
+      "neutral": 20,
+      "elNino": 80
+    },
+    {
+      "season": "AMJ",
+      "year": 2027,
+      "laNina": 1,
+      "neutral": 61,
+      "elNino": 38
+    },
+    {
+      "season": "MJJ",
+      "year": 2027,
+      "laNina": 13,
+      "neutral": 75,
+      "elNino": 12
+    },
+    {
+      "season": "JJA",
+      "year": 2027,
+      "laNina": 33,
+      "neutral": 61,
+      "elNino": 6
+    }
+  ]
 };
