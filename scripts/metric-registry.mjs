@@ -279,7 +279,7 @@ const LATEST_SNAPSHOT_FIELDS = {
   global_sea_surface_temperature: { label: "Global Sea Surface Temperature", unit: "°C" },
   global_mean_sea_level: { label: "Global Mean Sea Level", unit: "mm" },
   ocean_heat_content: { label: "Ocean Heat Content (0-2000m)", unit: "10^22 J" },
-  earth_energy_imbalance: { label: "Earth Energy Imbalance", unit: "W/m2" },
+  earth_energy_imbalance: { label: "Earth Energy Imbalance (12-month mean)", unit: "W/m2" },
   global_glacier_mass_balance: { label: "Global Glacier Mass Balance", unit: "Gt" },
   antarctic_ice_sheet_mass_balance: { label: "Antarctic Ice Sheet Mass Loss", unit: "Gt" },
   greenland_ice_sheet_mass_balance: { label: "Greenland Ice Sheet Mass Loss", unit: "Gt" },

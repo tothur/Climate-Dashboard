@@ -8,7 +8,7 @@ Climate Dashboard is a bilingual (English / Hungarian), responsive web app that 
 - **Climate system** (`#climate-system/<topic>`): every indicator, grouped into eight topics: temperature, regions, oceans, ice & snow, energy imbalance, greenhouse gases & Sun, El Niño & La Niña, and circulation modes. Daily series are drawn against their 1991-2020 normal range and recent years; long records as trend charts.
 - **Energy system** (`#energy-system`): the current state of the Hungarian electricity system from MAVIR, refreshed every 15 minutes: consumption, domestic generation and import, domestic generation by source over 24 hours, and the Paks Nuclear Power Plant unit by unit (OAH).
 - **Maps** (`#maps`): global 2 m air temperature and sea surface temperature maps, absolute and anomaly.
-- **Projections** (`#projections`, experimental): an analog-year estimate of this year's annual mean, the CMIP7 ScenarioMIP warming pathways, and Earth-system tipping thresholds (Armstrong McKay et al. 2022) compared with long-term warming (the 10-year average).
+- **Projections** (`#projections`, experimental): an analog-year estimate of this year's annual mean, the CMIP7 ScenarioMIP warming pathways, and Earth-system tipping thresholds (Armstrong McKay et al. 2022) compared with long-term warming (the 30-year trend read off at today).
 - **Sources** (`#sources`): every series with its source, cadence and freshness.
 
 Also: light / dark / system theme, saved language and theme preferences, per-page tab titles, link-preview metadata, and an installable offline-capable PWA.

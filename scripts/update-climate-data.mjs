@@ -23,6 +23,7 @@ import {
 } from "./source-parsers.mjs";
 import { isDailyRecordLeadSignal, parseAiSummaryJson, validateOpenAiSummaryText } from "./ai-summary-validation.mjs";
 import { loadSourceOrFallback, retainPreviousSeries } from "./update-resilience.mjs";
+import { latestTrailingMonthlyMean, trailingMonthlyMeanSeries } from "./series-stats.mjs";
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = resolve(ROOT_DIR, "public/data");
@@ -74,7 +75,10 @@ const NOAA_GLOBAL_CH4_MONTHLY_URL = "https://gml.noaa.gov/webdata/ccgg/trends/ch
 const NOAA_GLOBAL_N2O_MONTHLY_URL = "https://gml.noaa.gov/webdata/ccgg/trends/n2o/n2o_mm_gl.csv";
 const NOAA_AGGI_CSV_URL = "https://gml.noaa.gov/aggi/AGGI_Table.csv";
 const RUTGERS_NH_SNOW_COVER_MONTHLY_URL = "https://climate.rutgers.edu/snowcover/190km/files/moncov.nhland.txt";
-const NOAA_CPC_ONI_URL = "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt";
+// CPC now classifies ENSO with the Relative ONI (Niño 3.4 minus the tropical-mean
+// anomaly), and its probabilities are issued against it, so the
+// index and the outlook have to be the same one.
+const NOAA_CPC_RONI_URL = "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt";
 const NOAA_CPC_NAO_MONTHLY_URL = "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.nao.monthly.b5001.current.ascii.table";
 const NOAA_CPC_PNA_MONTHLY_URL = "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.pna.monthly.b5001.current.ascii.table";
 // CPC publishes SOI first; the PSL copy (soi.data) has lagged it by months.
@@ -158,7 +162,7 @@ const OPENAI_SUMMARY_ALLOWED_MODELS = new Set([DEFAULT_OPENAI_SUMMARY_MODEL]);
 const OPENAI_SUMMARY_REASONING_EFFORT = "low";
 const OPENAI_SUMMARY_MAX_OUTPUT_TOKENS = 2000;
 const OPENAI_SUMMARY_TIMEOUT_MS = 45_000;
-const AI_SUMMARY_PROMPT_VERSION = 9;
+const AI_SUMMARY_PROMPT_VERSION = 10;
 const OPENAI_SUMMARY_INSTRUCTIONS = [
   "You write the daily briefing for a public climate dashboard: exactly three bilingual climate-watch items, built only from the JSON facts in the input.",
   "",
@@ -249,7 +253,7 @@ const AI_SUMMARY_SIGNAL_LABELS = {
   daily_global_mean_temperature_anomaly: "Daily Global Mean Temperature Anomaly",
   global_mean_sea_level: "Global Mean Sea Level",
   ocean_heat_content: "Ocean Heat Content",
-  earth_energy_imbalance: "Earth Energy Imbalance",
+  earth_energy_imbalance: "Earth Energy Imbalance (12-month mean)",
   incoming_solar_energy: "Incoming Solar Energy",
   global_glacier_mass_balance: "Global Glacier Mass Balance",
   mountain_glacier_mass_balance: "Mountain Glacier Mass Balance",
@@ -264,7 +268,7 @@ const AI_SUMMARY_SIGNAL_LABELS = {
   atmospheric_ch4: "Atmospheric CH4",
   atmospheric_n2o: "Atmospheric N2O",
   atmospheric_aggi: "Annual Greenhouse Gas Index",
-  nino34_index: "Oceanic Nino Index",
+  nino34_index: "Relative Oceanic Nino Index",
   nao_index: "North Atlantic Oscillation Index",
   pna_index: "Pacific-North American Index",
   soi_index: "Southern Oscillation Index",
@@ -1267,6 +1271,8 @@ function parseWgmsReferenceGlacierMassBalanceCsv(rawCsv) {
   return normalizePoints(points);
 }
 
+// Reads CPC season tables: RONI ("SEAS YR ANOM") and ONI ("SEAS YR TOTAL ANOM"),
+// whose anomaly is the last column.
 function parseNoaaCpcOniText(rawText) {
   const points = [];
   const lines = String(rawText ?? "").split(/\r?\n/);
@@ -1276,11 +1282,11 @@ function parseNoaaCpcOniText(rawText) {
     if (!line || /^seas\b/i.test(line)) continue;
 
     const columns = line.split(/\s+/);
-    if (columns.length < 4) continue;
+    if (columns.length < 3) continue;
 
     const season = columns[0];
     const year = Number(columns[1]);
-    const anomaly = toFiniteNumber(columns[3]);
+    const anomaly = toFiniteNumber(columns[columns.length - 1]);
     const centerMonth = ENSO_SEASON_CENTER_MONTH[season];
     if (!Number.isFinite(year) || !Number.isFinite(centerMonth) || anomaly == null) continue;
 
@@ -2029,7 +2035,8 @@ function buildAiSummaryAnomalySignals(series) {
     () => sameDateRankSignal("north_atlantic_sea_surface_temperature", series.north_atlantic_sea_surface_temperature, { nearRecordMargin: 0.08 }),
     () => historicalRankSignal("global_mean_sea_level", series.global_mean_sea_level),
     () => historicalRankSignal("ocean_heat_content", series.ocean_heat_content),
-    () => historicalRankSignal("earth_energy_imbalance", series.earth_energy_imbalance),
+    // Ranked as 12-month means: single months carry a ±10 W/m² seasonal cycle.
+    () => historicalRankSignal("earth_energy_imbalance", trailingMonthlyMeanSeries(series.earth_energy_imbalance, 12)),
     () => historicalRankSignal("global_glacier_mass_balance", series.global_glacier_mass_balance, { direction: "low" }),
     () => historicalRankSignal("antarctic_ice_sheet_mass_balance", series.antarctic_ice_sheet_mass_balance),
     () => historicalRankSignal("greenland_ice_sheet_mass_balance", series.greenland_ice_sheet_mass_balance),
@@ -2229,14 +2236,14 @@ function openAiResponseDiagnostic(responsePayload) {
     .join(", ");
 }
 
-function buildAllowedContextSignals(summary, ensoOutlook) {
+function buildAllowedContextSignals(summary, ensoOutlook, series = {}) {
   const signals = [];
   const dailyAnomaly = summary.daily_global_mean_temperature_anomaly;
   const seaIce = summary.global_sea_ice_extent;
   const co2 = summary.atmospheric_co2;
   const seaLevel = summary.global_mean_sea_level;
   const oceanHeatContent = summary.ocean_heat_content;
-  const energyImbalance = summary.earth_energy_imbalance;
+  const energyImbalance = latestTrailingMonthlyMean(series.earth_energy_imbalance, 12);
 
   if (dailyAnomaly?.latestDate && Number.isFinite(dailyAnomaly.latestValue)) {
     signals.push(
@@ -2263,18 +2270,19 @@ function buildAllowedContextSignals(summary, ensoOutlook) {
       }
     );
   }
-  if (energyImbalance?.latestDate && Number.isFinite(energyImbalance.latestValue)) {
+  if (energyImbalance && Number.isFinite(energyImbalance.value)) {
     signals.push({
       signalKey: "earth_energy_imbalance",
       tone: "signal",
-      fact: `Earth energy imbalance is ${energyImbalance.latestValue} watts per square meter as of ${energyImbalance.latestDate}.`,
+      fact: `Earth energy imbalance, as a 12-month mean, is ${energyImbalance.value} watts per square meter for the 12 months to ${energyImbalance.date.slice(0, 7)}.`,
     });
   }
   if (oceanHeatContent?.latestDate && Number.isFinite(oceanHeatContent.latestValue)) {
     signals.push({
       signalKey: "ocean_heat_content",
       tone: "ocean",
-      fact: `Ocean heat content is ${oceanHeatContent.latestValue} zettajoules as of ${oceanHeatContent.latestDate}.`,
+      // NOAA NCEI publishes this anomaly in units of 10^22 J; 10^22 J is 10 zettajoules.
+      fact: `Ocean heat content anomaly (0-2000 m) is ${oceanHeatContent.latestValue} × 10^22 joules (about ${Math.round(oceanHeatContent.latestValue * 10)} zettajoules) as of ${oceanHeatContent.latestDate}.`,
     });
   }
   if (co2?.latestDate && Number.isFinite(co2.latestValue)) {
@@ -2295,13 +2303,13 @@ function buildAllowedContextSignals(summary, ensoOutlook) {
   return signals.slice(0, 7);
 }
 
-function buildAiSummaryContextSignals(summary, ensoOutlook, anomalySignals) {
+function buildAiSummaryContextSignals(summary, ensoOutlook, anomalySignals, series = {}) {
   const anomalyContext = anomalySignals.slice(0, 3).map((signal) => ({
     signalKey: signal.key,
     tone: signal.category === "sea ice" ? "ice" : signal.category === "oceanic" ? "ocean" : "heat",
     fact: `${anomalySignalPhrase(signal)} at ${signal.latestValue}${signal.unit ? ` ${signal.unit}` : ""} as of ${signal.latestDate} (rank ${signal.rank}${signal.recordSinceYear ? `; records since ${signal.recordSinceYear}` : ""}).`,
   }));
-  return [...anomalyContext, ...buildAllowedContextSignals(summary, ensoOutlook)].slice(0, 8);
+  return [...anomalyContext, ...buildAllowedContextSignals(summary, ensoOutlook, series)].slice(0, 8);
 }
 
 async function requestOpenAiSummary(summaryInput, model) {
@@ -2384,7 +2392,7 @@ async function buildDailyAiSummary({ summary, series, ensoOutlook, previousAiSum
     sameDateTemperatureCheck("global_sea_surface_temperature", series.global_sea_surface_temperature),
   ].filter(Boolean);
   const anomalySignals = buildAiSummaryAnomalySignals(series);
-  const contextSignals = buildAiSummaryContextSignals(summary, ensoOutlook?.nextSixMonths ?? null, anomalySignals);
+  const contextSignals = buildAiSummaryContextSignals(summary, ensoOutlook?.nextSixMonths ?? null, anomalySignals, series);
   const fingerprint = buildAiSummaryFingerprint(summary, ensoOutlook);
   const localSummary = buildLocalAiSummary({ fingerprint, generatedAtIso, temperatureChecks, anomalySignals });
   const hasOpenAiApiKey = Boolean(process.env.OPENAI_API_KEY?.trim());
@@ -2642,9 +2650,9 @@ async function updateOnce() {
       dataWarnings.push(`enso_outlook: NOAA CPC probability table refresh failed (${reason}).`);
       return null;
     }),
-    fetchText(NOAA_CPC_ONI_URL).catch((error) => {
+    fetchText(NOAA_CPC_RONI_URL).catch((error) => {
       const reason = error instanceof Error ? error.message : String(error);
-      dataWarnings.push(`nino34_index: NOAA CPC ONI refresh failed (${reason}).`);
+      dataWarnings.push(`nino34_index: NOAA CPC RONI refresh failed (${reason}).`);
       return null;
     }),
     fetchText(NOAA_CPC_NAO_MONTHLY_URL).catch((error) => {
@@ -2901,7 +2909,7 @@ async function updateOnce() {
   if (!nino34Index.length) {
     nino34Index = await loadPreviousSeries("nino34_index");
     if (nino34Index.length > 0) {
-      dataWarnings.push("nino34_index: retaining the previous validated NOAA CPC ONI series.");
+      dataWarnings.push("nino34_index: retaining the previous validated NOAA CPC RONI series.");
     }
   }
   async function fallbackMonthlyIndexSeries(key, points, sourceLabel) {
@@ -3133,7 +3141,7 @@ async function updateOnce() {
       atmospheric_ch4: NOAA_GLOBAL_CH4_MONTHLY_URL,
       atmospheric_n2o: NOAA_GLOBAL_N2O_MONTHLY_URL,
       atmospheric_aggi: NOAA_AGGI_CSV_URL,
-      nino34_index: NOAA_CPC_ONI_URL,
+      nino34_index: NOAA_CPC_RONI_URL,
       nao_index: NOAA_CPC_NAO_MONTHLY_URL,
       pna_index: NOAA_CPC_PNA_MONTHLY_URL,
       soi_index: NOAA_CPC_SOI_MONTHLY_URL,

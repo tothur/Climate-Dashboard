@@ -4,7 +4,7 @@
  */
 
 export interface LongRangeScenarioDefinition {
-  key: "high" | "medium" | "mediumLow" | "low";
+  key: "high" | "medium" | "mediumLow" | "low" | "veryLow";
   labelEn: string;
   labelHu: string;
   shortLabel: string;
@@ -25,7 +25,17 @@ export interface TippingPointDefinition {
 }
 
 export const CMIP7_SCENARIOMIP_TEMPERATURE_SOURCE_URL = "https://gmd.copernicus.org/articles/19/2627/2026/";
+export const CMIP7_SCENARIOMIP_TEMPERATURE_DATA_URL = "https://doi.org/10.5281/zenodo.20713982";
 export const MCKAY_TIPPING_POINTS_SOURCE_URL = "https://www.science.org/doi/10.1126/science.abn7950";
+// Median warming above 1850-1900 of the paper's FaIR v2.2 ensemble (841
+// AR6-calibrated members; van Vuuren et al. 2026, figure data on Zenodo,
+// doi:10.5281/zenodo.20713982, data/fair-outputs/fair_run.nc). Each anchor is
+// the ensemble median of the calendar-year mean (the mean of the year's two
+// time bounds), every five years from 2025. The emulator's 2025 level, 1.44 °C,
+// matches observed long-term warming, so the pathways continue the record
+// rather than starting from a single warm year. The paper marks these runs as
+// indicative; HL and LN, the other two marker scenarios, are left out to keep
+// the chart readable.
 export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
   {
     key: "high",
@@ -33,15 +43,22 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
     labelHu: "Magas",
     shortLabel: "H",
     anchors: [
-      [2025, 1.55],
-      [2030, 1.65],
-      [2040, 1.95],
-      [2050, 2.25],
-      [2060, 2.55],
-      [2070, 2.85],
-      [2080, 3.1],
-      [2090, 3.3],
-      [2100, 3.5],
+      [2025, 1.44],
+      [2030, 1.58],
+      [2035, 1.71],
+      [2040, 1.85],
+      [2045, 2.01],
+      [2050, 2.16],
+      [2055, 2.27],
+      [2060, 2.42],
+      [2065, 2.55],
+      [2070, 2.69],
+      [2075, 2.83],
+      [2080, 2.96],
+      [2085, 3.09],
+      [2090, 3.2],
+      [2095, 3.33],
+      [2100, 3.46],
     ],
     colorLight: "#b8392d",
     colorDark: "#f28273",
@@ -52,15 +69,22 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
     labelHu: "Közepes",
     shortLabel: "M",
     anchors: [
-      [2025, 1.55],
-      [2030, 1.62],
-      [2040, 1.82],
+      [2025, 1.44],
+      [2030, 1.57],
+      [2035, 1.67],
+      [2040, 1.8],
+      [2045, 1.93],
       [2050, 2.05],
-      [2060, 2.25],
-      [2070, 2.43],
-      [2080, 2.58],
-      [2090, 2.68],
-      [2100, 2.75],
+      [2055, 2.14],
+      [2060, 2.26],
+      [2065, 2.35],
+      [2070, 2.47],
+      [2075, 2.57],
+      [2080, 2.67],
+      [2085, 2.75],
+      [2090, 2.82],
+      [2095, 2.9],
+      [2100, 2.99],
     ],
     colorLight: "#d0764a",
     colorDark: "#f2a77f",
@@ -71,15 +95,22 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
     labelHu: "Közepesen alacsony",
     shortLabel: "ML",
     anchors: [
-      [2025, 1.55],
-      [2030, 1.61],
-      [2040, 1.78],
-      [2050, 1.93],
-      [2060, 2.02],
-      [2070, 2.08],
-      [2080, 2.12],
-      [2090, 2.12],
-      [2100, 2.1],
+      [2025, 1.44],
+      [2030, 1.57],
+      [2035, 1.68],
+      [2040, 1.77],
+      [2045, 1.87],
+      [2050, 1.94],
+      [2055, 2.0],
+      [2060, 2.06],
+      [2065, 2.09],
+      [2070, 2.14],
+      [2075, 2.19],
+      [2080, 2.2],
+      [2085, 2.22],
+      [2090, 2.25],
+      [2095, 2.24],
+      [2100, 2.26],
     ],
     colorLight: "#a8781f",
     colorDark: "#e9b75f",
@@ -90,18 +121,51 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
     labelHu: "Alacsony",
     shortLabel: "L",
     anchors: [
-      [2025, 1.55],
-      [2030, 1.6],
-      [2040, 1.72],
-      [2050, 1.82],
-      [2060, 1.86],
-      [2070, 1.86],
-      [2080, 1.83],
-      [2090, 1.78],
-      [2100, 1.74],
+      [2025, 1.44],
+      [2030, 1.58],
+      [2035, 1.68],
+      [2040, 1.76],
+      [2045, 1.83],
+      [2050, 1.89],
+      [2055, 1.91],
+      [2060, 1.94],
+      [2065, 1.94],
+      [2070, 1.95],
+      [2075, 1.95],
+      [2080, 1.92],
+      [2085, 1.91],
+      [2090, 1.89],
+      [2095, 1.86],
+      [2100, 1.85],
     ],
     colorLight: "#25827d",
     colorDark: "#89cfc2",
+  },
+  {
+    key: "veryLow",
+    labelEn: "Very Low",
+    labelHu: "Nagyon alacsony",
+    shortLabel: "VL",
+    anchors: [
+      [2025, 1.44],
+      [2030, 1.57],
+      [2035, 1.69],
+      [2040, 1.76],
+      [2045, 1.82],
+      [2050, 1.83],
+      [2055, 1.81],
+      [2060, 1.78],
+      [2065, 1.76],
+      [2070, 1.75],
+      [2075, 1.72],
+      [2080, 1.7],
+      [2085, 1.67],
+      [2090, 1.63],
+      [2095, 1.61],
+      [2100, 1.59],
+    ],
+    colorLight: "#26769c",
+    colorDark: "#7ab9dc",
   },
 ];
 

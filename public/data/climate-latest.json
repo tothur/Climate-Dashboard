@@ -42,9 +42,9 @@
     },
     {
       "key": "earth_energy_imbalance",
-      "label": "Earth Energy Imbalance",
+      "label": "Earth Energy Imbalance (12-month mean)",
       "latestDate": "2026-05-01",
-      "latestValue": -5.1265,
+      "latestValue": 1.726,
       "unit": "W/m2",
       "source": "https://opendap.larc.nasa.gov/opendap/CERES/EBAF/TOA_Edition4.2.1/CERES_EBAF-TOA_Edition4.2.1_200003-202605.nc.ascii?time,gtoa_net_all_mon"
     },

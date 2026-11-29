@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { loadPublishedDataset } from "./dataset-format.mjs";
 import { LATEST_SNAPSHOT_METRICS } from "./metric-registry.mjs";
+import { latestTrailingMonthlyMean } from "./series-stats.mjs";
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = resolve(ROOT_DIR, "public/data");
@@ -21,8 +22,18 @@ function requireString(value, name) {
   return value;
 }
 
+// Published as its 12-month mean: a single month of CERES net flux carries a
+// seasonal cycle of about ±10 W/m² and says nothing about the imbalance.
+const TWELVE_MONTH_MEAN_KEYS = new Set(["earth_energy_imbalance"]);
+
+function latestEntry(key, data) {
+  if (!TWELVE_MONTH_MEAN_KEYS.has(key)) return data.summary?.[key];
+  const mean = latestTrailingMonthlyMean(data.series?.[key], 12);
+  return mean ? { latestDate: mean.date, latestValue: mean.value } : null;
+}
+
 function buildMetric(key, data) {
-  const latest = data.summary?.[key];
+  const latest = latestEntry(key, data);
   if (!isRecord(latest) || !Number.isFinite(latest.latestValue) || typeof latest.latestDate !== "string") {
     throw new Error(`Missing valid current summary for ${key}.`);
   }
