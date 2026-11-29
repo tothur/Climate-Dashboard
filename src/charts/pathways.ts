@@ -14,6 +14,7 @@ import { trendContextPalette } from "./trendContext";
 const RUNNING_MEAN_YEARS = 10;
 const PARIS_RANGE: [number, number] = [1.5, 2];
 export const PATHWAY_CROSSING_LEVEL = 2;
+const CROSSING_LABEL_MIN_GAP_YEARS = 8;
 
 export interface PathwayScenario {
   key: string;
@@ -119,6 +120,16 @@ export function buildPathwaysOption({ data, hidden, focus, partialLatest, unit, 
   const dot = (color: string) => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${color}"></span>`;
   const observedByYear = new Map(data.observed);
   const meanByYear = new Map(data.runningMean);
+  // Crossing years a few years apart would print on top of each other, so a
+  // label close to the previous one drops below its marker instead.
+  const crossingLabelBelow = new Set<string>();
+  let previousLabel: { year: number; below: boolean } | null = null;
+  for (const scenario of [...visible].filter((entry) => entry.crossing != null).sort((a, b) => (a.crossing ?? 0) - (b.crossing ?? 0))) {
+    const year = scenario.crossing as number;
+    const below: boolean = previousLabel != null && year - previousLabel.year < CROSSING_LABEL_MIN_GAP_YEARS && !previousLabel.below;
+    if (below) crossingLabelBelow.add(scenario.key);
+    previousLabel = { year, below };
+  }
 
   return {
     animation: false,
@@ -270,7 +281,7 @@ export function buildPathwaysOption({ data, hidden, focus, partialLatest, unit, 
                   itemStyle: { color: palette.surface, borderColor: color, borderWidth: 2, opacity },
                   label: {
                     show: !compact,
-                    position: "top" as const,
+                    position: crossingLabelBelow.has(scenario.key) ? ("bottom" as const) : ("top" as const),
                     distance: 5,
                     formatter: String(scenario.crossing),
                     color,

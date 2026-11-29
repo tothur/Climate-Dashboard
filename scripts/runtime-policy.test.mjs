@@ -171,7 +171,7 @@ test("AI summary prompt prioritizes daily records over slow background indicator
   const updateScript =
     (await readProjectFile("scripts/update-climate-data.mjs")) + (await readProjectFile("scripts/ai-summary-validation.mjs"));
 
-  assert.match(updateScript, /const AI_SUMMARY_PROMPT_VERSION = 9/);
+  assert.match(updateScript, /const AI_SUMMARY_PROMPT_VERSION = 10/);
   assert.match(updateScript, /Always give the unit after a value/);
   assert.match(updateScript, /never as ISO dates/);
   assert.match(updateScript, /name when records began using recordSinceYear/);

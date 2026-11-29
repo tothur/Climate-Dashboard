@@ -515,15 +515,17 @@ const METRIC_METADATA: Record<ClimateMetricKey, ClimateMetricMetadata> = {
     },
   },
   nino34_index: {
-    titleEn: "Oceanic Niño Index",
-    titleHu: "Óceáni Niño-index",
+    titleEn: "Relative Oceanic Niño Index",
+    titleHu: "Relatív óceáni Niño-index",
     unit: "°C",
     decimals: 2,
     source: {
-      shortName: "NOAA CPC ONI",
-      descriptionEn: "Historical Oceanic Niño Index: centered 3-month Niño 3.4 SST anomaly from NOAA CPC.",
-      descriptionHu: "Történeti Óceáni Niño Index: középre igazított 3 havi Niño 3.4 SST-anomália a NOAA CPC adatai alapján.",
-      url: "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
+      shortName: "NOAA CPC RONI",
+      descriptionEn:
+        "Relative Oceanic Niño Index from NOAA CPC: the centred 3-month Niño 3.4 SST anomaly minus the tropical-mean anomaly, the index CPC classifies ENSO with.",
+      descriptionHu:
+        "Relatív óceáni Niño-index a NOAA CPC adatai alapján: a középre igazított háromhavi Niño 3.4 SST-anomália a trópusi átlaganomáliához képest; a CPC ezzel minősíti az ENSO-t.",
+      url: "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt",
     },
   },
   nao_index: {

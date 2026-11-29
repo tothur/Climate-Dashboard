@@ -51,7 +51,8 @@ const NOAA_GLOBAL_CH4_MONTHLY_URL = "https://gml.noaa.gov/webdata/ccgg/trends/ch
 const NOAA_GLOBAL_N2O_MONTHLY_URL = "https://gml.noaa.gov/webdata/ccgg/trends/n2o/n2o_mm_gl.csv";
 const NOAA_AGGI_CSV_URL = "https://gml.noaa.gov/aggi/AGGI_Table.csv";
 const RUTGERS_NH_SNOW_COVER_MONTHLY_URL = "https://climate.rutgers.edu/snowcover/files/moncov.nhland.txt";
-const NOAA_CPC_ONI_URL = "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt";
+// The Relative ONI, which CPC classifies ENSO with and issues its probabilities against.
+const NOAA_CPC_RONI_URL = "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt";
 const NOAA_CPC_NAO_MONTHLY_URL = "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.nao.monthly.b5001.current.ascii.table";
 const NOAA_CPC_PNA_MONTHLY_URL = "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.pna.monthly.b5001.current.ascii.table";
 const NOAA_CPC_SOI_MONTHLY_URL = "https://www.cpc.ncep.noaa.gov/data/indices/soi";
@@ -1399,12 +1400,13 @@ function parseNoaaCpcOniText(rawText: string): DailyPoint[] {
     const line = rawLine.trim();
     if (!line || /^seas\b/i.test(line)) continue;
 
+    // RONI rows are "SEAS YR ANOM", ONI rows "SEAS YR TOTAL ANOM": the anomaly is last.
     const columns = line.split(/\s+/);
-    if (columns.length < 4) continue;
+    if (columns.length < 3) continue;
 
     const season = columns[0];
     const year = Number(columns[1]);
-    const anomaly = toFiniteNumber(columns[3]);
+    const anomaly = toFiniteNumber(columns[columns.length - 1]);
     const centerMonth = centerMonthBySeason[season];
     if (!Number.isFinite(year) || !Number.isFinite(centerMonth) || anomaly == null) continue;
 
@@ -1868,7 +1870,7 @@ async function loadIncomingSolarEnergySeries(): Promise<DailyPoint[] | null> {
 }
 
 async function loadNino34IndexSeries(): Promise<DailyPoint[] | null> {
-  const text = await fetchText(NOAA_CPC_ONI_URL);
+  const text = await fetchText(NOAA_CPC_RONI_URL);
   if (!text) return null;
   const points = sanitizeSeries(parseNoaaCpcOniText(text), {
     minValue: -4,
@@ -2327,7 +2329,7 @@ export async function loadRuntimeDataSource(): Promise<DashboardDataSource> {
   if (nino34IndexResult.status === "fulfilled" && nino34IndexResult.value?.length) {
     liveSeries.nino34_index = nino34IndexResult.value;
   } else {
-    warnings.push("Live Oceanic Nino Index feed was unavailable or stale; using bundled fallback.");
+    warnings.push("Live Relative Oceanic Nino Index feed was unavailable or stale; using bundled fallback.");
   }
   if (naoIndexResult.status === "fulfilled" && naoIndexResult.value?.length) {
     liveSeries.nao_index = naoIndexResult.value;

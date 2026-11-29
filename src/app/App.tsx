@@ -169,7 +169,7 @@ const VARIABILITY_INDEX_KEYS: ClimateMetricSeries["key"][] = [
 ];
 const ENSO_INDEX_KEYS = new Set<ClimateMetricSeries["key"]>(["nino34_index", "soi_index"]);
 const VARIABILITY_INDEX_SHORT_NAMES: Partial<Record<ClimateMetricSeries["key"], string>> = {
-  nino34_index: "ONI",
+  nino34_index: "RONI",
   soi_index: "SOI",
   nao_index: "NAO",
   arctic_oscillation_index: "AO",
@@ -206,7 +206,7 @@ const PREINDUSTRIAL_LEVELS: Partial<Record<string, number>> = {
 const SOLAR_CYCLE_DAYS = 11 * 365.25;
 const VARIABILITY_START_YEAR = 1950;
 
-// Niño 3.4 anomalies of ±0.5 °C mark El Niño and La Niña conditions.
+// Relative ONI values of ±0.5 °C mark El Niño and La Niña conditions (NOAA CPC).
 const ENSO_ANOMALY_THRESHOLD = 0.5;
 const NINO34_THRESHOLDS: Record<Language, Array<{ value: number; label: string }>> = {
   en: [
@@ -219,14 +219,29 @@ const NINO34_THRESHOLDS: Record<Language, Array<{ value: number; label: string }
   ],
 };
 
+// The daily Niño 3.4 anomaly is measured against a fixed 1991-2020 baseline, so
+// it rides on the warming of the whole tropical ocean and runs higher than the
+// relative index CPC classifies ENSO with. Its ±0.5 °C marks are reference
+// levels, not an El Niño or La Niña call.
+const DAILY_NINO34_THRESHOLDS: Record<Language, Array<{ value: number; label: string }>> = {
+  en: [
+    { value: ENSO_ANOMALY_THRESHOLD, label: "+0.5" },
+    { value: -ENSO_ANOMALY_THRESHOLD, label: "−0.5" },
+  ],
+  hu: [
+    { value: ENSO_ANOMALY_THRESHOLD, label: "+0,5" },
+    { value: -ENSO_ANOMALY_THRESHOLD, label: "−0,5" },
+  ],
+};
+
 function ensoPhaseChip(value: number, language: Language): { text: string; alert?: boolean } {
   if (value >= ENSO_ANOMALY_THRESHOLD) {
-    return { text: language === "hu" ? "Az El Niño-küszöb (+0,5 °C) felett" : "Above the El Niño threshold (+0.5 °C)", alert: true };
+    return { text: language === "hu" ? "+0,5 °C felett (fix 1991–2020-as alapszint)" : "Above +0.5 °C (fixed 1991–2020 baseline)", alert: true };
   }
   if (value <= -ENSO_ANOMALY_THRESHOLD) {
-    return { text: language === "hu" ? "A La Niña-küszöb (−0,5 °C) alatt" : "Below the La Niña threshold (−0.5 °C)" };
+    return { text: language === "hu" ? "−0,5 °C alatt (fix 1991–2020-as alapszint)" : "Below −0.5 °C (fixed 1991–2020 baseline)" };
   }
-  return { text: language === "hu" ? "ENSO-semleges tartományban" : "Within the ENSO-neutral range" };
+  return { text: language === "hu" ? "±0,5 °C-on belül (fix 1991–2020-as alapszint)" : "Within ±0.5 °C (fixed 1991–2020 baseline)" };
 }
 const LOW_RECORD_KEYS = new Set<string>([...SEA_ICE_KEYS, ...SNOW_COVER_KEYS]);
 const DAILY_CONTEXT_PAST_YEARS = 3;
@@ -1110,7 +1125,7 @@ function dominantEnsoCondition(season: EnsoSeasonProbabilities): { condition: En
   return options.reduce((best, option) => (option.probability > best.probability ? option : best));
 }
 
-/** ONI strength class: the usual 0.5 / 1.0 / 1.5 / 2.0 °C thresholds. */
+/** Strength class from the Relative ONI: the usual 0.5 / 1.0 / 1.5 / 2.0 °C thresholds. */
 function ensoStrengthLabel(oni: number | null, language: Language): string | null {
   if (oni == null || Math.abs(oni) < 0.5) return null;
   const size = Math.abs(oni);
@@ -2865,7 +2880,7 @@ export function App() {
           ready={runtimeDataReady}
           latestDateLabel={formatDateLabel(latestDateIso, language)}
           anomaly={DAILY_CONTEXT_ANOMALY_KEYS.has(metric.key)}
-          thresholds={metric.key === NINO34_SST_ANOMALY_KEY ? NINO34_THRESHOLDS[language] : undefined}
+          thresholds={metric.key === NINO34_SST_ANOMALY_KEY ? DAILY_NINO34_THRESHOLDS[language] : undefined}
           extraChip={
             metric.key === NINO34_SST_ANOMALY_KEY && dailyContext.latest ? ensoPhaseChip(dailyContext.latest.value, language) : null
           }
@@ -3387,7 +3402,7 @@ export function App() {
             },
             enso: {
               title: "El Niño–déli oszcilláció",
-              note: "Az ENSO az évről évre jelentkező globális hőmérséklet-ingadozás legfőbb forrása. A napi Niño 3.4 tengerfelszíni hőmérséklet a legfrissebb óceáni állapotot, alatta az 1991–2020-as átlaghoz mért napi anomáliája mutatja, az ONI ennek háromhavi anomáliáját, az SOI pedig a légkör válaszát; az IRI előrejelzése a következő évszakok valószínűségeit adja meg.",
+              note: "Az ENSO az évről évre jelentkező globális hőmérséklet-ingadozás legfőbb forrása. A napi Niño 3.4 tengerfelszíni hőmérséklet a legfrissebb óceáni állapotot, alatta az 1991–2020-as átlaghoz mért napi anomáliája mutatja (ez a teljes trópusi óceán melegedését is tartalmazza), a RONI a trópusi átlaghoz mért háromhavi anomáliát, amellyel a NOAA CPC az ENSO-t minősíti, az SOI pedig a légkör válaszát; az IRI előrejelzése a következő évszakok valószínűségeit adja meg.",
             },
             circulation: {
               title: "Légköri cirkulációs mintázatok",
@@ -3405,7 +3420,7 @@ export function App() {
             },
             enso: {
               title: "El Niño–Southern Oscillation",
-              note: "ENSO is the largest source of year-to-year swings in global temperature. Daily Niño 3.4 sea surface temperature shows the latest ocean state, with its daily anomaly against the 1991-2020 baseline below it, ONI its three-month anomaly and SOI the atmospheric response; the IRI outlook gives probabilities for the coming seasons.",
+              note: "ENSO is the largest source of year-to-year swings in global temperature. Daily Niño 3.4 sea surface temperature shows the latest ocean state, with its daily anomaly against the fixed 1991-2020 baseline below it (which also carries the warming of the whole tropical ocean), RONI the three-month anomaly relative to the tropical mean that NOAA CPC classifies ENSO with, and SOI the atmospheric response; the IRI outlook gives probabilities for the coming seasons.",
             },
             circulation: {
               title: "Atmospheric circulation modes",
@@ -3434,7 +3449,7 @@ export function App() {
         signedKeys.has(metric.key) && !ICE_SHEET_LOSS_KEYS.has(metric.key)
       ),
     });
-    // Forcing records carry their own unit (the AGGI none); variability indices are signed, ONI in °C.
+    // Forcing records carry their own unit (the AGGI none); variability indices are signed, RONI in °C.
     const plainChart = (metric: ClimateMetricSeries) => ({
       id: `chart-${metric.key}`,
       title: metricTitle(metric, language),
@@ -3982,7 +3997,7 @@ export function App() {
         {runtimeDataReady ? (
           <div className="enso-season-meta">
             {ensoStrength ? (
-              <span className={`enso-strength-chip phase-${ensoOverviewCondition}`} title={`ONI ${oniMetric?.latestValue?.toFixed(2) ?? ""} °C`}>
+              <span className={`enso-strength-chip phase-${ensoOverviewCondition}`} title={`RONI ${oniMetric?.latestValue?.toFixed(2) ?? ""} °C`}>
                 {ensoStrength}
               </span>
             ) : null}
