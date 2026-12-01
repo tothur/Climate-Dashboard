@@ -1,0 +1,321 @@
+/*
+ * iPhone Duo layouts.
+ *
+ * Every rule here is scoped to :root[data-form-factor], which the inline script in
+ * index.html sets only on an iPhone Duo screen ("duo-outer": the 466 x 678 pt
+ * cover screen; "duo-inner": the unfolded screen, about 626-669 x 890-951 pt).
+ * Desktop, tablet and other phones never match, so nothing here changes them.
+ *
+ * The aim is an installed-app feel rather than a website one:
+ *  - edge-to-edge content with safe-area padding (viewport-fit=cover is only
+ *    switched on for the Duo);
+ *  - translucent bars, and a bottom tab bar for the main destinations at compact
+ *    widths, with the sidebar taking over at regular widths (the unfolded screen
+ *    in landscape), the same split iPadOS uses;
+ *  - 44 pt minimum touch targets;
+ *  - per-screen content layouts: denser tiles on the narrow cover screen, and
+ *    full-width charts on the unfolded screen, where two columns were cramped.
+ */
+
+:root[data-form-factor] {
+  --duo-tab-bar-height: 50px;
+  --duo-safe-top: env(safe-area-inset-top, 0px);
+  --duo-safe-right: env(safe-area-inset-right, 0px);
+  --duo-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --duo-safe-left: env(safe-area-inset-left, 0px);
+  --duo-gutter: 16px;
+  --duo-bar-material: color-mix(in srgb, var(--bg) 80%, transparent);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+:root[data-form-factor="duo-inner"] {
+  --duo-gutter: 24px;
+}
+
+:root[data-form-factor] body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+:root[data-form-factor] :is(button, a, [role="button"]) {
+  touch-action: manipulation;
+}
+
+/* ---------- Top bar: translucent, under the status bar ---------- */
+
+:root[data-form-factor] .observatory .mobile-app-bar {
+  padding-top: calc(var(--duo-safe-top) + 8px);
+  padding-right: calc(var(--duo-safe-right) + var(--duo-gutter));
+  padding-left: calc(var(--duo-safe-left) + var(--duo-gutter));
+  background: var(--duo-bar-material);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--border);
+}
+:root[data-form-factor] .observatory .mobile-menu-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* The drawer clears the status bar and home indicator. */
+:root[data-form-factor] .observatory .dashboard-sidebar {
+  padding-top: calc(var(--duo-safe-top) + 16px);
+  padding-bottom: calc(var(--duo-safe-bottom) + 16px);
+  padding-left: calc(var(--duo-safe-left) + 16px);
+}
+
+/* ---------- Tab bar ----------
+ *
+ * Placement follows Apple's "Design for iPhone Duo" talk: bars move into a vertical
+ * column at the side of the display, except on the inner display in portrait, which
+ * keeps horizontal bars. On the outer display the column is on the right, "easier to
+ * reach with your right thumb", with the tab bar bottom-aligned in it and navigation
+ * buttons at its top. Apple names no side for the inner display in landscape; the
+ * right is used there too so the tabs stay in one place. Items too wide for the
+ * column (the title, Sources, language and theme) stay in the top bar.
+ * index.html sets data-duo-bars to "column" or "bottom" and updates it on rotation.
+ */
+
+:root[data-form-factor] .duo-tab-bar {
+  display: none;
+}
+:root[data-form-factor] .duo-tab-bar button {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 500 10px/1.2 var(--font-sans, "Inter", system-ui, sans-serif);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+:root[data-form-factor] .duo-tab-bar button.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+:root[data-form-factor] .duo-tab-bar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+:root[data-form-factor] .duo-tab-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+:root[data-form-factor] .duo-tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Side column: the outer display in both orientations, the inner one in landscape. */
+:root[data-duo-bars="column"] {
+  --duo-rail-width: 72px;
+  --duo-rail-total: calc(var(--duo-rail-width) + var(--duo-safe-right));
+}
+:root[data-duo-bars="column"] .duo-tab-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55; /* under the top bar (60), drawer backdrop and drawer */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  width: var(--duo-rail-total);
+  padding: calc(var(--duo-safe-top) + 8px) var(--duo-safe-right) calc(var(--duo-safe-bottom) + 12px) 0;
+  background: var(--duo-bar-material);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-left: 0.5px solid var(--border);
+}
+:root[data-duo-bars="column"] .duo-tab-bar button {
+  flex: none;
+  width: var(--duo-rail-width);
+  min-height: 56px;
+}
+:root[data-duo-bars="column"] .observatory .app-shell {
+  padding-right: calc(var(--duo-rail-total) + var(--duo-gutter));
+  padding-bottom: calc(var(--duo-safe-bottom) + 40px);
+}
+
+/* Outer display: the top bar stops at the column, and its menu button moves to the
+   top of the column. The bar is solid here: a backdrop filter would make it the
+   containing block of the fixed-position button. */
+:root[data-duo-bars="column"] .observatory .mobile-app-bar {
+  margin-right: var(--duo-rail-total);
+  padding-right: var(--duo-gutter);
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-duo-bars="column"] .observatory .mobile-menu-button {
+  position: fixed;
+  top: calc(var(--duo-safe-top) + 10px);
+  right: calc(var(--duo-safe-right) + (var(--duo-rail-width) - 48px) / 2);
+  width: 48px;
+  height: 48px;
+}
+
+/* Inner display in landscape uses the wide layout's top bar: it stops at the column
+   and keeps only what the tabs don't cover (Sources, language, theme). */
+@media (min-width: 901px) {
+  :root[data-duo-bars="column"] .observatory .dashboard-sidebar {
+    width: auto;
+    margin-right: var(--duo-rail-total);
+  }
+  :root[data-duo-bars="column"] .observatory .sidebar-nav button[data-view]:not([data-view="sources"]) {
+    display: none;
+  }
+  :root[data-duo-bars="column"] .observatory .sidebar-nav-group:not(:has(button[data-view="sources"])) {
+    display: none;
+  }
+  /* With only Sources left, the nav fits on the bar's one row (the 901-1250 px layout
+     otherwise gives it a row of its own). */
+  :root[data-duo-bars="column"] .observatory .dashboard-sidebar {
+    flex-wrap: nowrap;
+  }
+  :root[data-duo-bars="column"] .observatory .sidebar-nav {
+    order: 0;
+    flex: 1 1 auto;
+    flex-basis: auto;
+    justify-content: flex-end;
+  }
+}
+
+/* Bottom bar: the inner display in portrait, the one pose that keeps horizontal bars. */
+:root[data-duo-bars="bottom"] .duo-tab-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 55;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+  height: calc(var(--duo-tab-bar-height) + var(--duo-safe-bottom));
+  padding: 0 var(--duo-safe-right) var(--duo-safe-bottom) var(--duo-safe-left);
+  background: var(--duo-bar-material);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--border);
+}
+/* Wide enough for icon and label side by side. */
+:root[data-duo-bars="bottom"] .duo-tab-bar button {
+  flex: 0 1 132px;
+  flex-direction: row;
+  gap: 6px;
+  font-size: 12px;
+}
+:root[data-duo-bars="bottom"] .duo-tab-icon {
+  width: 22px;
+  height: 22px;
+}
+:root[data-duo-bars="bottom"] .observatory .app-shell {
+  padding-bottom: calc(var(--duo-tab-bar-height) + var(--duo-safe-bottom) + 28px);
+}
+
+/* ---------- Content gutters with safe areas (landscape notch side) ---------- */
+
+@media (max-width: 900px) {
+  :root[data-form-factor] .observatory .app-shell {
+    padding-top: 20px;
+    padding-left: calc(var(--duo-safe-left) + var(--duo-gutter));
+  }
+  :root[data-duo-bars="bottom"] .observatory .app-shell {
+    padding-right: calc(var(--duo-safe-right) + var(--duo-gutter));
+  }
+}
+@media (min-width: 901px) {
+  :root[data-form-factor] .observatory .app-shell {
+    padding-left: calc(var(--duo-safe-left) + 28px);
+  }
+}
+
+/* ---------- Touch targets ---------- */
+
+:root[data-form-factor] .observatory .topic-navigation button,
+:root[data-form-factor] .observatory .segmented-control button {
+  min-height: 44px;
+}
+:root[data-form-factor] .observatory .topic-navigation {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+:root[data-form-factor] .observatory .topic-navigation::-webkit-scrollbar {
+  display: none;
+}
+:root[data-form-factor] .observatory .topic-navigation button {
+  scroll-snap-align: start;
+}
+
+/* ---------- Cover screen (466 x 678 pt) ---------- */
+
+/* Hero: smaller number and a shorter chart, so the first screen shows more. */
+:root[data-form-factor="duo-outer"] .observatory .overview-hero {
+  padding: 20px;
+}
+:root[data-form-factor="duo-outer"] .observatory .overview-hero-value {
+  font-size: 52px;
+  margin: 14px 0 8px;
+}
+:root[data-form-factor="duo-outer"] .observatory .overview-hero-spark {
+  margin-top: 12px;
+  min-height: 0;
+  grid-template-rows: 96px auto;
+}
+:root[data-form-factor="duo-outer"] .observatory .hero-sparkline {
+  min-height: 96px;
+}
+:root[data-form-factor="duo-outer"] .observatory :is(.overview-lead-grid .overview-card, .overview-ai-summary) {
+  padding: 20px;
+}
+:root[data-form-factor="duo-outer"] .observatory :is(.overview-lead-grid, .overview-metric-grid, .overview-secondary-grid) {
+  gap: 12px;
+}
+/* Indicator cards as two-up tiles: one per row took a third of the screen each. */
+:root[data-form-factor="duo-outer"] .observatory .overview-metric-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:root[data-form-factor="duo-outer"] .observatory .overview-metric-card {
+  padding: 16px;
+  min-height: 0;
+}
+:root[data-form-factor="duo-outer"] .observatory .overview-metric-copy h2 {
+  font-size: 14px;
+  line-height: 1.3;
+}
+:root[data-form-factor="duo-outer"] .observatory .overview-metric-copy > strong {
+  font-size: 22px;
+}
+
+/* ---------- Unfolded screen, portrait (about 669 x 951 pt) ---------- */
+
+@media (max-width: 900px) {
+  /* Detail charts full width: two 290 pt columns squeezed every control onto extra lines. */
+  :root[data-form-factor="duo-inner"] .observatory :is(.detail-page-indicators, .detail-page-editorial, .detail-page-section) .charts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-form-factor="duo-inner"] .observatory :is(.detail-page-indicators, .detail-page-editorial) .charts-grid > .panel {
+    grid-column: auto;
+  }
+  :root[data-form-factor="duo-inner"] .observatory :is(.detail-page-indicators, .detail-page-editorial) .charts-grid > .panel .panel-chart {
+    height: 360px;
+  }
+  /* The overview's AI summary reads as two columns of signals at this width. */
+  :root[data-form-factor="duo-inner"] .observatory .ai-overview-signal-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+}

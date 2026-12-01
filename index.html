@@ -52,6 +52,58 @@
         document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       })();
     </script>
+    <script>
+      // iPhone Duo detection, before first paint. Sets data-form-factor on <html> to
+      // "duo-outer" (466 x 678 pt cover screen) or "duo-inner" (about 626-669 x
+      // 890-951 pt unfolded screen) and leaves it unset everywhere else. Both screen
+      // sizes sit between the iPhone (440 pt max) and iPad (744 pt min) widths, and a
+      // touch-only pointer rules out desktop windows, so desktop and tablet layouts
+      // never see the attribute. Re-checked on resize: folding or unfolding swaps
+      // the screen. ?formFactor=duo-outer|duo-inner|auto overrides it for testing.
+      // Keep in sync with src/app/formFactor.ts.
+      (function () {
+        var root = document.documentElement;
+        var override = null;
+        try {
+          var requested = new URLSearchParams(window.location.search).get("formFactor");
+          if (requested === "auto") window.sessionStorage.removeItem("climate-dashboard-form-factor");
+          else if (requested === "duo-outer" || requested === "duo-inner")
+            window.sessionStorage.setItem("climate-dashboard-form-factor", requested);
+          override = window.sessionStorage.getItem("climate-dashboard-form-factor");
+        } catch (error) {}
+
+        function detect() {
+          if (override) return override;
+          var touchOnly =
+            window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+          if (!touchOnly) return null;
+          var short = Math.min(window.screen.width, window.screen.height);
+          var long = Math.max(window.screen.width, window.screen.height);
+          if (short >= 450 && short <= 490 && long >= 640 && long <= 720) return "duo-outer";
+          if (short >= 610 && short <= 700 && long >= 860 && long <= 1000) return "duo-inner";
+          return null;
+        }
+
+        var viewport = document.querySelector('meta[name="viewport"]');
+        var baseViewport = viewport ? viewport.getAttribute("content") : null;
+        function apply() {
+          var formFactor = detect();
+          if (formFactor) root.setAttribute("data-form-factor", formFactor);
+          else root.removeAttribute("data-form-factor");
+          // Where the bars go (Apple, "Design for iPhone Duo"): a vertical column at the
+          // side everywhere except the inner display in portrait, which keeps a bottom bar.
+          var landscape = window.innerWidth > window.innerHeight;
+          if (!formFactor) root.removeAttribute("data-duo-bars");
+          else root.setAttribute("data-duo-bars", formFactor === "duo-inner" && !landscape ? "bottom" : "column");
+          // Edge-to-edge only on the Duo, where duo.css pads for the safe areas.
+          if (viewport && baseViewport)
+            viewport.setAttribute("content", formFactor ? baseViewport + ", viewport-fit=cover" : baseViewport);
+        }
+        apply();
+        window.addEventListener("resize", apply);
+        window.addEventListener("orientationchange", apply);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

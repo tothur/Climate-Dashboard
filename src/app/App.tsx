@@ -36,6 +36,7 @@ import {
 } from "../components/IndicatorNavigator";
 import { formatChancePercent } from "../domain/format";
 import { STRINGS } from "./strings";
+import { useFormFactor } from "./formFactor";
 import { useEnergySnapshot } from "../data/energy-source";
 import { PaksPlantPanel } from "../components/PaksPlantPanel";
 import { buildEnergyMixOption, energyMixColor, ENERGY_MIX_SERIES, type EnergyMixSeriesKey } from "../charts/energyMix";
@@ -2078,6 +2079,12 @@ function ensoFreshnessBadge(
   return { tone, label };
 }
 
+/** Short tab-bar labels for the iPhone Duo; the full names stay in the menu and aria-labels. */
+const DUO_TAB_LABELS: Record<Language, Record<DashboardView, string>> = {
+  en: { overview: "Overview", "climate-system": "Climate", "energy-system": "Energy", maps: "Maps", projections: "Projections", sources: "Sources" },
+  hu: { overview: "Áttekintés", "climate-system": "Éghajlat", "energy-system": "Energia", maps: "Térképek", projections: "Előrejelzés", sources: "Források" },
+};
+
 export function App() {
   const [language, setLanguage] = useState<Language>(() => safeLanguage(readStoredPreference(STORAGE_LANG_KEY)));
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => safeTheme(readStoredPreference(STORAGE_THEME_KEY)));
@@ -2128,6 +2135,7 @@ export function App() {
     if (view !== activeViewRef.current) window.scrollTo(0, 0);
   };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const formFactor = useFormFactor();
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const topicNavRef = useRef<HTMLDivElement>(null);
 
@@ -4300,6 +4308,7 @@ export function App() {
                   <button
                     type="button"
                     key={item.view}
+                    data-view={item.view}
                     className={activeView === item.view ? "active" : ""}
                     onClick={() => setDashboardView(item.view)}
                     title={item.label}
@@ -5377,6 +5386,30 @@ export function App() {
         </span>
       </footer>
       </main>
+      {formFactor ? (
+        // iPhone Duo only: an app-style tab bar for the main destinations (duo.css shows it
+        // at compact widths; Sources, language and theme stay in the menu).
+        <nav className="duo-tab-bar" aria-label={t.dashboardNavigationAria}>
+          {navItems
+            .filter((item) => item.available && item.view !== "sources")
+            .map((item) => (
+              <button
+                type="button"
+                key={item.view}
+                className={activeView === item.view ? "active" : ""}
+                aria-current={activeView === item.view ? "page" : undefined}
+                aria-label={item.label}
+                onClick={() => {
+                  if (activeView === item.view) window.scrollTo({ top: 0, behavior: "smooth" });
+                  else setDashboardView(item.view);
+                }}
+              >
+                <ToolkitIcon name={item.icon} className="duo-tab-icon" />
+                <span className="duo-tab-label" aria-hidden="true">{DUO_TAB_LABELS[language][item.view]}</span>
+              </button>
+            ))}
+        </nav>
+      ) : null}
     </div>
   );
 }
