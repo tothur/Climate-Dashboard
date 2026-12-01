@@ -55,10 +55,10 @@
     <script>
       // iPhone Duo detection, before first paint. Sets data-form-factor on <html> to
       // "duo-outer" (466 x 678 pt cover screen) or "duo-inner" (about 626-669 x
-      // 890-951 pt unfolded screen) and leaves it unset everywhere else. Both screen
-      // sizes sit between the iPhone (440 pt max) and iPad (744 pt min) widths, and a
-      // touch-only pointer rules out desktop windows, so desktop and tablet layouts
-      // never see the attribute. Re-checked on resize: folding or unfolding swaps
+      // 890-951 pt unfolded screen) and leaves it unset everywhere else. Either screen
+      // size marks the device as a Duo: both sit between the iPhone (440 pt max) and
+      // iPad (744 pt min) widths, and a touch-only pointer rules out desktop windows,
+      // so desktop and tablet layouts never see the attribute. Re-checked on resize: folding or unfolding swaps
       // the screen. ?formFactor=duo-outer|duo-inner|auto overrides it for testing.
       // Keep in sync with src/app/formFactor.ts.
       (function () {
@@ -79,9 +79,14 @@
           if (!touchOnly) return null;
           var short = Math.min(window.screen.width, window.screen.height);
           var long = Math.max(window.screen.width, window.screen.height);
-          if (short >= 450 && short <= 490 && long >= 640 && long <= 720) return "duo-outer";
-          if (short >= 610 && short <= 700 && long >= 860 && long <= 1000) return "duo-inner";
-          return null;
+          var outerScreen = short >= 450 && short <= 490 && long >= 640 && long <= 720;
+          var innerScreen = short >= 610 && short <= 700 && long >= 860 && long <= 1000;
+          if (!outerScreen && !innerScreen) return null;
+          // window.screen can keep reporting one display after a fold or unfold, so the
+          // visible window decides which screen is showing the page: the cover screen's
+          // short side is at most 466 pt, the unfolded screen's over 600 pt (less
+          // Safari's toolbars in landscape), so 520 pt splits them.
+          return Math.min(window.innerWidth, window.innerHeight) >= 520 ? "duo-inner" : "duo-outer";
         }
 
         var viewport = document.querySelector('meta[name="viewport"]');

@@ -56,11 +56,14 @@
   min-height: 44px;
 }
 
-/* The drawer clears the status bar and home indicator. */
-:root[data-form-factor] .observatory .dashboard-sidebar {
-  padding-top: calc(var(--duo-safe-top) + 16px);
-  padding-bottom: calc(var(--duo-safe-bottom) + 16px);
-  padding-left: calc(var(--duo-safe-left) + 16px);
+/* The drawer clears the status bar and home indicator. (Drawer widths only: at
+   901 px and up the same element is the wide layout's top bar.) */
+@media (max-width: 900px) {
+  :root[data-form-factor] .observatory .dashboard-sidebar {
+    padding-top: calc(var(--duo-safe-top) + 16px);
+    padding-bottom: calc(var(--duo-safe-bottom) + 16px);
+    padding-left: calc(var(--duo-safe-left) + 16px);
+  }
 }
 
 /* ---------- Tab bar ----------
@@ -117,8 +120,11 @@
 
 /* Side column: the outer display in both orientations, the inner one in landscape. */
 :root[data-duo-bars="column"] {
+  /* The column is the right safe area, which iOS reserves for the status bar on the
+     Duo; the tabs share it with the status bar (Apple: bars "share this vertical
+     space" with the status bar). 72 px is the minimum when there is no inset. */
   --duo-rail-width: 72px;
-  --duo-rail-total: calc(var(--duo-rail-width) + var(--duo-safe-right));
+  --duo-rail-total: max(var(--duo-rail-width), var(--duo-safe-right));
 }
 :root[data-duo-bars="column"] .duo-tab-bar {
   position: fixed;
@@ -130,8 +136,9 @@
   flex-direction: column;
   justify-content: flex-end;
   gap: 4px;
+  align-items: center;
   width: var(--duo-rail-total);
-  padding: calc(var(--duo-safe-top) + 8px) var(--duo-safe-right) calc(var(--duo-safe-bottom) + 12px) 0;
+  padding: calc(var(--duo-safe-top) + 8px) 0 calc(var(--duo-safe-bottom) + 12px);
   background: var(--duo-bar-material);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
@@ -160,7 +167,7 @@
 :root[data-duo-bars="column"] .observatory .mobile-menu-button {
   position: fixed;
   top: calc(var(--duo-safe-top) + 10px);
-  right: calc(var(--duo-safe-right) + (var(--duo-rail-width) - 48px) / 2);
+  right: calc((var(--duo-rail-total) - 48px) / 2);
   width: 48px;
   height: 48px;
 }
