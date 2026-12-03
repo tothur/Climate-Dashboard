@@ -179,9 +179,16 @@
     padding-left: calc(var(--duo-safe-left) + var(--duo-gutter));
   }
 }
+/* Landscape puts the status column on a side. Where iOS lets the page run under it,
+   it reports the column as a safe area, so content and top bar keep clear of it. */
 @media (min-width: 901px) {
   :root[data-form-factor] .observatory .app-shell {
+    padding-right: calc(var(--duo-safe-right) + 28px);
     padding-left: calc(var(--duo-safe-left) + 28px);
+  }
+  :root[data-form-factor] .observatory .dashboard-sidebar {
+    padding-right: calc(var(--duo-safe-right) + 24px);
+    padding-left: calc(var(--duo-safe-left) + 24px);
   }
 }
 
