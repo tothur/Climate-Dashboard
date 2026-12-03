@@ -95,11 +95,6 @@
           var formFactor = detect();
           if (formFactor) root.setAttribute("data-form-factor", formFactor);
           else root.removeAttribute("data-form-factor");
-          // Where the bars go (Apple, "Design for iPhone Duo"): a vertical column at the
-          // side everywhere except the inner display in portrait, which keeps a bottom bar.
-          var landscape = window.innerWidth > window.innerHeight;
-          if (!formFactor) root.removeAttribute("data-duo-bars");
-          else root.setAttribute("data-duo-bars", formFactor === "duo-inner" && !landscape ? "bottom" : "column");
           // Edge-to-edge only on the Duo, where duo.css pads for the safe areas.
           if (viewport && baseViewport)
             viewport.setAttribute("content", formFactor ? baseViewport + ", viewport-fit=cover" : baseViewport);

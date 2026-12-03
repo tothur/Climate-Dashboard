@@ -9,9 +9,8 @@
  * The aim is an installed-app feel rather than a website one:
  *  - edge-to-edge content with safe-area padding (viewport-fit=cover is only
  *    switched on for the Duo);
- *  - translucent bars, and a bottom tab bar for the main destinations at compact
- *    widths, with the sidebar taking over at regular widths (the unfolded screen
- *    in landscape), the same split iPadOS uses;
+ *  - translucent bars, and a bottom tab bar for the main destinations on both
+ *    screens;
  *  - 44 pt minimum touch targets;
  *  - per-screen content layouts: denser tiles on the narrow cover screen, and
  *    full-width charts on the unfolded screen, where two columns were cramped.
@@ -68,20 +67,34 @@
 
 /* ---------- Tab bar ----------
  *
- * Placement follows Apple's "Design for iPhone Duo" talk: bars move into a vertical
- * column at the side of the display, except on the inner display in portrait, which
- * keeps horizontal bars. On the outer display the column is on the right, "easier to
- * reach with your right thumb", with the tab bar bottom-aligned in it and navigation
- * buttons at its top. Apple names no side for the inner display in landscape; the
- * right is used there too so the tabs stay in one place. Items too wide for the
- * column (the title, Sources, language and theme) stay in the top bar.
- * index.html sets data-duo-bars to "column" or "bottom" and updates it on rotation.
+ * A bottom tab bar on every Duo screen. Apple's "Design for iPhone Duo" talk puts
+ * bars in a side column that shares the status bar's space, but a web page cannot
+ * reach that column: iOS keeps the 84 pt status column outside the page in Safari
+ * and as a Home Screen web app alike (measured: the page is 382 of 466 pt wide on
+ * the cover screen, 867 of 951 pt on the unfolded one, right safe area 0). A tab
+ * column of our own would sit beside it and leave two columns of chrome, so the
+ * tabs go at the bottom, where height is the cheaper dimension.
  */
 
 :root[data-form-factor] .duo-tab-bar {
-  display: none;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 55; /* under the top bar (60), drawer backdrop and drawer */
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 4px;
+  height: calc(var(--duo-tab-bar-height) + var(--duo-safe-bottom));
+  padding: 0 calc(var(--duo-safe-right) + 4px) var(--duo-safe-bottom) calc(var(--duo-safe-left) + 4px);
+  background: var(--duo-bar-material);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--border);
 }
 :root[data-form-factor] .duo-tab-bar button {
+  flex: 1 1 0;
   min-width: 44px;
   min-height: 44px;
   display: flex;
@@ -117,80 +130,39 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* Side column: the outer display in both orientations, the inner one in landscape. */
-:root[data-duo-bars="column"] {
-  /* The column is the right safe area, which iOS reserves for the status bar on the
-     Duo; the tabs share it with the status bar (Apple: bars "share this vertical
-     space" with the status bar). 72 px is the minimum when there is no inset. */
-  --duo-rail-width: 72px;
-  --duo-rail-total: max(var(--duo-rail-width), var(--duo-safe-right));
+/* The unfolded screen is wide enough for icon and label side by side. */
+:root[data-form-factor="duo-inner"] .duo-tab-bar {
+  gap: 8px;
 }
-:root[data-duo-bars="column"] .duo-tab-bar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 55; /* under the top bar (60), drawer backdrop and drawer */
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 4px;
-  align-items: center;
-  width: var(--duo-rail-total);
-  padding: calc(var(--duo-safe-top) + 8px) 0 calc(var(--duo-safe-bottom) + 12px);
-  background: var(--duo-bar-material);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-left: 0.5px solid var(--border);
+:root[data-form-factor="duo-inner"] .duo-tab-bar button {
+  flex: 0 1 132px;
+  flex-direction: row;
+  gap: 6px;
+  font-size: 12px;
 }
-:root[data-duo-bars="column"] .duo-tab-bar button {
-  flex: none;
-  width: var(--duo-rail-width);
-  min-height: 56px;
+:root[data-form-factor="duo-inner"] .duo-tab-icon {
+  width: 22px;
+  height: 22px;
 }
-:root[data-duo-bars="column"] .observatory .app-shell {
-  padding-right: calc(var(--duo-rail-total) + var(--duo-gutter));
-  padding-bottom: calc(var(--duo-safe-bottom) + 40px);
+:root[data-form-factor] .observatory .app-shell {
+  padding-bottom: calc(var(--duo-tab-bar-height) + var(--duo-safe-bottom) + 28px);
 }
 
-/* Outer display: the top bar stops at the column, and its menu button moves to the
-   top of the column. The bar is solid here: a backdrop filter would make it the
-   containing block of the fixed-position button. */
-:root[data-duo-bars="column"] .observatory .mobile-app-bar {
-  margin-right: var(--duo-rail-total);
-  padding-right: var(--duo-gutter);
-  background: var(--bg);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-:root[data-duo-bars="column"] .observatory .mobile-menu-button {
-  position: fixed;
-  top: calc(var(--duo-safe-top) + 10px);
-  right: calc((var(--duo-rail-total) - 48px) / 2);
-  width: 48px;
-  height: 48px;
-}
-
-/* Inner display in landscape uses the wide layout's top bar: it stops at the column
-   and keeps only what the tabs don't cover (Sources, language, theme). */
+/* Unfolded screen in landscape uses the wide layout's top bar; it keeps only what the
+   tabs don't cover (Sources, language, theme). */
 @media (min-width: 901px) {
-  :root[data-duo-bars="column"] .observatory .dashboard-sidebar {
-    width: auto;
-    margin-right: var(--duo-rail-total);
-  }
-  :root[data-duo-bars="column"] .observatory .sidebar-nav button[data-view]:not([data-view="sources"]) {
+  :root[data-form-factor] .observatory .sidebar-nav button[data-view]:not([data-view="sources"]) {
     display: none;
   }
-  :root[data-duo-bars="column"] .observatory .sidebar-nav-group:not(:has(button[data-view="sources"])) {
+  :root[data-form-factor] .observatory .sidebar-nav-group:not(:has(button[data-view="sources"])) {
     display: none;
   }
   /* With only Sources left, the nav fits on the bar's one row (the 901-1250 px layout
      otherwise gives it a row of its own). */
-  :root[data-duo-bars="column"] .observatory .dashboard-sidebar {
+  :root[data-form-factor] .observatory .dashboard-sidebar {
     flex-wrap: nowrap;
   }
-  :root[data-duo-bars="column"] .observatory .sidebar-nav {
+  :root[data-form-factor] .observatory .sidebar-nav {
     order: 0;
     flex: 1 1 auto;
     flex-basis: auto;
@@ -198,48 +170,13 @@
   }
 }
 
-/* Bottom bar: the inner display in portrait, the one pose that keeps horizontal bars. */
-:root[data-duo-bars="bottom"] .duo-tab-bar {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 55;
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  gap: 8px;
-  height: calc(var(--duo-tab-bar-height) + var(--duo-safe-bottom));
-  padding: 0 var(--duo-safe-right) var(--duo-safe-bottom) var(--duo-safe-left);
-  background: var(--duo-bar-material);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-top: 0.5px solid var(--border);
-}
-/* Wide enough for icon and label side by side. */
-:root[data-duo-bars="bottom"] .duo-tab-bar button {
-  flex: 0 1 132px;
-  flex-direction: row;
-  gap: 6px;
-  font-size: 12px;
-}
-:root[data-duo-bars="bottom"] .duo-tab-icon {
-  width: 22px;
-  height: 22px;
-}
-:root[data-duo-bars="bottom"] .observatory .app-shell {
-  padding-bottom: calc(var(--duo-tab-bar-height) + var(--duo-safe-bottom) + 28px);
-}
-
 /* ---------- Content gutters with safe areas (landscape notch side) ---------- */
 
 @media (max-width: 900px) {
   :root[data-form-factor] .observatory .app-shell {
     padding-top: 20px;
-    padding-left: calc(var(--duo-safe-left) + var(--duo-gutter));
-  }
-  :root[data-duo-bars="bottom"] .observatory .app-shell {
     padding-right: calc(var(--duo-safe-right) + var(--duo-gutter));
+    padding-left: calc(var(--duo-safe-left) + var(--duo-gutter));
   }
 }
 @media (min-width: 901px) {
