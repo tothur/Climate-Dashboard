@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAtIso": "2026-12-21T11:10:34.494Z",
+  "generatedAtIso": "2026-12-21T22:14:24.944Z",
   "scope": "Read-only compact snapshot of the latest published Climate Dashboard observations. It excludes full historical series; answer historical trend questions only when data for them is present.",
   "interpretationRules": [
     "State the observation date alongside each reported latest value.",
@@ -19,18 +19,18 @@
     {
       "key": "global_sea_surface_temperature",
       "label": "Global Sea Surface Temperature",
-      "latestDate": "2026-12-19",
-      "latestValue": 21.1,
+      "latestDate": "2026-12-20",
+      "latestValue": 21.121,
       "unit": "°C",
       "source": "https://cr.acg.maine.edu/clim/sst_daily/json_2clim/oisst2.1_world2_sst_day.json"
     },
     {
       "key": "global_mean_sea_level",
       "label": "Global Mean Sea Level",
-      "latestDate": "2026-06-01",
-      "latestValue": 98.849,
+      "latestDate": "2026-12-01",
+      "latestValue": 102.861,
       "unit": "mm",
-      "source": "https://sealevel.colorado.edu/files/2026_rel2/gmsl_2026rel2_seasons_rmvd.txt"
+      "source": "https://sealevel.colorado.edu/files/2026_rel3/gmsl_2026rel3_seasons_rmvd.txt"
     },
     {
       "key": "ocean_heat_content",
@@ -107,16 +107,16 @@
     {
       "key": "north_atlantic_sea_surface_temperature",
       "label": "North Atlantic Sea Surface Temperature",
-      "latestDate": "2026-12-19",
-      "latestValue": 21.635,
+      "latestDate": "2026-12-20",
+      "latestValue": 21.602,
       "unit": "°C",
       "source": "https://cr.acg.maine.edu/clim/sst_daily/json_2clim/oisst2.1_natlan_sst_day.json"
     },
     {
       "key": "daily_nino34_sea_surface_temperature",
       "label": "Daily Sea Surface Temperature, Niño 3.4",
-      "latestDate": "2026-12-19",
-      "latestValue": 30.172,
+      "latestDate": "2026-12-20",
+      "latestValue": 30.129,
       "unit": "°C",
       "source": "https://cr.acg.maine.edu/clim/sst_daily/json_2clim/oisst2.1_nino3.4_sst_day.json"
     },
@@ -131,8 +131,8 @@
     {
       "key": "global_sea_surface_temperature_anomaly",
       "label": "Global Sea Surface Temperature Anomaly",
-      "latestDate": "2026-12-19",
-      "latestValue": 0.899,
+      "latestDate": "2026-12-20",
+      "latestValue": 0.917,
       "unit": "°C",
       "source": "Derived from OISST v2.1 daily global SST minus 1991-2020 daily climatology from the same feed."
     },
@@ -171,16 +171,16 @@
     {
       "key": "north_atlantic_sea_surface_temperature_anomaly",
       "label": "North Atlantic Sea Surface Temperature Anomaly",
-      "latestDate": "2026-12-19",
-      "latestValue": 0.896,
+      "latestDate": "2026-12-20",
+      "latestValue": 0.895,
       "unit": "°C",
       "source": "Derived from OISST v2.1 daily North Atlantic SST minus 1991-2020 daily climatology from the same feed."
     },
     {
       "key": "daily_nino34_sea_surface_temperature_anomaly",
       "label": "Daily Sea Surface Temperature Anomaly, Niño 3.4",
-      "latestDate": "2026-12-19",
-      "latestValue": 3.585,
+      "latestDate": "2026-12-20",
+      "latestValue": 3.545,
       "unit": "°C",
       "source": "Derived from OISST v2.1 daily Niño 3.4 SST minus 1991-2020 daily climatology from the same feed."
     },
@@ -195,24 +195,24 @@
     {
       "key": "global_sea_ice_extent",
       "label": "Global Sea Ice Extent",
-      "latestDate": "2026-12-19",
-      "latestValue": 19.295,
+      "latestDate": "2026-12-20",
+      "latestValue": 19.084,
       "unit": "million km²",
       "source": "Derived as north + south overlap from NSIDC Sea Ice Index v4 daily files."
     },
     {
       "key": "arctic_sea_ice_extent",
       "label": "Arctic Sea Ice Extent",
-      "latestDate": "2026-12-19",
-      "latestValue": 11.512,
+      "latestDate": "2026-12-20",
+      "latestValue": 11.537,
       "unit": "million km²",
       "source": "https://noaadata.apps.nsidc.org/NOAA/G02135/north/daily/data/N_seaice_extent_daily_v4.0.csv"
     },
     {
       "key": "antarctic_sea_ice_extent",
       "label": "Antarctic Sea Ice Extent",
-      "latestDate": "2026-12-19",
-      "latestValue": 7.783,
+      "latestDate": "2026-12-20",
+      "latestValue": 7.547,
       "unit": "million km²",
       "source": "https://noaadata.apps.nsidc.org/NOAA/G02135/south/daily/data/S_seaice_extent_daily_v4.0.csv"
     },
@@ -227,8 +227,8 @@
     {
       "key": "atmospheric_co2",
       "label": "Atmospheric CO2 (Mauna Loa)",
-      "latestDate": "2026-12-19",
-      "latestValue": 430.57,
+      "latestDate": "2026-12-20",
+      "latestValue": 430.68,
       "unit": "ppm",
       "source": "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_daily_mlo.csv"
     },
