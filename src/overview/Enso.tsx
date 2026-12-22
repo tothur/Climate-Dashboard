@@ -172,11 +172,14 @@ function Shore() {
   );
 }
 
-/** The outcomes as three streams: the wider one runs, the more likely it is in that season. */
+/** Each stream is brightest at its crest and thins out below it in this many even steps. */
+const VEILS = 44;
+
+/** The outcomes as three streams of light: the wider one runs, the more likely it is in that season. */
 function SeasonStreams({ enso: { seasons, conditionLabel, seasonLabel }, copy }: { enso: OverviewData["enso"]; copy: OverviewCopy }) {
   const { ref, width } = useWidth();
   const phone = width < 480;
-  const [top, tall, sway] = [18, phone ? 180 : 210, phone ? 9 : 14];
+  const [top, tall, sway] = [12, phone ? 184 : 216, phone ? 6 : 9];
   const bottom = top + tall + 2 * sway;
   const height = bottom + 48;
   // The streams run on to the sides; the seasons keep clear of them.
@@ -184,16 +187,15 @@ function SeasonStreams({ enso: { seasons, conditionLabel, seasonLabel }, copy }:
   const step = (last - first) / Math.max(1, seasons.length - 1);
   const x = (i: number) => first + i * step;
   /** All three drift up and down together, which leaves their widths true. */
-  const drift = (i: number) => top + sway + Math.sin(i * 0.85 + 0.6) * sway;
+  const drift = (i: number) => top + sway + Math.sin(i * 0.6 + 0.4) * sway;
   const present = CONDITIONS.filter((condition) => seasons.some((season) => share(season, condition) > 0));
   const streams = present.map((condition, k) => {
     const edges = seasons.map((season, i) => {
       const total = present.reduce((sum, entry) => sum + share(season, entry), 0) || 1;
       const above = present.slice(0, k).reduce((sum, entry) => sum + share(season, entry), 0);
       const size = (share(season, condition) / total) * tall;
-      const gap = Math.min(1.5, size / 2);
       const start = drift(i) + (above / total) * tall;
-      return [start + gap, start + size - gap] as const;
+      return [start, start + size] as const;
     });
     /** The line that keeps the same part of the stream above it all the way. */
     const along = (part: number): XY[] => {
@@ -203,12 +205,9 @@ function SeasonStreams({ enso: { seasons, conditionLabel, seasonLabel }, copy }:
       const [before, after] = [-first / step, end + (width - last) / step];
       return [[0, line[0][1] + drift(before) - drift(0)], ...line, [width, line[end][1] + drift(after) - drift(end)]];
     };
-    return {
-      condition,
-      edges,
-      body: `${smoothPath(along(0))}L${smoothPath(along(1).reverse()).slice(1)}Z`,
-      currents: [0.2, 0.42, 0.64, 0.86].map((part) => smoothPath(along(part))),
-    };
+    const crest = smoothPath(along(0));
+    const veils = Array.from({ length: VEILS }, (_, i) => `${crest}L${smoothPath(along((i + 1) / VEILS).reverse()).slice(1)}Z`);
+    return { condition, edges, crest, veils };
   });
   const summary = seasons.map((season) => `${seasonLabel(season, true)}: ${present.map((condition) => `${conditionLabel[condition]} ${share(season, condition)}%`).join(", ")}`).join(". ");
   const read = (at: number) => {
@@ -232,17 +231,19 @@ function SeasonStreams({ enso: { seasons, conditionLabel, seasonLabel }, copy }:
       <div className="ov-enso-streams" ref={ref} style={{ minHeight: height }}>
         {width > 0 ? (
           <Chart width={width} height={height} label={`${copy.chances}: ${summary}. ${copy.scrubHint}`} scrub={{ from: first, to: last, step, bottom: bottom + 4, read }}>
-            {streams.map(({ condition, body, currents }, k) => (
-              <g key={condition} className={`ov-stream is-${condition}`}>
-                <clipPath id={`ov-stream-${condition}`}>
-                  <path d={body} />
-                </clipPath>
-                <path d={body} />
-                <g className="ov-current" clipPath={`url(#ov-stream-${condition})`}>
-                  {currents.map((path, i) => (
-                    <path key={i} d={path} style={{ animationDuration: `${9 + ((i * 5 + k * 3) % 7)}s`, strokeDashoffset: -(i * 97 + k * 61) }} />
+            {streams.map(({ condition, crest, veils }) => (
+              <g key={condition} className={`is-${condition}`} style={{ color: `var(--${condition})` }}>
+                {/* No crest where there is no chance to speak of. */}
+                <linearGradient id={`ov-crest-${condition}`} gradientUnits="userSpaceOnUse" x1={0} x2={width} y1={0} y2={0}>
+                  {seasons.map((season, i) => (
+                    <stop key={i} offset={x(i) / width} stopColor="currentColor" stopOpacity={clamp(share(season, condition) / 6, 0, 1)} />
                   ))}
-                </g>
+                </linearGradient>
+                <path className="ov-veil is-whole" d={veils[VEILS - 1]} />
+                {veils.map((path, i) => (
+                  <path key={i} className="ov-veil" d={path} />
+                ))}
+                <path className="ov-crest" d={crest} stroke={`url(#ov-crest-${condition})`} />
               </g>
             ))}
             {seasons.map((season, i) => {
@@ -250,10 +251,13 @@ function SeasonStreams({ enso: { seasons, conditionLabel, seasonLabel }, copy }:
               if (step < 42 && i % 2) return null;
               const [from, to] = seasonLabel(season).split("–");
               const lead = streams.find((stream) => stream.condition === leading(season));
+              const before = seasons[i - (step < 42 ? 2 : 1)];
+              // A number that has not changed is not said again.
+              const same = lead && before && leading(before) === lead.condition && share(before, lead.condition) === share(season, lead.condition);
               return (
                 <g key={`${season.season}-${season.year}`}>
-                  {lead ? (
-                    <text className={`ov-season-share is-${lead.condition}`} x={x(i)} y={(lead.edges[i][0] + lead.edges[i][1]) / 2 + 5} textAnchor="middle">
+                  {lead && !same ? (
+                    <text className="ov-season-share" x={x(i)} y={(lead.edges[i][0] + lead.edges[i][1]) / 2 + 5} textAnchor="middle">
                       {share(season, lead.condition)}
                     </text>
                   ) : null}

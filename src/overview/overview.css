@@ -213,7 +213,7 @@
 
 /* ---------- El Niño and La Niña ---------- */
 /* On the page itself, so that the tooltips have them too. */
-.observatory .ov { --cold: #3353cf; --still: #8e8bc9; --el_nino: #f4693f; --neutral: #625fa8; --la_nina: #a9bbff; }
+.observatory .ov { --cold: #3353cf; --still: #8e8bc9; --el_nino: #f4693f; --neutral: #7469cc; --la_nina: #78c2ee; }
 [data-theme="dark"] .observatory .ov { --cold: #8fa6ff; --still: #a3a2d6; }
 .observatory .ov .ov-enso {
   padding-bottom: 40px;
@@ -237,17 +237,15 @@
   & .ov-enso-key li { display: flex; align-items: center; gap: 7px; }
   & .ov-enso-key li:first-child { flex-basis: 100%; font-weight: 600; }
   & .ov-enso-key i { width: 11px; height: 11px; border-radius: 4px; }
-  & .ov-season-share { fill: #17153a; font-size: 14px; font-weight: 650; }
-  & .ov-season-share.is-neutral { fill: #fff; }
-  & .ov-stream { fill: var(--el_nino); }
-  & .ov-stream.is-neutral { fill: var(--neutral); }
-  & .ov-stream.is-la_nina { fill: var(--la_nina); }
-  & .ov-current path { fill: none; stroke: #fff; stroke-opacity: .3; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 70 230; }
+  & .ov-veil { fill: currentColor; fill-opacity: .034; }
+  /* What each stream sinks into: a mix with the night alone would turn the orange brown. */
+  & .ov-veil.is-whole { fill: #6b1f5c; fill-opacity: .62; }
+  & .is-neutral .ov-veil.is-whole { fill: #3a2f8f; }
+  & .is-la_nina .ov-veil { fill-opacity: .022; }
+  & .is-la_nina .ov-veil.is-whole { fill: #234a9c; fill-opacity: .7; }
+  & .ov-crest { fill: none; stroke-width: 2; }
+  & .ov-season-share { fill: var(--on-night); font-size: 15px; font-weight: 650; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .observatory .ov .is-seen .ov-current path { animation: ov-current linear infinite; }
-}
-@keyframes ov-current { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
 
 /* ---------- this year ---------- */
 .observatory .ov .ov-year {
