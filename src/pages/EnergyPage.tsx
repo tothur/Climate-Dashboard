@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { useEnergySnapshot, type EnergySnapshot, type PaksPlant } from "../data/energy-source";
+import { useEnergySnapshot, type EnergyHistoryPoint, type EnergySnapshot, type PaksPlant } from "../data/energy-source";
 import type { Language } from "../domain/model";
 import { CHART_WIDTH, Terminator, useNarrowWidth } from "../overview/Chart";
 import { overviewCopy } from "../overview/copy";
@@ -9,8 +9,9 @@ import { Stamp } from "../overview/Stamp";
 import { TooltipLayer } from "../overview/tooltip";
 import { energyCopy, type EnergyCopy } from "./copy";
 import { energyTone, forecastWindow, POWER_SOURCES, quarterHour } from "./energy";
-import { DAY_EDGE, DayChart, FlowChart, HOURS_AHEAD, type EnergyTimes } from "./energyCharts";
+import { DAY_EDGE, DayChart, HOURS_AHEAD, type EnergyTimes } from "./energyCharts";
 import { PageFooter } from "./PageFooter";
+import { PowerFlow } from "./PowerFlow";
 import "../overview/overview.css";
 import "./pages.css";
 import "./energy.css";
@@ -111,8 +112,14 @@ export function EnergyPage({ language, dark, late, showDock }: EnergyPageProps) 
 
       {snapshot && mix ? (
         <section className="ov-pane ov-flows" id="ov-flows">
-          <Flows snapshot={snapshot} copy={copy} format={format} />
-          <FlowChart snapshot={snapshot} mix={mix} copy={copy} format={format} narrow={narrow} />
+          <PowerFlow
+            snapshot={snapshot}
+            copy={copy}
+            format={format}
+            narrow={narrow}
+            stamp={times.stamp}
+            head={(past) => <Flows snapshot={snapshot} past={past} copy={copy} format={format} />}
+          />
           <p className="ov-meta ov-credit">
             {copy.nowMeta} {copy.differenceNote}{" "}
             <a href={snapshot.source.systemUrl || SYSTEM_URL} target="_blank" rel="noreferrer">
@@ -193,17 +200,22 @@ function Ahead({ snapshot, now, copy, format, times }: PartProps & { now: number
   );
 }
 
-function Flows({ snapshot: { system, flows }, copy, format }: PartProps) {
+function Flows({ snapshot: { system, flows }, past, copy, format }: PartProps & { past: EnergyHistoryPoint | null }) {
   const total = (sign: number) => flows.reduce((sum, flow) => sum + Math.max(0, flow.mw * sign), 0);
   const detour = flows.length ? flows.reduce((best, flow) => (Math.abs(flow.mw - flow.scheduledMW) > Math.abs(best.mw - best.scheduledMW) ? flow : best)) : null;
   const way = (mw: number) => copy.way(format.number(Math.abs(mw), 0), mw >= 0);
+  const percent = (part: number, whole: number) => format.number((part / whole) * 100, 0);
+  const home = past ? percent(past.generationMW, past.loadMW) : percent(system.generationMW, system.consumptionMW);
+  const clean = past ? percent(past.nuclearMW + past.solarMW + past.renewableMW, past.generationMW) : format.number(system.lowCarbonSharePct, 0);
   const facts = [
-    { key: "home", name: copy.home, value: format.number((system.generationMW / system.consumptionMW) * 100, 0), unit: "%", note: copy.homeNote },
-    { key: "clean", name: copy.lowCarbon, value: format.number(system.lowCarbonSharePct, 0), unit: "%", note: copy.lowCarbonNote },
-    { key: "arriving", name: copy.arriving, value: format.number(total(1), 0), unit: " MW", note: copy.arrivingNote(format.number(total(-1), 0)) },
+    { key: "home", name: copy.home, value: home, unit: "%", note: copy.homeNote },
+    { key: "clean", name: copy.lowCarbon, value: clean, unit: "%", note: copy.lowCarbonNote },
+    past
+      ? { key: "arriving", name: past.importMW < 0 ? copy.exported : copy.imported, value: format.number(Math.abs(past.importMW), 0), unit: " MW", note: copy.pastNote }
+      : { key: "arriving", name: copy.arriving, value: format.number(total(1), 0), unit: " MW", note: copy.arrivingNote(format.number(total(-1), 0)) },
   ];
   return (
-    <div className="ov-flows-head">
+    <div className={`ov-flows-head${past ? " is-past" : ""}`}>
       <div>
         <h2 className="ov-pane-title">{copy.now}</h2>
         {detour && Math.abs(detour.mw - detour.scheduledMW) >= 100 ? <p className="ov-page-lede">{copy.detour(copy.countries[detour.code] ?? detour.code, way(detour.mw), way(detour.scheduledMW))}</p> : null}

@@ -32,6 +32,12 @@ export const OVERVIEW_COPY = {
     lede: "Pale ground is measured. Dark ground is projected. The edge between them is today.",
     ledeDark: "Lighter ground is measured. Darker ground is projected. The edge between them is today.",
     thisSeason: "This season",
+    dayRank: (rank: number, date: string, low: boolean): string => {
+      const extreme = low ? "lowest" : "warmest";
+      return rank === 1 ? `${low ? "Lowest" : "Warmest"} ${date} on record` : `${rank}${rank === 2 ? "nd" : rank === 3 ? "rd" : "th"} ${extreme} ${date} on record`;
+    },
+    inAYear: (change: string) => `${change} in a year`,
+    vitalsNote: "Solid lines show the past year, dashed lines the year before.",
     warmestDay: (date: string) => `Warmest ${date} on record.`,
     rankDay: (rank: number, total: number, date: string) => `Rank ${rank} of ${total} for ${date}.`,
     normalBand: "Middle 80% of 1991–2020",
@@ -114,6 +120,9 @@ export const OVERVIEW_COPY = {
     lede: "A világos terület mért adat, a sötét előrejelzés. A kettő határa a mai nap.",
     ledeDark: "A világosabb terület mért adat, a sötétebb előrejelzés. A kettő határa a mai nap.",
     thisSeason: "Ez az évszak",
+    dayRank: (rank: number, date: string, low: boolean): string => `${rank === 1 ? "Eddigi" : `Eddigi ${rank}.`} ${low ? "legalacsonyabb" : "legmelegebb"} ${date}`,
+    inAYear: (change: string) => `${change} egy év alatt`,
+    vitalsNote: "A folytonos vonal az elmúlt egy év, a szaggatott az azt megelőző.",
     warmestDay: (date: string) => `Rekordmeleg erre a napra: ${date}`,
     rankDay: (rank: number, total: number, date: string) => `${total} év közül a(z) ${rank}. legmelegebb erre a napra: ${date}`,
     normalBand: "1991–2020 középső 80%-a",

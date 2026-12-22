@@ -77,7 +77,6 @@
   & .ov-stamp em { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: #ffb48c; color: #17153a; font-style: normal; font-size: .86em; font-weight: 600; }
   & .ov-stamp.is-stale em { background: #a81a12; color: #fff; }
   & .ov-spark { width: 100%; height: 30px; color: var(--ink); overflow: visible; }
-  & .ov-spark.is-large { height: 72px; margin: 8px 0 12px; }
 }
 
 /* ---------- today ---------- */
@@ -181,12 +180,62 @@
 .observatory .ov .ov-year-line { padding-top: 1.5vw; }
 .observatory .ov .ov-year-line > p { padding: 0 var(--margin) 4px; font-weight: 600; }
 .observatory .ov .ov-vitals {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(28px, 4vw, 72px); padding: clamp(56px, 6.5vw, 110px) var(--margin) 0;
-
-  & article { display: grid; grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; }
-  & h3 { font-size: 17px; }
-  & .ov-link { justify-self: start; margin-top: 10px; }
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: clamp(48px, 5vw, 84px) max(10px, calc(var(--margin) - 22px)) 0;
 }
+.observatory .ov .ov-vitals-note { padding: 16px var(--margin) 0; }
+.observatory .ov .ov-vital {
+  position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; min-width: 0; padding: 24px 0 0; border-radius: 28px; overflow: hidden; isolation: isolate;
+  color: #fff; background: radial-gradient(120% 90% at 100% 0, var(--glow), transparent 62%), linear-gradient(168deg, var(--from), var(--to));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 18px 34px -22px var(--to);
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s;
+
+  &.is-heat { --from: #d5331c; --to: #8e1027; --glow: #e0521a; }
+  &.is-ocean { --from: #3152d0; --to: #1b2680; --glow: #1f78c4; }
+  &.is-ice { --from: #0d7788; --to: #0b4263; --glow: #158579; }
+  &.is-carbon { --from: #ad4f0c; --to: #64211c; --glow: #b36508; }
+
+  & > * { margin-inline: 22px; }
+  & h3 { padding-right: 44px; font-size: 17px; font-weight: 650; }
+  & .ov-meta { color: rgb(255 255 255 / .86); }
+  & .ov-number { margin: 26px 22px 10px; font-size: clamp(34px, 3.3vw, 60px); line-height: 1; }
+  & .ov-vital-note span { display: inline-block; padding: 4px 12px; border-radius: 14px; background: rgb(0 0 0 / .2); text-wrap: balance; font-size: 14px; font-weight: 600; line-height: 1.4; }
+  & .ov-vital-note .is-record { background: #fff; color: var(--to); }
+  & .ov-vital-note + .ov-meta { margin-top: 12px; }
+
+  & .ov-vital-chart { height: clamp(104px, 9.5vw, 156px); margin: 14px 0 0; }
+  & .sparkline-scrub { height: 100%; border-radius: 0 0 28px 28px; }
+  & .sparkline-scrub:focus-visible { box-shadow: inset 0 0 0 3px #fff; }
+  & .sparkline-crosshair { top: 0; bottom: 0; }
+  & .sparkline-dot { border-color: var(--to); }
+  & .sparkline-readout { border: 0; border-radius: 12px; background: #fff; color: #17153a; font-family: inherit; }
+  & .sparkline-readout strong { font-family: inherit; }
+  & .sparkline-readout :is(.sparkline-readout-date, .sparkline-readout-previous) { color: #4a4870; font-size: 12px; }
+  & .sparkline-latest { position: absolute; right: 0; width: 13px; height: 13px; border-radius: 50%; background: #fff; transform: translate(50%, -50%); }
+  /* The chart stops short of the card's edge, so the latest value stands free. */
+  & .sparkline-scrub { width: calc(100% - 20px); border-radius: 0; }
+
+  /* The whole card opens the figure's page; the chart above it keeps its own touch. */
+  & button { position: absolute; inset: 0; z-index: 0; margin: 0; border-radius: inherit; }
+  & button svg { position: absolute; top: 16px; right: 16px; width: 36px; height: 36px; padding: 9px; border-radius: 50%; background: rgb(255 255 255 / .18); fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: background .25s, transform .35s cubic-bezier(.2, .8, .2, 1); }
+  & button:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; box-shadow: inset 0 0 0 3px #fff; }
+  & .ov-vital-chart { position: relative; z-index: 1; }
+  & > :is(h3, p) { position: relative; z-index: 1; pointer-events: none; }
+}
+@media (hover: hover) {
+  .observatory .ov .ov-vital:hover { transform: translateY(-6px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 30px 44px -24px var(--to); }
+  .observatory .ov .ov-vital:hover button svg { background: rgb(255 255 255 / .34); transform: translate(2px, -2px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .observatory .ov .ov-vitals:not(.is-seen) .ov-vital-chart { clip-path: inset(0 100% 0 0); }
+  .observatory .ov .ov-vitals.is-seen .ov-vital-chart { animation: ov-vital-draw 1.4s cubic-bezier(.3, .7, .2, 1) calc(var(--turn, 0) * 130ms) backwards; }
+  .observatory .ov .ov-vital { &:nth-child(2) { --turn: 1; } &:nth-child(3) { --turn: 2; } &:nth-child(4) { --turn: 3; } }
+  .observatory .ov .ov-vital .sparkline-latest { animation: ov-vital-pulse 2.6s ease-out calc(var(--turn, 0) * 350ms) infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .observatory .ov .ov-vital, .observatory .ov .ov-vital button svg { transition: none; }
+}
+@keyframes ov-vital-draw { from { clip-path: inset(-60px 100% 0 0); } to { clip-path: inset(-60px -20px 0 0); } }
+@keyframes ov-vital-pulse { from { box-shadow: 0 0 0 0 rgb(255 255 255 / .55); } 70%, to { box-shadow: 0 0 0 16px rgb(255 255 255 / 0); } }
 .observatory .ov .ov-number { margin: 14px 0 8px; font-size: clamp(34px, 3.5vw, 58px); font-weight: 620; line-height: 1.1; letter-spacing: -.035em; white-space: nowrap; }
 .observatory .ov .ov-number small { font-size: .36em; }
 

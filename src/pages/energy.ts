@@ -1,4 +1,4 @@
-import type { EnergyHistoryPoint, EnergySnapshot, LoadForecastPoint } from "../data/energy-source";
+import type { BorderFlow, EnergyHistoryPoint, EnergySnapshot, LoadForecastPoint } from "../data/energy-source";
 import type { Tone } from "../overview/model";
 
 export type SourceKey = "nuclear" | "fossil" | "renewable" | "solar" | "other";
@@ -42,7 +42,7 @@ export interface FlowNode {
  * Everything entering the grid and everything leaving it. The two are metered
  * separately, so the shorter side is topped up with the difference.
  */
-export function powerBalance(snapshot: Pick<EnergySnapshot, "system" | "flows">, mix: EnergyHistoryPoint): { into: FlowNode[]; out: FlowNode[]; total: number } {
+export function powerBalance(snapshot: { system: Pick<EnergySnapshot["system"], "consumptionMW">; flows: BorderFlow[] }, mix: EnergyHistoryPoint): { into: FlowNode[]; out: FlowNode[]; total: number } {
   const byBorder = [...snapshot.flows].sort((a, b) => Math.abs(b.mw) - Math.abs(a.mw));
   const into: FlowNode[] = [
     ...POWER_SOURCES.map((source) => ({ key: source.key, kind: "source" as const, mw: Math.max(0, source.mw(mix)) })),
@@ -58,16 +58,51 @@ export function powerBalance(snapshot: Pick<EnergySnapshot, "system" | "flows">,
   return { into, out, total: sum(into) };
 }
 
+/** The reading at a place between two readings, in between their values. */
+export function pointAt(history: EnergyHistoryPoint[], position: number): EnergyHistoryPoint {
+  const before = history[Math.max(0, Math.min(history.length - 1, Math.floor(position)))];
+  const after = history[Math.min(history.length - 1, Math.max(0, Math.floor(position) + 1))];
+  const share = position - Math.floor(position);
+  return Object.fromEntries(
+    Object.entries(before).map(([key, value]) => {
+      const next = after[key as keyof EnergyHistoryPoint];
+      return [key, typeof value === "number" && typeof next === "number" ? value + (next - value) * share : value];
+    })
+  ) as unknown as EnergyHistoryPoint;
+}
+
+/** The same for an earlier reading. Of the borders only their sum was kept, so abroad is one band. */
+export function pastBalance(point: EnergyHistoryPoint) {
+  return powerBalance({ system: { consumptionMW: point.loadMW }, flows: [{ code: "abroad", mw: point.importMW, scheduledMW: 0 }].filter((flow) => flow.mw !== 0) }, point);
+}
+
+export interface Band extends FlowNode {
+  id: string;
+  /** 0 when absent, 1 when present: a band that comes or goes takes its gap and its name with it. */
+  on: number;
+  size: number;
+  /** Top of the band at its own end, and at the grid. */
+  outer: number;
+  grid: number;
+}
+/** What the chart shows at a moment, by band. */
+export type Shown = Map<string, { mw: number; on: number }>;
+
 /** Stacks one side of the flow chart around `middle`; `grid` is where each band meets the grid's bar. */
-export function stackNodes(nodes: FlowNode[], scale: number, gap: number, middle: number) {
-  const height = nodes.reduce((sum, node) => sum + node.mw * scale, 0);
-  let outer = middle - (height + gap * (nodes.length - 1)) / 2;
-  let inner = middle - height / 2;
-  return nodes.map((node) => {
-    const size = node.mw * scale;
-    const placed = { ...node, size, outer, grid: inner };
-    outer += size + gap;
-    inner += size;
+export function stackBands(nodes: FlowNode[], side: "in" | "out", shown: Shown, scale: number, gap: number, middle: number): Band[] {
+  const bands = nodes.map((node) => {
+    const id = `${side}-${node.key}`;
+    const { mw, on } = shown.get(id) ?? { mw: 0, on: 0 };
+    return { ...node, id, mw, on, size: mw * scale };
+  });
+  const height = bands.reduce((sum, band) => sum + band.size, 0);
+  const gaps = bands.reduce((sum, band) => sum + band.on * gap, 0) - gap;
+  let outer = middle - (height + Math.max(0, gaps)) / 2;
+  let grid = middle - height / 2;
+  return bands.map((band) => {
+    const placed = { ...band, outer, grid };
+    outer += band.size + gap * band.on;
+    grid += band.size;
     return placed;
   });
 }

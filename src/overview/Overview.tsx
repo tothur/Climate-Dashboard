@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Sparkline, type SparklineReadout } from "../components/Sparkline";
+import type { SparklineReadout } from "../components/Sparkline";
 import type { Language } from "../domain/model";
 import { CHART_WIDTH, Terminator, useNarrowWidth } from "./Chart";
 import { CenturyChart, centuryEdge, SeasonChart, SEASON_EDGE, whatIfRange, YearChart, YearLineChart, yearMean, YEAR_EDGE } from "./charts";
@@ -10,6 +10,7 @@ import type { MapLayer } from "./mapScale";
 import { SectionDock } from "./SectionDock";
 import { Stamp } from "./Stamp";
 import { TooltipLayer } from "./tooltip";
+import { Vitals } from "./Vitals";
 import "./overview.css";
 
 const SECTIONS = ["ov-today", "ov-signs", "ov-season", "ov-year", "ov-century"];
@@ -62,33 +63,7 @@ export function Overview({ data, language, dark, ready, titles, formatDate, read
             <YearLineChart points={headline.metric.points} unit={headline.unit} label={copy.pastYear} copy={copy} format={format} narrow={narrow} />
           </div>
         ) : null}
-        <div className="ov-vitals">
-          {data.vitals.map((reading) => (
-            <article key={reading.metric.key}>
-              <h3>{reading.title}</h3>
-              <p className="ov-meta">{reading.subtitle}</p>
-              <p className="ov-number">
-                {ready ? reading.value : "–"}
-                <small> {reading.unit}</small>
-              </p>
-              {ready ? <Sparkline points={reading.metric.points} className="ov-spark is-large" readout={readout(reading)} /> : null}
-              {ready ? (
-                <p className="ov-meta">
-                  <Stamp stamp={reading.stamp} />
-                  {reading.delta ? (
-                    <>
-                      <br />
-                      {reading.delta}
-                    </>
-                  ) : null}
-                </p>
-              ) : null}
-              <button type="button" className="ov-link" onClick={() => onTopic(reading.topic)} aria-label={`${copy.explore}: ${reading.title}`}>
-                {copy.explore}
-              </button>
-            </article>
-          ))}
-        </div>
+        <Vitals vitals={data.vitals} ready={ready} copy={copy} format={format} readout={readout} onTopic={onTopic} />
       </section>
 
       <section className="ov-pane ov-cross" id="ov-season" style={{ "--edge": `${(SEASON_EDGE / CHART_WIDTH) * 100}%` } as CSSProperties}>

@@ -137,7 +137,7 @@ test("both languages describe every pathway", async () => {
 });
 
 test("the power flows balance, and every band keeps its size through the grid", async () => {
-  const { powerBalance, stackNodes } = await load("src/pages/energy.ts");
+  const { pastBalance, pointAt, powerBalance, stackBands } = await load("src/pages/energy.ts");
   const snapshot = JSON.parse(await readFile(resolve(ROOT, "public/data/energy/hungary-latest.json"), "utf8"));
   const mix = snapshot.history24h.at(-1);
   const { into, out, total } = powerBalance(snapshot, mix);
@@ -145,12 +145,21 @@ test("the power flows balance, and every band keeps its size through the grid", 
   assert.ok(Math.abs(sum(into) - sum(out)) < 1);
   assert.equal(out[0].mw, snapshot.system.consumptionMW);
   for (const flow of snapshot.flows.filter((entry) => entry.mw)) assert.ok((flow.mw > 0 ? into : out).some((node) => node.key === flow.code && node.mw === Math.abs(flow.mw)));
-  const placed = stackNodes(into, 0.1, 10, 300);
+  const placed = stackBands(into, "in", new Map(into.map((node) => [`in-${node.key}`, { mw: node.mw, on: 1 }])), 0.1, 10, 300);
   assert.ok(Math.abs(placed[0].grid - (300 - total * 0.05)) < 1e-6);
   for (let i = 1; i < placed.length; i += 1) {
     assert.ok(Math.abs(placed[i].outer - (placed[i - 1].outer + placed[i - 1].size + 10)) < 1e-6);
     assert.ok(Math.abs(placed[i].grid - (placed[i - 1].grid + placed[i - 1].size)) < 1e-6);
   }
+  // Every earlier reading balances too, with one band for all borders, also halfway between two readings.
+  for (const at of [0, 12.5, 40]) {
+    const point = pointAt(snapshot.history24h, at);
+    const past = pastBalance(point);
+    assert.ok(Math.abs(sum(past.into) - sum(past.out)) < 1);
+    assert.equal((point.importMW > 0 ? past.into : past.out).find((node) => node.key === "abroad").mw, Math.abs(point.importMW));
+  }
+  const [a, b] = snapshot.history24h;
+  assert.ok(Math.abs(pointAt(snapshot.history24h, 0.5).loadMW - (a.loadMW + b.loadMW) / 2) < 1e-6);
 });
 
 test("a shortfall on either side of the balance is shown as a difference", async () => {

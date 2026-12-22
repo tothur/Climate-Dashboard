@@ -1,6 +1,6 @@
 import type { PathwaysData } from "../charts/pathways";
 import type { DailyContextData } from "../charts/dailyContext";
-import type { ClimateMetricSeries, EnsoCondition, EnsoSeasonProbabilities, Language } from "../domain/model";
+import type { ClimateMetricSeries, DailyPoint, EnsoCondition, EnsoSeasonProbabilities, Language } from "../domain/model";
 import type { SignalTopic } from "../components/SignalIcon";
 import type { MapLayer } from "./mapScale";
 
@@ -119,4 +119,13 @@ export function overviewFormat(language: Language, date: (iso: string) => string
       return withYear ? (language === "hu" ? `${iso.slice(0, 4)}. ${name}` : `${name} ${iso.slice(0, 4)}`) : name;
     },
   };
+}
+
+/** The rank of the latest value among the same day of every year, from the highest or the lowest. */
+export function sameDayRank(points: DailyPoint[], low: boolean): { rank: number; total: number } {
+  const latest = points[points.length - 1];
+  if (!latest) return { rank: 0, total: 0 };
+  const day = latest.date.slice(4);
+  const same = points.filter((point) => point.date.endsWith(day));
+  return { rank: 1 + same.filter((point) => (low ? point.value < latest.value : point.value > latest.value)).length, total: same.length };
 }

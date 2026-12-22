@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 
 import type { DailyPoint } from "../domain/model";
 
 const DAY_MS = 86_400_000;
+const YEAR_MS = 365 * DAY_MS;
 const MAX_SAMPLES = 90;
 const VIEWBOX_WIDTH = 100;
 const VIEWBOX_HEIGHT = 32;
@@ -25,13 +26,15 @@ interface SparklineProps {
   ariaLabel?: string;
   /** Enables hover, touch-drag and keyboard scrubbing with a value readout. */
   readout?: SparklineReadout;
+  /** Fills the area, marks the latest value and adds the year before as a dashed line. */
+  rich?: boolean;
 }
 
 function pointTimestamp(point: DailyPoint): number {
   return Date.parse(`${point.date}T00:00:00Z`);
 }
 
-function sameDayPreviousYear(series: DailyPoint[], point: DailyPoint): DailyPoint | null {
+export function sameDayPreviousYear(series: DailyPoint[], point: DailyPoint): DailyPoint | null {
   const target = new Date(`${point.date}T00:00:00Z`);
   target.setUTCFullYear(target.getUTCFullYear() - 1);
   const targetMs = target.getTime();
@@ -47,7 +50,7 @@ function sameDayPreviousYear(series: DailyPoint[], point: DailyPoint): DailyPoin
   return best && bestDistance <= SAME_DAY_TOLERANCE_DAYS * DAY_MS ? best : null;
 }
 
-export function Sparkline({ points, days = 365, className, strokeWidth = 2, ariaLabel, readout }: SparklineProps) {
+export function Sparkline({ points, days = 365, className, strokeWidth = 2, ariaLabel, readout, rich = false }: SparklineProps) {
   const readoutId = useId();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [keyboardActive, setKeyboardActive] = useState(false);
@@ -60,7 +63,10 @@ export function Sparkline({ points, days = 365, className, strokeWidth = 2, aria
     let recent = finite.filter((point) => pointTimestamp(point) >= cutoff);
     if (recent.length < 2) recent = finite.slice(-12);
 
-    const values = recent.map((point) => point.value);
+    const [start, end] = [pointTimestamp(recent[0]), pointTimestamp(recent[recent.length - 1])];
+    const before = rich ? finite.filter((point) => pointTimestamp(point) >= start - YEAR_MS && pointTimestamp(point) <= end - YEAR_MS) : [];
+
+    const values = [...recent, ...before].map((point) => point.value);
     const min = Math.min(...values);
     const span = Math.max(...values) - min || 1;
     const drawableHeight = VIEWBOX_HEIGHT - VERTICAL_PADDING * 2;
@@ -69,18 +75,21 @@ export function Sparkline({ points, days = 365, className, strokeWidth = 2, aria
 
     // Draw a thinned line, but keep every point for the readout so scrubbed values are exact.
     const step = Math.max(1, Math.floor(recent.length / MAX_SAMPLES));
-    const coords = recent
-      .map((point, index) => ({ point, index }))
-      .filter(({ index }) => index % step === 0 || index === recent.length - 1)
+    const thinned = <T,>(list: T[]) => list.map((point, index) => ({ point, index })).filter(({ index }) => index % step === 0 || index === list.length - 1);
+    const coords = thinned(recent)
       .map(({ point, index }) => `${xAt(index).toFixed(2)},${yAt(point.value).toFixed(2)}`)
       .join(" ");
 
-    return { finite, recent, coords, xAt, yAt };
-  }, [points, days]);
+    const beforeCoords = thinned(before)
+      .map(({ point }) => `${(((pointTimestamp(point) + YEAR_MS - start) / (end - start)) * VIEWBOX_WIDTH).toFixed(2)},${yAt(point.value).toFixed(2)}`)
+      .join(" ");
+
+    return { finite, recent, coords, beforeCoords, xAt, yAt };
+  }, [points, days, rich]);
 
   if (!chart) return null;
 
-  const { finite, recent, coords, xAt, yAt } = chart;
+  const { finite, recent, coords, beforeCoords, xAt, yAt } = chart;
   const svg = (
     <svg
       viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
@@ -91,6 +100,18 @@ export function Sparkline({ points, days = 365, className, strokeWidth = 2, aria
       focusable={false}
       className={readout ? undefined : className}
     >
+      {rich ? (
+        <>
+          <defs>
+            <linearGradient id={`${readoutId}-fill`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="currentColor" stopOpacity=".5" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points={`0,${VIEWBOX_HEIGHT} ${coords} ${VIEWBOX_WIDTH},${VIEWBOX_HEIGHT}`} fill={`url(#${readoutId}-fill)`} />
+          <polyline points={beforeCoords} fill="none" stroke="currentColor" strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
+        </>
+      ) : null}
       <polyline
         points={coords}
         fill="none"
@@ -169,6 +190,7 @@ export function Sparkline({ points, days = 365, className, strokeWidth = 2, aria
       }}
     >
       {svg}
+      {rich ? <span className="sparkline-latest" style={{ top: `${(yAt(recent[lastIndex].value) / VIEWBOX_HEIGHT) * 100}%` }} aria-hidden="true" /> : null}
       {active ? (
         <>
           <span className="sparkline-crosshair" style={{ left: `${xPercent}%` }} aria-hidden="true" />
