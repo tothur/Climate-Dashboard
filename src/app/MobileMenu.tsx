@@ -4,7 +4,7 @@ import { ThemeIcon } from "./ThemeIcon";
 import "./mobile-menu.css";
 
 /** As in the styles: wider windows have the navigation in the header. */
-const WIDE = "(min-width: 901px)";
+const WIDE = "(min-width: 961px)";
 const THEMES: ThemeMode[] = ["light", "dark", "system"];
 
 interface MobileMenuProps<View extends string> {

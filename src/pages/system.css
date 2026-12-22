@@ -28,7 +28,7 @@
 .observatory .ov .ov-section {
   padding: 44px var(--margin) 48px; scroll-margin-top: var(--ov-scroll-inset);
 
-  & > h2 { font-size: clamp(26px, 2.4vw, 40px); }
+  & > h2 { font-size: clamp(24px, 2.4vw, 40px); font-stretch: 150%; font-variation-settings: "wdth" 140; letter-spacing: -.035em; }
   & .ov-section-note { max-width: 74ch; margin-top: 8px; color: var(--ink-2); text-wrap: pretty; }
 }
 .observatory .ov .ov-cards {
@@ -165,7 +165,6 @@
   & .ov-nav-section { min-height: 36px; }
 }
 [data-theme="dark"] .observatory .ov .ov-locator-sheet { --glass: linear-gradient(180deg, #45429099, #2a285fa8 55%, #3b3880a6); }
-:root[data-form-factor] .observatory .ov .ov-locator-sheet { --sheet-inset: calc(var(--duo-tab-bar-height) + var(--duo-safe-bottom)); }
 @media (prefers-reduced-motion: no-preference) {
   .observatory .ov .ov-locator-sheet { animation: ov-locator-drop .45s cubic-bezier(.22, 1.25, .36, 1); }
 }
@@ -181,7 +180,7 @@
   .observatory .ov .ov-rail-track { display: block; }
   .observatory .ov .ov-locator { display: none; }
 }
-@media (max-width: 1250px) and (min-width: 901px) { .observatory .ov .ov-topic { padding-top: 150px; } .observatory .ov .ov-rail-track { top: 132px; } }
+@media (max-width: 1250px) and (min-width: 961px) { .observatory .ov .ov-topic { padding-top: 150px; } .observatory .ov .ov-rail-track { top: 132px; } }
 @media (max-width: 1199px) {
   .observatory .ov .ov-section { scroll-margin-top: calc(var(--ov-scroll-inset) + 62px); }
   .observatory .ov :is(.ov-card, .ov-figures) { scroll-margin-top: calc(var(--ov-scroll-inset) + 72px); }
@@ -189,7 +188,7 @@
 @media (max-width: 960px) {
   .observatory .ov .ov-cards { grid-template-columns: minmax(0, 1fr); & > * { --plot: 330px; } &.is-single > *, & > :only-child, & > :first-child:nth-last-child(n + 3), & > :first-child:nth-last-child(even):nth-last-child(n + 4) ~ :last-child { --plot: 350px; } }
 }
-@media (max-width: 900px) { .observatory .ov .ov-topic { padding-top: 28px; padding-bottom: 28px; } }
+@media (max-width: 960px) { .observatory .ov .ov-topic { padding-top: 28px; padding-bottom: 28px; } }
 @media (max-width: 600px) {
   .observatory .ov .ov-figures.is-three { gap: 14px; & h3 { font-size: 15px; } & .ov-number { font-size: clamp(22px, 7.4vw, 34px); } }
   .observatory .ov .ov-section { padding: 30px var(--margin) 14px; }
@@ -199,6 +198,8 @@
 
     & .ov-card-chart { margin: 6px -8px 0 -10px; }
     & .ov-switch button { min-height: 36px; }
-    & .ov-card-key :is(span, button) { min-height: 36px; }
+    & .ov-card-key { row-gap: 0; }
+    & .ov-card-key button { min-height: 36px; }
+    & .ov-card-key span { min-height: 26px; }
   }
 }

@@ -1,9 +1,7 @@
-import type { PointerEvent } from "react";
-import type { EnergyHistoryPoint, EnergySnapshot, LoadForecastPoint } from "../data/energy-source";
+import type { EnergyHistoryPoint, LoadForecastPoint } from "../data/energy-source";
 import { Chart, CHART_WIDTH } from "../overview/Chart";
-import { clamp, linePath, spread, TWILIGHT_OFFSETS, type XY } from "../overview/geometry";
+import { clamp, linePath, TWILIGHT_OFFSETS, type XY } from "../overview/geometry";
 import type { OverviewFormat } from "../overview/model";
-import { hideTip, showTip } from "../overview/tooltip";
 import type { EnergyCopy } from "./copy";
 import { forecastWindow, POWER_SOURCES, quarterHour } from "./energy";
 
@@ -156,7 +154,7 @@ export function DayChart({ history, forecast, measuredAt, now: present, times, c
   ].join(" ");
 
   return (
-    <Chart width={width} height={height} edge={edge} label={label} className="is-power" scrub={{ from: left, to: edge + HOURS_AHEAD * perHour, step: perHour / 2, bottom: base, read }}>
+    <Chart width={width} height={height} edge={edge} below="day" label={label} className="is-power" scrub={{ from: left, to: edge + HOURS_AHEAD * perHour, step: perHour / 2, bottom: base, read }}>
       <ImportPattern />
       {grid.map((value) => (
         <g key={value}>
@@ -192,7 +190,7 @@ export function DayChart({ history, forecast, measuredAt, now: present, times, c
         const later = tick.time > now;
         const px = x(tick.time);
         // The edge has its own time; a tick beside it would run into it.
-        if (Math.abs(px - edge) < frame.tickRoom || px > width - 16) return null;
+        if ((px < edge ? edge - px < frame.tickRoom + 20 : px - edge < frame.tickRoom) || px > width - 16) return null;
         return (
           <g key={tick.time}>
             {tick.midnight && later ? <line className="ov-midnight" x1={px} x2={px} y1={narrow ? 36 : 60} y2={base} /> : null}
@@ -209,7 +207,7 @@ export function DayChart({ history, forecast, measuredAt, now: present, times, c
       {/* Only a late reading leaves room between its own time and the present. */}
       {present - now > 1.5 * HOUR_MS && present < now + HOURS_AHEAD * HOUR_MS ? (
         <>
-          <line className="ov-present" x1={x(present)} x2={x(present)} y1={narrow ? 36 : 60} y2={base} />
+          <line className="ov-present" x1={x(present)} x2={x(present)} y1={peak && Math.abs(x(present) - peakX) < 70 ? y(peak.mw) + 14 : narrow ? 36 : 60} y2={base} />
           <text className="ov-night is-strong" x={x(present)} y={base - 12} dx={8}>
             {copy.present}
           </text>

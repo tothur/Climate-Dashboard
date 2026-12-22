@@ -42,7 +42,6 @@ import "../pages/system.css";
 import { ProjectionsPage } from "../pages/ProjectionsPage";
 import { tippingSystem, type TippingElement } from "../pages/projections";
 import { SourcesPage } from "../pages/SourcesPage";
-import { useFormFactor } from "./formFactor";
 import { MobileMenu } from "./MobileMenu";
 import { ThemeIcon } from "./ThemeIcon";
 import {
@@ -1722,12 +1721,6 @@ function ensoFreshnessBadge(
   return { tone, label };
 }
 
-/** Short tab-bar labels for the iPhone Duo; the full names stay in the menu and aria-labels. */
-const DUO_TAB_LABELS: Record<Language, Record<DashboardView, string>> = {
-  en: { overview: "Overview", "climate-system": "Climate", "energy-system": "Energy", maps: "Maps", projections: "Projections", sources: "Sources" },
-  hu: { overview: "Áttekintés", "climate-system": "Éghajlat", "energy-system": "Energia", maps: "Térképek", projections: "Előrejelzés", sources: "Források" },
-};
-
 export function App() {
   const [language, setLanguage] = useState<Language>(() => safeLanguage(readStoredPreference(STORAGE_LANG_KEY)));
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => safeTheme(readStoredPreference(STORAGE_THEME_KEY)));
@@ -1776,7 +1769,6 @@ export function App() {
     if (view !== activeViewRef.current) window.scrollTo(0, 0);
   };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const formFactor = useFormFactor();
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   const t = STRINGS[language];
@@ -1812,6 +1804,8 @@ export function App() {
       const nextResolved = resolveTheme(themeMode);
       setResolvedTheme(nextResolved);
       document.documentElement.setAttribute("data-theme", nextResolved);
+      // The page's own ground, for browsers that colour their bars with it.
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", nextResolved === "dark" ? "#06050f" : "#bfc0e0");
     };
 
     apply();
@@ -3284,7 +3278,6 @@ export function App() {
             onTopic={openClimateSystemTopic}
             onMaps={(layer) => openMaps(layer)}
             onProjections={() => setDashboardView("projections")}
-            showDock={!formFactor}
           />
         ) : null}
 
@@ -3546,7 +3539,7 @@ export function App() {
       ) : null}
 
       {activeView === "energy-system" ? (
-        <EnergyPage language={language} dark={resolvedTheme === "dark"} late={{ warning: t.freshnessLagging, stale: t.freshnessStale }} showDock={!formFactor} />
+        <EnergyPage language={language} dark={resolvedTheme === "dark"} late={{ warning: t.freshnessLagging, stale: t.freshnessStale }} />
       ) : null}
 
       {activeView === "maps" ? (
@@ -3561,7 +3554,6 @@ export function App() {
           onGlobes={setMapGlobes}
           language={language}
           dark={resolvedTheme === "dark"}
-          showDock={!formFactor}
           ready={mapsReady}
           formatDate={(iso) => formatDateLabel(iso, language)}
           mapUnavailable={t.mapUnavailable}
@@ -3596,7 +3588,6 @@ export function App() {
             // After the Overview is on the page, and after the view change has scrolled to its top.
             window.setTimeout(() => document.getElementById("ov-year")?.scrollIntoView(), 60);
           }}
-          showDock={!formFactor}
           footer={overviewData.footer}
         />
       ) : null}
@@ -3614,30 +3605,6 @@ export function App() {
         />
       ) : null}
       </main>
-      {formFactor ? (
-        // iPhone Duo only: an app-style tab bar for the main destinations (duo.css shows it
-        // at compact widths; Sources, language and theme stay in the menu).
-        <nav className="duo-tab-bar" aria-label={t.dashboardNavigationAria}>
-          {navItems
-            .filter((item) => item.available && item.view !== "sources")
-            .map((item) => (
-              <button
-                type="button"
-                key={item.view}
-                className={activeView === item.view ? "active" : ""}
-                aria-current={activeView === item.view ? "page" : undefined}
-                aria-label={item.label}
-                onClick={() => {
-                  if (activeView === item.view) window.scrollTo({ top: 0, behavior: "smooth" });
-                  else setDashboardView(item.view);
-                }}
-              >
-                <ToolkitIcon name={item.icon} className="duo-tab-icon" />
-                <span className="duo-tab-label" aria-hidden="true">{DUO_TAB_LABELS[language][item.view]}</span>
-              </button>
-            ))}
-        </nav>
-      ) : null}
     </div>
   );
 }

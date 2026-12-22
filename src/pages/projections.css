@@ -14,7 +14,7 @@
   & .ov-projected .ov-number { color: var(--hot-night); }
   & .ov-projected h2 { font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
   & .ov-projected h3 { margin-top: 34px; }
-  & .ov-chances { display: flex; flex-wrap: wrap; gap: 6px 40px; margin: 20px 0 0; }
+  & .ov-chances { display: flex; gap: 6px clamp(20px, 5vw, 40px); margin: 20px 0 0; }
   & .ov-chances div { display: flex; flex-direction: column-reverse; }
   & .ov-chances dt { color: var(--on-night-2); font-size: 15px; }
   & .ov-chances dd { margin: 0; font-size: clamp(24px, 2.1vw, 36px); font-weight: 620; letter-spacing: -.025em; }
@@ -82,11 +82,15 @@
 }
 
 /* ---------- tipping points ---------- */
+/* The measured side is narrow here. */
+@media (min-width: 961px) {
+  .observatory .ov .is-pathways .ov-measured h2 { font-size: clamp(38px, 4.5vw, 78px); }
+}
 .observatory .ov .ov-night-pane {
-  color: var(--on-night);
+  padding-bottom: 40px; color: var(--on-night);
 
   & > *:not(.ov-terminator) { position: relative; }
-  & .ov-meta, & .ov-page-footer { color: var(--on-night-2); }
+  & .ov-meta { color: var(--on-night-2); }
   & .ov-tipping-head { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 28px clamp(40px, 6vw, 110px); padding: clamp(90px, 13vw, 230px) var(--margin) 0; }
   & .ov-pane-title { padding: 0; }
   & .ov-tipping-head .ov-years { margin-top: 18px; }
@@ -137,14 +141,12 @@
   & .is-past > div:last-child span { color: #ff9360; }
   & .is-inside > div:last-child span { color: #ffcf9f; }
 }
-.observatory .ov .ov-night-pane .ov-page-footer { padding-top: 40px; }
 
-@media (max-width: 1250px) and (min-width: 901px) {
+@media (max-width: 1250px) and (min-width: 961px) {
   .observatory .ov .is-outlook .ov-measured { padding-top: 156px; }
   .observatory .ov .is-outlook .ov-projected { padding-top: 270px; }
 }
 @media (max-width: 960px) {
-  .observatory .ov .is-outlook .ov-projected { margin-top: -1px; padding-top: 40px; }
   .observatory .ov .is-outlook .ov-projected { padding-bottom: 20px; }
   /* The outcomes follow the heading that names them. */
   .observatory .ov .is-outlook .ov-scroll:has(.is-outcome) { order: 4; background: var(--night); }
@@ -167,7 +169,7 @@
   .observatory .ov .ov-night-pane { background: var(--night); }
   .observatory .ov .ov-night-pane .ov-tipping-head { grid-template-columns: 1fr; padding-top: 48px; }
 }
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .observatory .ov .is-outlook .ov-measured { padding-top: 28px; }
 }
 @media (max-width: 700px) {
@@ -180,5 +182,7 @@
     & .ov-ladder-track { grid-column: 1 / -1; grid-row: 2; height: 26px; }
     & .ov-ladder-axis { height: auto; }
     & .ov-ladder-axis > span { grid-column: 1 / -1; padding-bottom: 6px; }
+    & .ov-ladder-axis .ov-ladder-track > span:first-child { transform: none; }
+    & .ov-ladder-axis .ov-ladder-track > span:nth-last-child(1 of span) { transform: translateX(-100%); }
   }
 }

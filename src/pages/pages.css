@@ -10,6 +10,10 @@
 .observatory .ov .ov-credit { max-width: 92ch; padding: 22px var(--margin) 0; }
 .observatory .ov .ov-credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .observatory .ov .ov-page-footer { display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 22px var(--margin) 28px; color: var(--ink-2); font-size: 14px; }
+/* Room for the dock, which floats over the end of the page. */
+.observatory .ov:has(.ov-dock) > .ov-page-footer { padding-bottom: 96px; }
+/* Headings one step below a page's title, in the same wide type. */
+.observatory .ov :is(.ov-sources, .ov-methods) h2 { font-stretch: 150%; font-variation-settings: "wdth" 140; letter-spacing: -.035em; }
 
 /* ---------- maps ---------- */
 .observatory .ov .ov-maps { scroll-margin-top: var(--ov-scroll-inset, 0px);
@@ -50,9 +54,7 @@
   & .ov-maps-caption { display: flex; flex-wrap: wrap; gap: 2px 28px; padding: 18px var(--margin) 0; }
   & .ov-maps-caption b { color: var(--ink); font-weight: 650; }
   & .ov-maps-caption a { color: var(--ink); text-underline-offset: .25em; }
-  /* Room for the dock, which floats over the end of the page. */
-  & .ov-maps-caption:last-child { padding-bottom: 28px; }
-  & .ov-page-footer { padding-top: 8px; padding-bottom: 96px; }
+  & .ov-maps-caption { padding-bottom: 28px; }
 }
 /* The site's navigation lies over the first map only. */
 .observatory .ov .ov-maps + .ov-maps { padding-top: 56px; & :is(.ov-pane-title, .ov-switch) { top: 56px; } }
@@ -74,7 +76,7 @@
   padding: 44px var(--margin) 40px;
 
   & ul { margin: 0; padding: 0; list-style: none; }
-  & h2 { font-size: clamp(26px, 2.4vw, 40px); }
+  & h2 { font-size: clamp(24px, 2.4vw, 40px); }
   & h4 { margin: 0; font-size: 17px; font-weight: 620; line-height: 1.3; }
   & h4 a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
   & h4 a:hover { text-decoration-thickness: 2px; }
@@ -111,7 +113,7 @@
 .observatory .ov .ov-methods {
   padding: 44px 0 0;
 
-  & h2 { padding: 0 var(--margin); font-size: clamp(26px, 2.4vw, 40px); }
+  & h2 { padding: 0 var(--margin); font-size: clamp(24px, 2.4vw, 40px); }
   & > div { display: grid; grid-template-columns: repeat(2, minmax(0, 62ch)); gap: 32px clamp(28px, 5vw, 90px); padding: 26px var(--margin) 34px; }
   & h3 { margin-bottom: 8px; font-size: 18px; }
   & article p { color: var(--ink-2); }
@@ -134,11 +136,11 @@
 @media (max-width: 1250px) {
   .observatory .ov .ov-sources-top { padding-top: 160px; }
 }
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) { min-height: 0; padding-top: 26px; }
   .observatory .ov .ov-maps + .ov-maps { padding-top: 32px; }
-  .observatory .ov .ov-maps :is(.ov-maps-stage, .ov-maps-single, .ov-maps-single:has(.climate-map-original)) { width: calc(100% - 24px); }
-  .observatory .ov .ov-maps .ov-maps-stage.is-globe { width: min(100% - 24px, 100svh - 120px); }
+  .observatory .ov .ov-maps :is(.ov-maps-stage, .ov-maps-single, .ov-maps-single:has(.climate-map-original)) { width: min(100% - 24px, max(420px, (100svh - 150px) * 1.649)); }
+  .observatory .ov .ov-maps .ov-maps-stage.is-globe { width: min(100% - 24px, max(300px, 100svh - 150px)); }
   .observatory .ov .ov-sources-top { padding-top: 28px; padding-bottom: 34px; }
   .observatory .ov .ov-sources {
     & :is(header, .ov-source) { grid-template-columns: minmax(0, 1fr); }

@@ -41,7 +41,7 @@ const PROJECTIONS = {
     lede: "Where this year will end, where the century could go, and which parts of the Earth system could tip on the way.",
     dock: ["Year", "Century", "Tipping points"],
     everyYear: (first: number) => `Every year since ${first}`,
-    everyMeta: "Annual global temperature vs. 1850–1900, °C, data through",
+    everyMeta: "Annual global temperature vs. 1850\u2060–\u20601900, °C, data through",
     range: (low: string, high: string) => `Likely between ${low} and ${high}.`,
     chanceRecord: "chance of a record year",
     paceRecord: (mean: string) => `If the rest of the year keeps the latest month’s pace, it ends at ${mean}, a new record.`,
@@ -56,7 +56,7 @@ const PROJECTIONS = {
     followed: (year: number) => `Finishing like ${year}`,
     method: (count: number) =>
       `The estimate averages ${count} past years. Years count for more when they had been similarly warm by this date, are recent, and fit NOAA’s El Niño outlook. It is experimental, not an official forecast.`,
-    monthly: "This year month by month, with a what-if slider",
+    monthly: "This year month by month",
     choosePathway: "Pathway",
     chooseYear: "Year",
     pathway: {
@@ -92,7 +92,7 @@ const PROJECTIONS = {
     lede: "Hol zárhat az idei év, merre tarthat az évszázad, és a földrendszer mely részei billenhetnek át útközben.",
     dock: ["Év", "Évszázad", "Billenőpontok"],
     everyYear: (first: number) => `Minden év ${first} óta`,
-    everyMeta: "Éves globális hőmérséklet 1850–1900-hoz képest, °C, adatok eddig:",
+    everyMeta: "Éves globális hőmérséklet 1850\u2060–\u20601900-hoz képest, °C, adatok eddig:",
     range: (low: string, high: string) => `Valószínű tartomány: ${low} és ${high} között.`,
     chanceRecord: "esély a rekordévre",
     paceRecord: (mean: string) => `Ha az év hátralévő része a legutóbbi hónap ütemét tartja, az éves átlag ${mean}, ami új rekord.`,
@@ -107,7 +107,7 @@ const PROJECTIONS = {
     followed: (year: number) => `Ha úgy zárul, mint ${year}`,
     method: (count: number) =>
       `A becslés ${count} korábbi év súlyozott átlaga. Többet számít az az év, amely eddig a napig hasonlóan meleg volt, a közelmúltra esik, és illik a NOAA El Niño-előrejelzéséhez. Kísérleti becslés, nem hivatalos előrejelzés.`,
-    monthly: "Az idei év hónapról hónapra, kipróbálható csúszkával",
+    monthly: "Az idei év hónapról hónapra",
     choosePathway: "Pálya",
     chooseYear: "Év",
     pathway: {
@@ -147,7 +147,7 @@ const ENERGY = {
   en: {
     title: "Energy system",
     dock: ["Today", "Right now", "Paks"],
-    lede: "How much electricity Hungary uses, what makes it, and what crosses its borders. The lighter side is measured. The darker side is what the grid operator, MAVIR, expects next.",
+    lede: "How much electricity Hungary uses, what makes it, and what crosses its borders.",
     loading: "Loading the readings…",
     unavailable: "The Hungarian energy data could not be loaded. The page tries again every minute.",
     asOf: (time: string) => `As of ${time}`,
@@ -157,7 +157,7 @@ const ENERGY = {
     imported: "Net import",
     exported: "Net export",
     share: (percent: string) => `${percent}% of consumption`,
-    movement: (change: string, minutes: number) => `${change} MW in ${minutes} minutes`,
+    movement: (change: string, minutes: number) => `${change}\u00a0MW in ${minutes} minutes`,
     past: "The last 24 hours",
     pastMeta: "Coloured areas are made in Hungary. The striped area is the rest, bought from abroad.",
     ahead: "The next 12 hours",
@@ -184,7 +184,7 @@ const ENERGY = {
     home: "Made at home",
     homeNote: "of what the country uses",
     arriving: "Arriving",
-    arrivingNote: (leaving: string) => `over the borders, while ${leaving} MW leaves`,
+    arrivingNote: (leaving: string) => `over the borders, while ${leaving}\u00a0MW leaves`,
     play: "Play the last 24 hours",
     playShort: "Play day",
     pause: "Pause",
@@ -204,13 +204,13 @@ const ENERGY = {
     scheduled: "Scheduled",
     detour: (country: string, measured: string, scheduled: string) =>
       `Power takes the easiest path, not the one it was sold along. The gap is largest at the border with ${country}: ${measured}, against ${scheduled} in the schedule.`,
-    way: (mw: string, arriving: boolean) => `${mw} MW ${arriving ? "arriving" : "leaving"}`,
+    way: (mw: string, arriving: boolean) => `${mw}\u00a0MW ${arriving ? "arriving" : "leaving"}`,
     countries: { AT: "Austria", SK: "Slovakia", UA: "Ukraine", RO: "Romania", RS: "Serbia", HR: "Croatia", SI: "Slovenia" } as Record<string, string>,
     paks: "Paks Nuclear Power Plant",
-    paksOf: (percent: string, capacity: string) => `${percent}% of its ${capacity} MW capacity`,
+    paksOf: (percent: string, capacity: string) => `${percent}% of its ${capacity}\u00a0MW capacity`,
     running: (running: number, total: number): string => (running === total ? `All ${total} units are generating.` : `${running} of ${total} units ${running === 1 ? "is" : "are"} generating.`),
     paksShare: (generation: string, consumption: string) => `It makes ${generation}% of the electricity generated in Hungary, and covers ${consumption}% of consumption.`,
-    steady: (low: string, high: string) => `Over the last 24 hours nuclear output stayed between ${low} and ${high} MW.`,
+    steady: (low: string, high: string) => `Over the last 24 hours nuclear output stayed between ${low} and ${high}\u00a0MW.`,
     unit: (block: number) => `Unit ${block}`,
     unitOf: (percent: string) => `${percent}% of capacity`,
     stopped: "Not generating",
@@ -223,7 +223,7 @@ const ENERGY = {
   hu: {
     title: "Energiarendszer",
     dock: ["Ma", "Most", "Paks"],
-    lede: "Mennyi áramot használ Magyarország, miből termeli, és mennyi halad át a határain. A világosabb oldal a mért érték, a sötétebb az, amire a rendszerirányító, a MAVIR számít.",
+    lede: "Mennyi áramot használ Magyarország, miből termeli, és mennyi halad át a határain.",
     loading: "Az adatok betöltése…",
     unavailable: "A magyar energiaadatok nem tölthetők be. Az oldal percenként újra próbálkozik.",
     asOf: (time: string) => `Állapot: ${time}`,
@@ -233,7 +233,7 @@ const ENERGY = {
     imported: "Nettó import",
     exported: "Nettó export",
     share: (percent: string) => `a fogyasztás ${percent}%-a`,
-    movement: (change: string, minutes: number) => `${change} MW ${minutes} perc alatt`,
+    movement: (change: string, minutes: number) => `${change}\u00a0MW ${minutes} perc alatt`,
     past: "Az elmúlt 24 óra",
     pastMeta: "A színes területek itthon termelt áramot jelölnek. A csíkozott a többi, ami külföldről érkezik.",
     ahead: "A következő 12 óra",
@@ -260,7 +260,7 @@ const ENERGY = {
     home: "Itthon termelt",
     homeNote: "az ország fogyasztásához képest",
     arriving: "Érkezik",
-    arrivingNote: (leaving: string) => `a határokon át, miközben ${leaving} MW távozik`,
+    arrivingNote: (leaving: string) => `a határokon át, miközben ${leaving}\u00a0MW távozik`,
     play: "Az elmúlt 24 óra lejátszása",
     playShort: "Lejátszás",
     pause: "Szünet",
@@ -280,13 +280,13 @@ const ENERGY = {
     scheduled: "Menetrend",
     detour: (country: string, measured: string, scheduled: string) =>
       `Az áram a legkönnyebb úton halad, nem azon, amelyre eladták. Az eltérés most itt a legnagyobb: ${country}, ${measured}, a menetrend szerint ${scheduled}.`,
-    way: (mw: string, arriving: boolean) => `${mw} MW ${arriving ? "érkezik" : "távozik"}`,
+    way: (mw: string, arriving: boolean) => `${mw}\u00a0MW ${arriving ? "érkezik" : "távozik"}`,
     countries: { AT: "Ausztria", SK: "Szlovákia", UA: "Ukrajna", RO: "Románia", RS: "Szerbia", HR: "Horvátország", SI: "Szlovénia" } as Record<string, string>,
     paks: "Paksi Atomerőmű",
-    paksOf: (percent: string, capacity: string) => `a ${capacity} MW-os kapacitás ${percent}%-a`,
+    paksOf: (percent: string, capacity: string) => `a ${capacity}\u00a0MW-os kapacitás ${percent}%-a`,
     running: (running: number, total: number): string => (running === total ? `Mind a ${total} blokk termel.` : `${total} blokkból ${running} termel.`),
     paksShare: (generation: string, consumption: string) => `A hazai áramtermelés ${generation}%-át adja, és a fogyasztás ${consumption}%-át fedezi.`,
-    steady: (low: string, high: string) => `Az elmúlt 24 órában az atomenergia-termelés ${low} és ${high} MW között maradt.`,
+    steady: (low: string, high: string) => `Az elmúlt 24 órában az atomenergia-termelés ${low} és ${high}\u00a0MW között maradt.`,
     unit: (block: number) => `${block}. blokk`,
     unitOf: (percent: string) => `a kapacitás ${percent}%-a`,
     stopped: "Nem termel",
@@ -340,7 +340,7 @@ const SOURCES = {
     method: [
       {
         title: "Two baselines",
-        text: "The daily and yearly global temperature anomalies are measured against 1850–1900, before most warming. ERA5 only begins in 1940, so ECMWF estimates that level. Regional and sea surface anomalies and the maps use 1991–2020. That period was already warm, so its differences are smaller.",
+        text: "The daily and yearly global temperature anomalies are measured against 1850\u2060–\u20601900, before most warming. ERA5 only begins in 1940, so ECMWF estimates that level. Regional and sea surface anomalies and the maps use 1991–2020. That period was already warm, so its differences are smaller.",
       },
       {
         title: "What is estimated",
@@ -388,7 +388,7 @@ const SOURCES = {
     method: [
       {
         title: "Két viszonyítási alap",
-        text: "A napi és éves globális hőmérsékleti anomália alapja az 1850–1900-as időszak, a melegedés nagy része előttről. Az ERA5 csak 1940-ben kezdődik, ezért ezt a szintet az ECMWF becsli. A regionális és tengerfelszíni anomáliák és a térképek alapja 1991–2020. Ez már meleg időszak volt, ezért a hozzá mért eltérések kisebbek.",
+        text: "A napi és éves globális hőmérsékleti anomália alapja az 1850\u2060–\u20601900-as időszak, a melegedés nagy része előttről. Az ERA5 csak 1940-ben kezdődik, ezért ezt a szintet az ECMWF becsli. A regionális és tengerfelszíni anomáliák és a térképek alapja 1991–2020. Ez már meleg időszak volt, ezért a hozzá mért eltérések kisebbek.",
       },
       {
         title: "Ami becslés",

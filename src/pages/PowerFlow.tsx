@@ -160,7 +160,7 @@ export function PowerFlow({ snapshot, copy, format, narrow, stamp, head }: Power
   const time = stamp(Date.parse(live ? snapshot.measuredAt : history[Math.round(at)].time));
 
   // ---------- text ----------
-  const mw = (value: number) => `${format.number(value, 0)} MW`;
+  const mw = (value: number) => `${format.number(value, 0)}\u00a0MW`;
   const total = Math.max(1, bands.left.reduce((sum, band) => sum + band.mw, 0));
   const name = (node: FlowNode) => {
     if (node.kind === "source") return copy.sources[node.key as keyof typeof copy.sources];

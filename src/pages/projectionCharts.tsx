@@ -332,6 +332,7 @@ export function PathwayChart({ century, chosen, year: chosenYear, onChoose, copy
       width={width}
       height={height}
       edge={edge}
+      above="night"
       className="is-century"
       label={`${century.title}. ${endYear}: ${ordered.map((scenario) => `${scenario.label} ${signed(scenario.end)}`).join(", ")}. ${words.scrubHint}`}
       scrub={{ from: left, to: right, step: perYear, bottom: base, read }}
@@ -352,7 +353,7 @@ export function PathwayChart({ century, chosen, year: chosenYear, onChoose, copy
       </text>
       <path d={linePath(observed.map(([year, value]) => [x(year), y(value)] as XY))} fill="none" stroke="#8d8bcb" strokeWidth={1.8} strokeLinejoin="round" />
       <path d={linePath(recent(pathways.runningMean).map(([year, value]) => [x(year), y(value)] as XY))} fill="none" style={{ stroke: "var(--ink)" }} strokeWidth={narrow ? 3 : 4} strokeLinecap="round" strokeLinejoin="round" />
-      <text className="ov-strong" x={narrow ? edge - 6 : x(2004)} y={narrow ? base - 6 : y(0.62)} textAnchor={narrow ? "end" : "start"}>
+      <text className="ov-strong" x={narrow ? left + 4 : x(2004)} y={narrow ? y(1) - 7 : y(0.62)}>
         {words.average}
       </text>
       {narrow ? null : (

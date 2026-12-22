@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useEnergySnapshot, type EnergyHistoryPoint, type EnergySnapshot, type PaksPlant } from "../data/energy-source";
 import type { Language } from "../domain/model";
-import { CHART_WIDTH, Terminator, useNarrowWidth } from "../overview/Chart";
+import { CHART_WIDTH, Terminator, useNarrowWidth, Wave } from "../overview/Chart";
 import { overviewCopy } from "../overview/copy";
 import { overviewFormat, type OverviewFormat } from "../overview/model";
 import { SectionDock } from "../overview/SectionDock";
@@ -29,7 +29,6 @@ interface EnergyPageProps {
   /** What to call data that is late, and data that is very late. */
   late: { warning: string; stale: string };
   /** Hidden where the app shows its own tab bar at the bottom. */
-  showDock: boolean;
 }
 
 /** Times on this page are Hungarian, wherever it is read. */
@@ -47,7 +46,7 @@ function budapestTimes(language: Language): EnergyTimes & { stamp: (time: number
   };
 }
 
-export function EnergyPage({ language, dark, late, showDock }: EnergyPageProps) {
+export function EnergyPage({ language, dark, late }: EnergyPageProps) {
   const { snapshot, loaded } = useEnergySnapshot(true);
   const { root, narrow } = useNarrowWidth();
   const copy = energyCopy(language);
@@ -142,7 +141,7 @@ export function EnergyPage({ language, dark, late, showDock }: EnergyPageProps) 
       ) : null}
 
       <PageFooter credit={copy.credit} mode={copy.cadence} updated={snapshot ? copy.collected(times.stamp(Date.parse(snapshot.generatedAt))) : ""} />
-      {showDock && snapshot?.paks ? <SectionDock labels={copy.dock} targets={SECTIONS} label={overviewCopy(language).dockLabel} dark={dark} /> : null}
+      {snapshot?.paks ? <SectionDock labels={copy.dock} targets={SECTIONS} label={overviewCopy(language).dockLabel} dark={dark} /> : null}
       <TooltipLayer />
     </div>
   );
@@ -182,6 +181,7 @@ function Ahead({ snapshot, now, copy, format, times }: PartProps & { now: number
   const { points, peak } = forecastWindow(snapshot.loadForecast, snapshot.measuredAt, HOURS_AHEAD, now);
   return (
     <div className="ov-projected">
+      <Wave />
       <h2>{peak ? copy.peak : copy.ahead}</h2>
       {peak ? (
         <>

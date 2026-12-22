@@ -1,27 +1,28 @@
 /* Observatory: shared palette, horizontal navigation and data-first page layouts. */
 :root {
-  --bg: #f4f5f2; --panel: #fff; --text: #192722; --muted: #59665f;
-  --accent: #205e4b; --border: #dce2dd; --surface-border: var(--border);
+  --bg: #bfc0e0; --panel: #f4f4fa; --text: #17153a; --muted: #45436c;
+  --accent: #4c489a; --border: rgb(23 21 58 / .14); --surface-border: var(--border);
   --surface-shadow: none; --shadow: none; --shadow-1: none; --shadow-2: none;
   --font-display: "Inter Tight", "Inter", "Avenir Next", sans-serif;
-  --domain-temperature: #c54c40; --domain-ocean: #26769c; --domain-ice: #25827d; --domain-forcing: #976718;
-  --overview-page-bg: var(--bg); --overview-paper: var(--panel); --overview-paper-soft: #edf1ed;
+  --domain-temperature: #d42a1e; --domain-ocean: #3353cf; --domain-ice: #0f7f93; --domain-forcing: #b4500b;
+  --overview-page-bg: var(--bg); --overview-paper: var(--panel); --overview-paper-soft: #e4e5ef;
   --overview-ink: var(--text); --overview-muted: var(--muted); --overview-border: var(--border);
   --overview-link: var(--accent); --overview-coral: var(--domain-temperature);
   --overview-ai-bg: var(--panel); --overview-ai-border: var(--border); --overview-ai-text: var(--text);
-  --overview-chip-bg: #edf1ed; --overview-enso-bg: #edf1ed; --overview-enso-border: var(--border);
+  --overview-chip-bg: #e4e5ef; --overview-enso-bg: #e4e5ef; --overview-enso-border: var(--border);
   --radius-card: 12px; --radius: 12px;
 }
 [data-theme="dark"] {
-  --bg: #0d1515; --panel: #141e1e; --text: #eef3ef; --muted: #a5b4b0;
-  --accent: #9adbc2; --border: #2b3938; --surface-border: var(--border);
-  --domain-temperature: #f28273; --domain-ocean: #7ab9dc; --domain-ice: #89cfc2; --domain-forcing: #e9b75f;
-  --overview-page-bg: var(--bg); --overview-paper: var(--panel); --overview-paper-soft: #1d2a28;
+  --bg: #06050f; --panel: #2c2a5e; --text: #eeeefb; --muted: #bdbce4;
+  --accent: #c5c4ee; --border: rgb(238 238 251 / .16); --surface-border: var(--border);
+  --domain-temperature: #ff7a55; --domain-ocean: #8fa6ff; --domain-ice: #5cc8d6; --domain-forcing: #ffb454;
+  --overview-page-bg: var(--bg); --overview-paper: var(--panel); --overview-paper-soft: #3d3b78;
   --overview-ink: var(--text); --overview-muted: var(--muted); --overview-border: var(--border);
   --overview-link: var(--accent); --overview-coral: var(--domain-temperature);
-  --overview-ai-bg: #192424; --overview-ai-border: var(--border); --overview-ai-text: var(--text);
-  --overview-chip-bg: #21302c; --overview-enso-bg: #21302c; --overview-enso-border: var(--border);
+  --overview-ai-bg: #2c2a5e; --overview-ai-border: var(--border); --overview-ai-text: var(--text);
+  --overview-chip-bg: #3d3b78; --overview-enso-bg: #3d3b78; --overview-enso-border: var(--border);
 }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory { padding: 0; }
 .observatory :is(h1,h2,h3,strong) { font-family: var(--font-display); }
@@ -141,8 +142,8 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   transition: border-color 160ms ease,transform 160ms ease;
 }
 .observatory :is(.detail-page-indicators,.detail-page-editorial) .panel:hover { border-color: color-mix(in srgb,var(--indicator-accent) 55%,var(--border)); }
-@media(min-width: 901px) { .observatory .mobile-app-bar { display: none; } }
-@media(max-width: 1250px) and (min-width: 901px) {
+@media(min-width: 961px) { .observatory .mobile-app-bar { display: none; } }
+@media(max-width: 1250px) and (min-width: 961px) {
   .observatory .dashboard-sidebar { flex-wrap: wrap; gap: 8px 20px; padding: 12px 24px; }
   .observatory .sidebar-nav { order: 3; flex-basis: 100%; }
   .observatory .overview-lead-grid { grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); }
@@ -151,7 +152,7 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   .observatory .overview-secondary-grid { grid-template-columns: 1fr 1fr; }
   .observatory .overview-regional-signals { grid-column: 1/-1; }
 }
-@media(max-width: 900px) {
+@media(max-width: 960px) {
   .observatory .mobile-app-bar { display: flex; position: sticky; top: 0; z-index: 60; background: var(--bg); border-color: var(--border); color: var(--text); }
   .observatory .mobile-brand { color: var(--text); }
   .observatory .app-shell { margin: 0; padding: 24px 18px 40px; }
@@ -294,7 +295,7 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .overview-secondary-grid .outlook-chip { padding: 0; border: 0; background: none; font-size: 11px; line-height: 1.35; }
 .observatory .overview-secondary-grid .outlook-details-link { margin-top: 0; padding-top: 8px; }
 
-@media(max-width: 900px) {
+@media(max-width: 960px) {
   .observatory .overview-hero-spark { grid-template-rows: minmax(126px, 1fr) auto; min-height: 156px; }
   .observatory .hero-sparkline { min-height: 126px; }
 }
@@ -320,7 +321,7 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .overview-nino-anomaly .panel { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .observatory .overview-nino-anomaly > button { align-self: flex-start; margin: 4px 24px 18px; }
 .observatory .overview-page .overview-nino-anomaly.is-linked-card { --hover-accent: var(--domain-ocean); }
-@media(min-width: 901px) {
+@media(min-width: 961px) {
   .observatory .overview-regional-signals .regional-signal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; margin-top: 12px; }
   .observatory .overview-regional-signals .regional-signal:nth-child(n) { border-top: 0; border-left: 1px solid var(--border); padding: 4px 18px; }
   .observatory .overview-regional-signals .regional-signal:first-child { border-left: 0; padding-left: 0; }
@@ -1052,14 +1053,14 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 }
 
 /* The mobile top bar uses the site palette (the legacy styles assumed a dark bar). */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .observatory .mobile-menu-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .observatory .mobile-brand small { color: var(--muted); }
 }
 
 /* Legacy app.css turns the sidebar into a hidden drawer below 1020px, but the observatory layout keeps the
    desktop top bar down to 901px; keep it visible there (the mobile bar and its menu take over at 900px). */
-@media (min-width: 901px) {
+@media (min-width: 961px) {
   .observatory .dashboard-sidebar { visibility: visible; }
   .observatory .dashboard-sidebar .sidebar-controls { width: auto; margin: 0; }
 }

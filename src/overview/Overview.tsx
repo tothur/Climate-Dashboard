@@ -29,10 +29,9 @@ interface OverviewProps {
   onMaps: (layer: MapLayer) => void;
   onProjections: () => void;
   /** Hidden where the app shows its own tab bar at the bottom. */
-  showDock: boolean;
 }
 
-export function Overview({ data, language, dark, ready, titles, formatDate, readout, onTopic, onMaps, onProjections, showDock }: OverviewProps) {
+export function Overview({ data, language, dark, ready, titles, formatDate, readout, onTopic, onMaps, onProjections }: OverviewProps) {
   const copy = overviewCopy(language);
   const format = useMemo(() => overviewFormat(language, formatDate), [language]);
   const { root, narrow } = useNarrowWidth();
@@ -91,7 +90,7 @@ export function Overview({ data, language, dark, ready, titles, formatDate, read
             </div>
             <div className="ov-projected">
               <h3>{copy.pathways}</h3>
-              {pathwayFacts(century.pathways.scenarios, copy, (value) => `${format.number(value, 2, true)} ${UNIT}`).map((fact, i) => (
+              {pathwayFacts(century.pathways.scenarios, copy, (value) => `${format.number(value, 2, true)}\u00a0${UNIT}`).map((fact, i) => (
                 <p className="ov-fact" key={fact}>
                   {i === 0 ? <b>{fact}</b> : fact}
                 </p>
@@ -121,7 +120,7 @@ export function Overview({ data, language, dark, ready, titles, formatDate, read
         </div>
       </footer>
 
-      {showDock ? <SectionDock labels={copy.dock} targets={SECTIONS} label={copy.dockLabel} dark={dark} /> : null}
+      <SectionDock labels={copy.dock} targets={SECTIONS} label={copy.dockLabel} dark={dark} />
       <TooltipLayer />
     </div>
   );

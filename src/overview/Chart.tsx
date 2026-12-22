@@ -50,6 +50,20 @@ export function useWidth() {
   return { ref, width };
 }
 
+type Ground = "day" | "night";
+/** Room above and below a stacked chart in which its ground turns into the page's. */
+const [SWEEP_TOP, SWEEP_BOTTOM] = [58, 50];
+
+/** The dark side of a stacked chart: in from the pale page or out of the dark one, down along the edge, and out again. */
+function groundPath(i: number, edge: number, width: number, height: number, above: Ground, below: Ground): string {
+  const e = edge + (TWILIGHT_OFFSETS[i] * width) / 100;
+  const [top, floor] = [-SWEEP_TOP, height + SWEEP_BOTTOM];
+  const reach = (width - e) * 0.62;
+  const enter = above === "day" ? `M${width + 1},${top + 3 + i * 4}C${width - reach},${top + 12 + i * 4} ${e},${top + 18 + i * 3} ${e},${top + 74}` : `M${width + 1},${top - 1}L-1,${top - 1}L-1,${top + 26 - i * 7}C${e * 0.6},${top + 34 - i * 7} ${e},${top + 32 - i * 4} ${e},${top + 78}`;
+  const leave = below === "day" ? `L${e},${floor - 66}C${e},${floor - 20 - i * 3} ${width - reach},${floor - 14 - i * 4} ${width + 1},${floor - 4 - i * 4}Z` : `L${e},${floor - 66}C${e},${floor - 24 + i * 4} ${e * 0.5},${floor - 34 + i * 7} -1,${floor - 24 + i * 7}L-1,${floor + 1}L${width + 1},${floor + 1}Z`;
+  return enter + leave;
+}
+
 interface ChartProps {
   height: number;
   /** Given when the chart is drawn for a narrow page. */
@@ -57,12 +71,16 @@ interface ChartProps {
   label: string;
   /** Position of today, for panes that cross from measured to projected. */
   edge?: number;
+  /** Where panes stack: whether the page is pale or dark above and below the chart, whose own edge then flows into it. */
+  above?: Ground;
+  below?: Ground;
   className?: string;
   scrub?: { from: number; to: number; step: number; bottom: number; /** `y` is known for a pointer, not for the arrow keys. */ read: (x: number, y?: number) => Reading | null };
   children: ReactNode;
 }
 
-export function Chart({ height, width = CHART_WIDTH, label, edge, className = "", scrub, children }: ChartProps) {
+export function Chart({ height, width = CHART_WIDTH, label, edge, above = "day", below = "night", className = "", scrub, children }: ChartProps) {
+  const crosses = edge != null && width !== CHART_WIDTH;
   const scroller = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const position = useRef(scrub?.to ?? 0);
@@ -131,20 +149,13 @@ export function Chart({ height, width = CHART_WIDTH, label, edge, className = ""
     <div className="ov-scroll" ref={scroller}>
       <svg
         ref={svg}
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={crosses ? `0 ${-SWEEP_TOP} ${width} ${height + SWEEP_TOP + SWEEP_BOTTOM}` : `0 0 ${width} ${height}`}
         className={`ov-chart ${className}${width === CHART_WIDTH ? "" : " is-fit"}${seen ? " is-seen" : ""}`}
         role="img"
         aria-label={label}
         {...handlers}
       >
-        {edge != null ? (
-          // Narrow screens stack the pane, so the chart carries its own ground.
-          <g className="ov-narrow-ground">
-            {TWILIGHT_OFFSETS.map((offset, i) => (
-              <rect key={offset} x={edge + (offset * width) / 100} width={width} height={height} style={{ fill: TWILIGHT_FILLS[i] }} />
-            ))}
-          </g>
-        ) : null}
+        {crosses ? TWILIGHT_FILLS.map((fill, i) => <path key={fill} style={{ fill }} d={groundPath(i, edge, width, height, above, below)} />) : null}
         {children}
         {cursor && scrub ? (
           <g className="ov-cursor">
@@ -179,6 +190,17 @@ export function Terminator({ from, to, depth, lead = 1 }: { from: number; to: nu
           />
         );
       })}
+    </svg>
+  );
+}
+
+/** The top of a dark block where panes stack: the same ground rising across the full width. */
+export function Wave() {
+  return (
+    <svg className="ov-wave" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {[0, 14, 28, 44].map((y, i) => (
+        <path key={y} style={{ fill: TWILIGHT_FILLS[i] }} d={`M-1,${y + 44}C22,${y + 66} 40,${y + 38} 58,${y + 16}S88,${y - 4} 101,${y + 12}L101,101L-1,101Z`} />
+      ))}
     </svg>
   );
 }

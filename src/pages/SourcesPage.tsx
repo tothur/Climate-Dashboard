@@ -185,8 +185,8 @@ export function SourcesPage({ sources, notes, notesTitle, refreshed, mode, langu
             </article>
           ))}
         </div>
-        <PageFooter {...footer} />
       </section>
+      <PageFooter {...footer} />
     </div>
   );
 }

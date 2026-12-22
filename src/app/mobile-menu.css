@@ -2,7 +2,7 @@
    It has its own colours, because it looks the same over every page. */
 .glass-menu { display: none; }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .app-frame.observatory .dashboard-sidebar { display: none; }
 
   /* Two lines that cross into a close sign. */
@@ -71,10 +71,10 @@
     --glass-on: #eeeefb; --glass-on-ink: #17153a; --glass-hot: #d42a1e; --glass-veil: #06050f80;
   }
 }
-@media (max-width: 900px) and (min-width: 560px) and (max-height: 520px) {
+@media (max-width: 960px) and (min-width: 560px) and (max-height: 520px) {
   .observatory .glass-menu { & .glass-menu-sheet { width: min(620px, calc(100vw - 20px)); } & nav { grid-template-columns: repeat(3, 1fr); } & nav button { min-height: 76px; } }
 }
-@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
   .observatory .glass-menu.is-open :is(nav button, .glass-menu-settings) { animation: glass-menu-drop .5s cubic-bezier(.22, 1.2, .36, 1) calc(var(--i) * 28ms + 50ms) backwards; }
   @keyframes glass-menu-drop { from { opacity: 0; transform: translateY(-16px) scale(.92); } }
 }
@@ -86,6 +86,6 @@
   .observatory .glass-menu { --glass: #f1f1fb; --glass-tile: #dfe0f0; }
   [data-theme="dark"] .observatory .glass-menu { --glass: #2c2a5e; --glass-tile: #3f3c7a; }
 }
-@media (max-width: 900px) and (max-height: 480px) {
+@media (max-width: 960px) and (max-height: 480px) {
   .observatory .glass-menu .glass-menu-sheet { touch-action: pan-y; }
 }

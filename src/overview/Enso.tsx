@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { DailyPoint, EnsoCondition } from "../domain/model";
-import { Chart, TWILIGHT_FILLS, useWidth } from "./Chart";
+import { Chart, TWILIGHT_FILLS, useWidth, Wave } from "./Chart";
 import type { OverviewCopy } from "./copy";
 import { clamp, linePath, smoothPath, type XY } from "./geometry";
 import type { OverviewData, OverviewFormat } from "./model";
@@ -162,23 +162,12 @@ function SwingChart({ points, label, unit, copy, format }: { points: DailyPoint[
 /** The dark ground beside the graph: in from the right, down along the outlook and out at the bottom. */
 function Shore() {
   return (
-    <svg className="ov-enso-ground is-shore" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="ov-shore" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       {[0, 0.9, 1.9, 3.1].map((offset, i) => {
         const x = 53.4 + offset;
         const drop = 1.6 * i;
         return <path key={offset} style={{ fill: TWILIGHT_FILLS[i] }} d={`M101,${3 + drop}C88,${15 + drop} ${x + 1},${8 + drop} ${x},${36 + drop}C${x - 0.8},${58 + drop} ${x + 3.4},${72 - drop} ${x + 1.2},101L101,101Z`} />;
       })}
-    </svg>
-  );
-}
-
-/** The same ground where the page stacks: it rises across the full width under the graph. */
-function Wave() {
-  return (
-    <svg className="ov-enso-ground is-wave" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {[0, 14, 28, 44].map((y, i) => (
-        <path key={y} style={{ fill: TWILIGHT_FILLS[i] }} d={`M-1,${y + 44}C22,${y + 66} 40,${y + 38} 58,${y + 16}S88,${y - 4} 101,${y + 12}L101,101L-1,101Z`} />
-      ))}
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Language } from "../domain/model";
-import { CHART_WIDTH, Terminator, useNarrowWidth } from "../overview/Chart";
+import { CHART_WIDTH, Terminator, useNarrowWidth, Wave } from "../overview/Chart";
 import { PATHWAY_COLORS, yearMean } from "../overview/charts";
 import { overviewCopy } from "../overview/copy";
 import { overviewFormat, type OverviewData, type OverviewStamp } from "../overview/model";
@@ -35,11 +35,10 @@ interface ProjectionsPageProps {
   /** Opens the Overview at this year's months. */
   onMonths: () => void;
   /** Hidden where the app shows its own tab bar at the bottom. */
-  showDock: boolean;
   footer: PageFooterProps;
 }
 
-export function ProjectionsPage({ yearEnd, estimate, century, tipping, measured, pathwaySource, tippingSource, language, dark, ready, formatDate, onMonths, showDock, footer }: ProjectionsPageProps) {
+export function ProjectionsPage({ yearEnd, estimate, century, tipping, measured, pathwaySource, tippingSource, language, dark, ready, formatDate, onMonths, footer }: ProjectionsPageProps) {
   const copy = projectionsCopy(language);
   const words = overviewCopy(language);
   const format = useMemo(() => overviewFormat(language, formatDate), [language]);
@@ -57,7 +56,7 @@ export function ProjectionsPage({ yearEnd, estimate, century, tipping, measured,
     return () => observer.disconnect();
   }, []);
 
-  const degrees = (value: number) => `${format.number(value, 2, true)} ${UNIT}`;
+  const degrees = (value: number) => `${format.number(value, 2, true)}\u00a0${UNIT}`;
   const shared = { copy, words, format, unit: UNIT };
   const pathways = century?.pathways;
   const scenario = pathways?.scenarios.find((candidate) => candidate.key === chosen) ?? pathways?.scenarios[0];
@@ -114,6 +113,7 @@ export function ProjectionsPage({ yearEnd, estimate, century, tipping, measured,
             ) : null}
           </div>
           <div className="ov-projected">
+            <Wave />
             {yearEnd && estimate ? (
               <>
                 <h2>{yearEnd.heading}</h2>
@@ -171,6 +171,7 @@ export function ProjectionsPage({ yearEnd, estimate, century, tipping, measured,
               ) : null}
             </div>
             <div className="ov-projected">
+              <Wave />
               <h3>{words.pathways}</h3>
               {controls}
               <div className="ov-reading">
@@ -227,10 +228,10 @@ export function ProjectionsPage({ yearEnd, estimate, century, tipping, measured,
             {tippingSource.label}
           </a>
         </p>
-        <PageFooter {...footer} />
       </section>
+      <PageFooter {...footer} />
 
-      {showDock ? <SectionDock labels={copy.dock} targets={SECTIONS} label={words.dockLabel} dark={dark} /> : null}
+      <SectionDock labels={copy.dock} targets={SECTIONS} label={words.dockLabel} dark={dark} />
       <TooltipLayer />
     </div>
   );

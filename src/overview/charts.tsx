@@ -113,16 +113,16 @@ export function YearLineChart({ points, unit, label, copy, format, narrow }: Sha
         </linearGradient>
       </defs>
       {grid.map((value) => (
-        <g key={value}>
-          <line className="ov-grid" x1={left} x2={right} y1={y(value)} y2={y(value)} />
-          <text className="ov-axis" x={frame.inset} y={y(value) + (narrow ? 5 : -7)}>
-            {format.number(value, 1, true)}
-            {narrow ? null : ` ${unit}`}
-          </text>
-        </g>
+        <line key={value} className="ov-grid" x1={left} x2={right} y1={y(value)} y2={y(value)} />
       ))}
       <path d={`${linePath(line)}L${right},${floor}L${line[0][0]},${floor}Z`} fill="url(#ov-year-fill)" />
       <path d={linePath(line)} fill="none" stroke="url(#ov-year-line)" strokeWidth={narrow ? 2 : 3} strokeLinejoin="round" />
+      {grid.map((value) => (
+        <text key={value} className="ov-axis is-over" x={frame.inset} y={y(value) + (narrow ? 5 : -7)}>
+          {format.number(value, 1, true)}
+          {narrow ? null : ` ${unit}`}
+        </text>
+      ))}
       {monthTicks(isoAt(from), 365, x, format, frame.width < PHONE ? 3 : 1).map((tick) => (
         <text key={tick.x} className="ov-axis" x={tick.x} y={frame.axis} textAnchor="middle">
           {tick.text}
@@ -155,7 +155,7 @@ interface CenturyFrame {
   stripes: [number, number];
   row: number;
 }
-const WIDE_CENTURY: CenturyFrame = { width: CHART_WIDTH, height: 640, left: 64, right: 1236, base: 500, rise: 460, axis: 524, stripes: [540, 56], row: 22 };
+const WIDE_CENTURY: CenturyFrame = { width: CHART_WIDTH, height: 640, left: 64, right: 1180, base: 500, rise: 460, axis: 524, stripes: [540, 56], row: 22 };
 /** The lines end in their values; a key under the chart names them. */
 const narrowCentury = (width: number): CenturyFrame => ({ width, height: 384, left: 34, right: width - 54, base: 292, rise: 268, axis: 314, stripes: [330, 40], row: 17 });
 
@@ -269,7 +269,7 @@ export function CenturyChart({ data, projected, unit, copy, format, narrow }: Sh
         <g className="ov-pathway" key={scenario.key}>
           <path d={path} fill="none" stroke="transparent" strokeWidth={16} />
           <path d={path} fill="none" stroke={color} strokeWidth={narrow ? 2.6 : scenario === ordered[0] ? 4 : 3.2} />
-          <text className="ov-night" x={narrow ? right + 8 : 1240} y={labelY[ordered.indexOf(scenario)]}>
+          <text className="ov-night" x={right + (narrow ? 8 : 14)} y={labelY[ordered.indexOf(scenario)]}>
             {narrow ? null : `${scenario.label} `}
             <tspan className="is-strong">{format.number(scenario.end, 2, true)}</tspan>
           </text>

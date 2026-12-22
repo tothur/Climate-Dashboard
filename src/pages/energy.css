@@ -126,16 +126,15 @@
 [data-theme="dark"] .observatory .ov .ov-units strong { color: #17153a; }
 
 /* The last line stays clear of the section scroller. */
-.observatory[data-view="energy-system"] .ov > .ov-page-footer { padding-bottom: 96px; }
 
-@media (max-width: 1250px) and (min-width: 901px) {
+@media (max-width: 1250px) and (min-width: 961px) {
   .observatory .ov .is-day .ov-measured { padding-top: 156px; }
   .observatory .ov .is-day .ov-projected { padding-top: 270px; }
 }
 @media (max-width: 960px) {
   .observatory .ov .is-day {
     & .ov-mix-key { order: 2; max-width: none; padding: 18px var(--margin) 28px; }
-    & .ov-projected { padding-top: 40px; border-radius: 0 0 26px 26px; }
+    padding-bottom: 0;
     & .ov-measured h3 { padding-top: 36px; }
     & .ov-power { gap: 20px 36px; }
     & .ov-power .is-used { flex-basis: 100%; }
@@ -143,7 +142,7 @@
   .observatory .ov .ov-flows .ov-flows-head, .observatory .ov .ov-paks .ov-paks-body { grid-template-columns: 1fr; }
   .observatory .ov .ov-units { align-self: auto; }
 }
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .observatory .ov .is-day .ov-measured { padding-top: 28px; }
 }
 @media (max-width: 600px) {

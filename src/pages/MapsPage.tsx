@@ -43,8 +43,6 @@ interface MapsPageProps {
   ready: boolean;
   formatDate: (iso: string) => string;
   mapUnavailable: string;
-  /** Hidden where the app shows its own tab bar at the bottom. */
-  showDock: boolean;
   footer: PageFooterProps;
 }
 
@@ -86,13 +84,13 @@ function useNear(target: RefObject<HTMLElement>): boolean {
   return near;
 }
 
-export function MapsPage({ maps, globes, onGlobes, language, dark, ready, formatDate, mapUnavailable, showDock, footer }: MapsPageProps) {
+export function MapsPage({ maps, globes, onGlobes, language, dark, ready, formatDate, mapUnavailable, footer }: MapsPageProps) {
   const copy = mapsCopy(language);
   const words = overviewCopy(language);
   return (
     <div className="ov">
       <h1 className="visually-hidden">{copy.title}</h1>
-      {PANES.map(({ key, layer, anomaly }, index) => (
+      {PANES.map(({ key, layer, anomaly }) => (
         <MapPane
           key={key}
           id={MAP_PANES[key]}
@@ -105,10 +103,10 @@ export function MapsPage({ maps, globes, onGlobes, language, dark, ready, format
           ready={ready}
           formatDate={formatDate}
           mapUnavailable={mapUnavailable}
-          footer={index === PANES.length - 1 ? footer : null}
         />
       ))}
-      {showDock ? <SectionDock labels={copy.dock} targets={SECTIONS} label={words.dockLabel} dark={dark} /> : null}
+      <PageFooter {...footer} />
+      <SectionDock labels={copy.dock} targets={SECTIONS} label={words.dockLabel} dark={dark} />
       <TooltipLayer />
     </div>
   );
@@ -121,12 +119,10 @@ interface MapPaneProps extends Pick<MapsPageProps, "language" | "ready" | "forma
   map: OverviewMap | null;
   globe: boolean;
   onGlobe: (globe: boolean) => void;
-  /** The page's footer, in its last pane. */
-  footer: PageFooterProps | null;
 }
 
 /** One map, flat or on a globe. */
-function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, formatDate, mapUnavailable, footer }: MapPaneProps) {
+function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, formatDate, mapUnavailable }: MapPaneProps) {
   const copy = mapsCopy(language);
   const words = overviewCopy(language);
   const format = useMemo(() => overviewFormat(language, formatDate), [language]);
@@ -244,7 +240,6 @@ function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, for
           Climate Reanalyzer, University of Maine
         </a>
       </p>
-      {footer ? <PageFooter {...footer} /> : null}
     </section>
   );
 }

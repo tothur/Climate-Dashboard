@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0a1830" />
+    <meta name="theme-color" content="#bfc0e0" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Climate Dashboard" />
@@ -76,58 +76,7 @@
           mode === "dark" ||
           (mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-      })();
-    </script>
-    <script>
-      // iPhone Duo detection, before first paint. Sets data-form-factor on <html> to
-      // "duo-outer" (466 x 678 pt cover screen) or "duo-inner" (about 626-669 x
-      // 890-951 pt unfolded screen) and leaves it unset everywhere else. Either screen
-      // size marks the device as a Duo: both sit between the iPhone (440 pt max) and
-      // iPad (744 pt min) widths, and a touch-only pointer rules out desktop windows,
-      // so desktop and tablet layouts never see the attribute. Re-checked on resize: folding or unfolding swaps
-      // the screen. ?formFactor=duo-outer|duo-inner|auto overrides it for testing.
-      // Keep in sync with src/app/formFactor.ts.
-      (function () {
-        var root = document.documentElement;
-        var override = null;
-        try {
-          var requested = new URLSearchParams(window.location.search).get("formFactor");
-          if (requested === "auto") window.sessionStorage.removeItem("climate-dashboard-form-factor");
-          else if (requested === "duo-outer" || requested === "duo-inner")
-            window.sessionStorage.setItem("climate-dashboard-form-factor", requested);
-          override = window.sessionStorage.getItem("climate-dashboard-form-factor");
-        } catch (error) {}
-
-        function detect() {
-          if (override) return override;
-          var touchOnly =
-            window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-          if (!touchOnly) return null;
-          var short = Math.min(window.screen.width, window.screen.height);
-          var long = Math.max(window.screen.width, window.screen.height);
-          var outerScreen = short >= 450 && short <= 490 && long >= 640 && long <= 720;
-          var innerScreen = short >= 610 && short <= 700 && long >= 860 && long <= 1000;
-          if (!outerScreen && !innerScreen) return null;
-          // window.screen can keep reporting one display after a fold or unfold, so the
-          // visible window decides which screen is showing the page: the cover screen's
-          // short side is at most 466 pt, the unfolded screen's over 600 pt (less
-          // Safari's toolbars in landscape), so 520 pt splits them.
-          return Math.min(window.innerWidth, window.innerHeight) >= 520 ? "duo-inner" : "duo-outer";
-        }
-
-        var viewport = document.querySelector('meta[name="viewport"]');
-        var baseViewport = viewport ? viewport.getAttribute("content") : null;
-        function apply() {
-          var formFactor = detect();
-          if (formFactor) root.setAttribute("data-form-factor", formFactor);
-          else root.removeAttribute("data-form-factor");
-          // Edge-to-edge only on the Duo, where duo.css pads for the safe areas.
-          if (viewport && baseViewport)
-            viewport.setAttribute("content", formFactor ? baseViewport + ", viewport-fit=cover" : baseViewport);
-        }
-        apply();
-        window.addEventListener("resize", apply);
-        window.addEventListener("orientationchange", apply);
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#06050f");
       })();
     </script>
   </head>

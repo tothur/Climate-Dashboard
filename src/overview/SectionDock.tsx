@@ -219,6 +219,9 @@ export function SectionDock({ labels, targets, label, dark }: { labels: string[]
       if (section) reflow.observe(section);
     }
     window.addEventListener("scroll", onScroll, { passive: true });
+    // A chart that wipes in changes what lies behind the letters after the page has stopped.
+    document.addEventListener("animationend", tone);
+    document.addEventListener("transitionend", tone);
     window.addEventListener("resize", onResize);
     dock.addEventListener("pointerdown", onDown);
     dock.addEventListener("pointermove", onMove);
@@ -230,6 +233,8 @@ export function SectionDock({ labels, targets, label, dark }: { labels: string[]
       cancelAnimationFrame(springFrame);
       cancelAnimationFrame(toneFrame);
       window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("animationend", tone);
+      document.removeEventListener("transitionend", tone);
       window.removeEventListener("resize", onResize);
       dock.removeEventListener("pointerdown", onDown);
       dock.removeEventListener("pointermove", onMove);
