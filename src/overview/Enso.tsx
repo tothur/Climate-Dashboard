@@ -1,15 +1,16 @@
 import { useMemo } from "react";
 import type { DailyPoint, EnsoCondition } from "../domain/model";
-import { Chart, TWILIGHT_FILLS, useWidth, Wave } from "./Chart";
+import { Chart, useWidth } from "./Chart";
 import type { OverviewCopy } from "./copy";
-import { clamp, linePath, smoothPath, type XY } from "./geometry";
+import { clamp, linePath, smoothPath, spread, type XY } from "./geometry";
 import type { OverviewData, OverviewFormat } from "./model";
 import { Stamp } from "./Stamp";
 
 /*
  * El Niño & La Niña: how the equatorial Pacific has swung over the last years
- * up to today, and beside it, on dark ground flowing in from the edge, what is
- * likely next.
+ * up to today, and beside it what is likely next. The two graphs are drawn as a
+ * pair: one ground that turns to night towards the future, one height and
+ * baseline, and one colour each for warm, neutral and cold.
  */
 
 const DAY_MS = 86_400_000;
@@ -17,11 +18,14 @@ const DAY_MS = 86_400_000;
 const YEARS_BACK = 3;
 /** Beyond this, warm is El Niño and cold is La Niña. */
 const THRESHOLD = 0.5;
+/** Widths of the faint strokes that together make a soft light around a line. */
+const GLOW = [24, 20, 16, 12, 9, 6];
+/** Both graphs have the same height, and the same room below for their dates. */
+const plot = (width: number) => (width < 480 ? { height: 280, top: 54, bottom: 230 } : { height: 340, top: 54, bottom: 302 });
 const time = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 const CONDITIONS = ["el_nino", "neutral", "la_nina"] as const;
 type Season = OverviewData["enso"]["seasons"][number];
 const share = (season: Season, condition: EnsoCondition) => (condition === "el_nino" ? season.elNino : condition === "la_nina" ? season.laNina : season.neutral);
-const leading = (season: Season) => CONDITIONS.reduce((best, condition) => (share(season, condition) > share(season, best) ? condition : best));
 
 interface EnsoProps {
   data: Pick<OverviewData, "nino" | "enso">;
@@ -36,7 +40,6 @@ export function Enso({ data: { nino, enso }, ready, copy, format, onTopic }: Ens
   const rank = nino?.context.latestRank;
   return (
     <section className="ov-pane ov-enso" id="ov-enso">
-      <Shore />
       <h2 className="ov-pane-title">{enso.title}</h2>
       <div className="ov-enso-body">
         <div className="ov-enso-now">
@@ -61,13 +64,12 @@ export function Enso({ data: { nino, enso }, ready, copy, format, onTopic }: Ens
           )}
         </div>
         <div className="ov-enso-next">
-          <Wave />
           <h3>{copy.whatNext}</h3>
           {ready ? (
             <>
               <p className="ov-enso-lead">{enso.facts[0] ?? enso.condition}</p>
               {enso.facts.length > 1 ? <p>{enso.facts.slice(1).join(" ")}</p> : null}
-              {enso.seasons.length ? <SeasonStreams enso={enso} copy={copy} /> : null}
+              {enso.seasons.length ? <SeasonChances enso={enso} copy={copy} /> : null}
             </>
           ) : null}
           <p className="ov-meta">{enso.source}</p>
@@ -80,8 +82,8 @@ export function Enso({ data: { nino, enso }, ready, copy, format, onTopic }: Ens
 /** One line through the last years, red where the water is warmer than normal and blue where it is colder. */
 function SwingChart({ points, label, unit, copy, format }: { points: DailyPoint[]; label: string; unit: string; copy: OverviewCopy; format: OverviewFormat }) {
   const { ref, width } = useWidth();
-  const height = width < 520 ? 250 : 340;
-  const frame = { left: 34, right: width - (width < 520 ? 14 : 20), top: 26, bottom: height - 30 };
+  const { height, top, bottom } = plot(width);
+  const frame = { left: 34, right: width - 14, top: top - 14, bottom };
   const model = useMemo(() => {
     const latest = points[points.length - 1];
     if (!latest || width < 1) return null;
@@ -106,7 +108,7 @@ function SwingChart({ points, label, unit, copy, format }: { points: DailyPoint[
     const { recent, line, y } = model;
     const i = clamp(Math.round(((at - frame.left) / (frame.right - frame.left)) * (recent.length - 1)), 0, recent.length - 1);
     const { date, value } = recent[i];
-    const color = value >= 0 ? "var(--hot)" : "var(--cold)";
+    const color = value >= 0 ? "var(--el_nino)" : "var(--la_nina)";
     return { x: line[i][0], dots: [{ y: y(value), color }], tip: { title: format.date(date), rows: [{ color, label: copy.anomaly, value: `${format.number(value, 2, true)} ${unit}` }] } };
   };
   const latest = model?.recent[model.recent.length - 1];
@@ -125,11 +127,11 @@ function SwingChart({ points, label, unit, copy, format }: { points: DailyPoint[
               const fill = id === "ov-swing-fill";
               return (
                 <linearGradient key={id} id={id} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={frame.top} y2={frame.bottom}>
-                  <stop offset={0} style={{ stopColor: "var(--hot)" }} stopOpacity={fill ? 0.62 : 1} />
-                  <stop offset={at(THRESHOLD)} style={{ stopColor: "var(--hot)" }} stopOpacity={fill ? 0.16 : 1} />
-                  <stop offset={at(0)} style={{ stopColor: "var(--still)" }} stopOpacity={fill ? 0.06 : 1} />
-                  <stop offset={at(-THRESHOLD)} style={{ stopColor: "var(--cold)" }} stopOpacity={fill ? 0.2 : 1} />
-                  <stop offset={1} style={{ stopColor: "var(--cold)" }} stopOpacity={fill ? 0.55 : 1} />
+                  <stop offset={0} style={{ stopColor: "var(--el_nino)" }} stopOpacity={fill ? 0.42 : 1} />
+                  <stop offset={at(THRESHOLD)} style={{ stopColor: "var(--el_nino)" }} stopOpacity={fill ? 0.16 : 1} />
+                  <stop offset={at(0)} style={{ stopColor: "var(--neutral)" }} stopOpacity={fill ? 0.06 : 1} />
+                  <stop offset={at(-THRESHOLD)} style={{ stopColor: "var(--la_nina)" }} stopOpacity={fill ? 0.2 : 1} />
+                  <stop offset={1} style={{ stopColor: "var(--la_nina)" }} stopOpacity={fill ? 0.42 : 1} />
                 </linearGradient>
               );
             })}
@@ -143,131 +145,117 @@ function SwingChart({ points, label, unit, copy, format }: { points: DailyPoint[
             </g>
           ))}
           <path d={`${linePath(model.line)}L${frame.right},${model.y(0)}L${model.line[0][0]},${model.y(0)}Z`} fill="url(#ov-swing-fill)" />
-          <path d={linePath(model.line)} fill="none" stroke="url(#ov-swing-line)" strokeWidth={width < 520 ? 2 : 2.6} strokeLinejoin="round" />
+          {GLOW.map((strokeWidth) => (
+            <path key={strokeWidth} className="ov-chance-glow" d={linePath(model.line)} stroke="url(#ov-swing-line)" strokeWidth={strokeWidth} />
+          ))}
+          <path d={linePath(model.line)} fill="none" stroke="url(#ov-swing-line)" strokeWidth={2.2} strokeLinejoin="round" />
           {model.years.map(({ year, x }, i) => {
             const end = model.years[i + 1]?.x ?? frame.right;
             return end - x < 34 ? null : (
-              <text key={year} className="ov-axis" x={(x + end) / 2} y={height - 8} textAnchor="middle">
+              <text key={year} className="ov-axis" x={(x + end) / 2} y={frame.bottom + 26} textAnchor="middle">
                 {year}
               </text>
             );
           })}
-          <circle cx={frame.right} cy={model.y(latest.value)} r={6} style={{ fill: latest.value >= 0 ? "var(--hot)" : "var(--cold)", stroke: "var(--day)" }} strokeWidth={2.5} />
+          <circle cx={frame.right} cy={model.y(latest.value)} r={5.5} style={{ fill: latest.value >= 0 ? "var(--el_nino)" : "var(--la_nina)", stroke: "var(--night)" }} strokeWidth={2.5} />
         </Chart>
       ) : null}
     </div>
   );
 }
 
-/** The dark ground beside the graph: in from the right, down along the outlook and out at the bottom. */
-function Shore() {
-  return (
-    <svg className="ov-shore" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {[0, 0.9, 1.9, 3.1].map((offset, i) => {
-        const x = 53.4 + offset;
-        const drop = 1.6 * i;
-        return <path key={offset} style={{ fill: TWILIGHT_FILLS[i] }} d={`M101,${3 + drop}C88,${15 + drop} ${x + 1},${8 + drop} ${x},${36 + drop}C${x - 0.8},${58 + drop} ${x + 3.4},${72 - drop} ${x + 1.2},101L101,101Z`} />;
-      })}
-    </svg>
-  );
-}
+/** Room a name at the end of its line takes, and the least height between two names there. */
+const [NAME_ROOM, NAME_GAP] = [80, 40];
 
-/** Each stream is brightest at its crest and thins out below it in this many even steps. */
-const VEILS = 44;
-
-/** The outcomes as three streams of light: the wider one runs, the more likely it is in that season. */
-function SeasonStreams({ enso: { seasons, conditionLabel, seasonLabel }, copy }: { enso: OverviewData["enso"]; copy: OverviewCopy }) {
+/** The chance of each outcome as a line through the seasons, named at its height. */
+function SeasonChances({ enso: { seasons, conditionLabel, seasonLabel }, copy }: { enso: OverviewData["enso"]; copy: OverviewCopy }) {
   const { ref, width } = useWidth();
-  const phone = width < 480;
-  const [top, tall, sway] = [12, phone ? 184 : 216, phone ? 6 : 9];
-  const bottom = top + tall + 2 * sway;
-  const height = bottom + 48;
-  // The streams run on to the sides; the seasons keep clear of them.
-  const [first, last] = [phone ? 38 : 40, width - (phone ? 38 : 64)];
-  const step = (last - first) / Math.max(1, seasons.length - 1);
-  const x = (i: number) => first + i * step;
-  /** All three drift up and down together, which leaves their widths true. */
-  const drift = (i: number) => top + sway + Math.sin(i * 0.6 + 0.4) * sway;
-  const present = CONDITIONS.filter((condition) => seasons.some((season) => share(season, condition) > 0));
-  const streams = present.map((condition, k) => {
-    const edges = seasons.map((season, i) => {
-      const total = present.reduce((sum, entry) => sum + share(season, entry), 0) || 1;
-      const above = present.slice(0, k).reduce((sum, entry) => sum + share(season, entry), 0);
-      const size = (share(season, condition) / total) * tall;
-      const start = drift(i) + (above / total) * tall;
-      return [start, start + size] as const;
-    });
-    /** The line that keeps the same part of the stream above it all the way. */
-    const along = (part: number): XY[] => {
-      const line = edges.map(([upper, lower], i) => [x(i), upper + (lower - upper) * part] as XY);
-      // Past the first and last season the widths stay and the drift goes on.
-      const end = seasons.length - 1;
-      const [before, after] = [-first / step, end + (width - last) / step];
-      return [[0, line[0][1] + drift(before) - drift(0)], ...line, [width, line[end][1] + drift(after) - drift(end)]];
-    };
-    const crest = smoothPath(along(0));
-    const veils = Array.from({ length: VEILS }, (_, i) => `${crest}L${smoothPath(along((i + 1) / VEILS).reverse()).slice(1)}Z`);
-    return { condition, edges, crest, veils };
+  const { height, top, bottom } = plot(width);
+  const frame = { left: 7, right: width - NAME_ROOM, top, bottom };
+  const end = seasons.length - 1;
+  const step = (frame.right - frame.left) / Math.max(1, end);
+  const x = (i: number) => frame.left + i * step;
+  const most = Math.max(...seasons.flatMap((season) => CONDITIONS.map((condition) => share(season, condition))), 1);
+  const y = (chance: number) => frame.bottom - (chance / most) * (frame.bottom - frame.top);
+  const lines = CONDITIONS.filter((condition) => seasons.some((season) => share(season, condition) > 0)).map((condition) => {
+    const chances = seasons.map((season) => share(season, condition));
+    const peak = chances.indexOf(Math.max(...chances));
+    return { condition, chances, peak, path: smoothPath(chances.map((chance, i) => [x(i), y(chance)] as XY)) };
   });
-  const summary = seasons.map((season) => `${seasonLabel(season, true)}: ${present.map((condition) => `${conditionLabel[condition]} ${share(season, condition)}%`).join(", ")}`).join(". ");
+  // Lines at their height in the last season are named beside it, the others above their highest point, or below it where a higher line has its name.
+  const atEnd = lines.filter(({ peak }) => peak === end);
+  const beside = spread(atEnd.map(({ chances }) => y(chances[end])), NAME_GAP);
+  const names = new Map<EnsoCondition, XY>(atEnd.map(({ condition }, i) => [condition, [x(end) + 12, beside[i] + 2]]));
+  for (const { condition, chances, peak } of [...lines].sort((a, b) => b.chances[b.peak] - a.chances[a.peak])) {
+    if (peak === end) continue;
+    const at: XY = [peak ? x(peak) : 0, y(chances[peak]) - 32];
+    const taken = [...names.values()].some(([nameX, nameY]) => Math.abs(nameX - at[0]) < NAME_ROOM && Math.abs(nameY - at[1]) < NAME_GAP);
+    names.set(condition, taken ? [at[0], at[1] + 60] : at);
+  }
+  const summary = seasons.map((season) => `${seasonLabel(season, true)}: ${lines.map(({ condition }) => `${conditionLabel[condition]} ${share(season, condition)}%`).join(", ")}`).join(". ");
   const read = (at: number) => {
-    const i = clamp(Math.round((at - first) / step), 0, seasons.length - 1);
+    const i = clamp(Math.round((at - frame.left) / step), 0, end);
     return {
       x: x(i),
+      dots: lines.map(({ condition, chances }) => ({ y: y(chances[i]), color: `var(--${condition})` })),
       tip: { title: seasonLabel(seasons[i], true), rows: CONDITIONS.map((condition) => ({ color: `var(--${condition})`, label: conditionLabel[condition], value: `${share(seasons[i], condition)}%` })) },
     };
   };
+  // Neighbouring seasons share months, so every other one is named.
+  const split = step * 2 < 96;
   return (
     <>
-      <ul className="ov-enso-key" aria-label={copy.chances}>
-        <li>{copy.chances}</li>
-        {present.map((condition) => (
-          <li key={condition}>
-            <i style={{ background: `var(--${condition})` }} aria-hidden="true" />
-            {conditionLabel[condition]}
-          </li>
-        ))}
-      </ul>
-      <div className="ov-enso-streams" ref={ref} style={{ minHeight: height }}>
+      <p className="ov-enso-key">{copy.chances}</p>
+      <div className="ov-enso-chances" ref={ref} style={{ minHeight: height }}>
         {width > 0 ? (
-          <Chart width={width} height={height} label={`${copy.chances}: ${summary}. ${copy.scrubHint}`} scrub={{ from: first, to: last, step, bottom: bottom + 4, read }}>
-            {streams.map(({ condition, crest, veils }) => (
-              <g key={condition} className={`is-${condition}`} style={{ color: `var(--${condition})` }}>
-                {/* No crest where there is no chance to speak of. */}
-                <linearGradient id={`ov-crest-${condition}`} gradientUnits="userSpaceOnUse" x1={0} x2={width} y1={0} y2={0}>
-                  {seasons.map((season, i) => (
-                    <stop key={i} offset={x(i) / width} stopColor="currentColor" stopOpacity={clamp(share(season, condition) / 6, 0, 1)} />
+          <Chart width={width} height={height} label={`${copy.chances}: ${summary}. ${copy.scrubHint}`} scrub={{ from: frame.left, to: frame.right, step, bottom: frame.bottom, read }}>
+            <line className="ov-grid is-night is-floor" x1={frame.left} x2={frame.right} y1={y(0)} y2={y(0)} />
+            {lines.map(({ condition, chances, path }) => (
+              <g key={condition} style={{ color: `var(--${condition})` }}>
+                <linearGradient id={`ov-chance-${condition}`} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={y(100)} y2={y(0)}>
+                  <stop offset={0} stopColor="currentColor" stopOpacity={0.34} />
+                  <stop offset={1} stopColor="currentColor" stopOpacity={0} />
+                </linearGradient>
+                {/* No line where there is no chance to speak of. */}
+                <linearGradient id={`ov-line-${condition}`} gradientUnits="userSpaceOnUse" x1={frame.left} x2={frame.right} y1={0} y2={0}>
+                  {chances.map((chance, i) => (
+                    <stop key={i} offset={i / Math.max(1, end)} stopColor="currentColor" stopOpacity={clamp(chance / 5, 0, 1)} />
                   ))}
                 </linearGradient>
-                <path className="ov-veil is-whole" d={veils[VEILS - 1]} />
-                {veils.map((path, i) => (
-                  <path key={i} className="ov-veil" d={path} />
+                <path d={`${path}L${x(end)},${y(0)}L${x(0)},${y(0)}Z`} fill={`url(#ov-chance-${condition})`} />
+                {GLOW.map((strokeWidth) => (
+                  <path key={strokeWidth} className="ov-chance-glow" d={path} stroke={`url(#ov-line-${condition})`} strokeWidth={strokeWidth} />
                 ))}
-                <path className="ov-crest" d={crest} stroke={`url(#ov-crest-${condition})`} />
+                <path className="ov-chance-line" d={path} stroke={`url(#ov-line-${condition})`} />
               </g>
             ))}
-            {seasons.map((season, i) => {
-              // Neighbouring seasons share months, so a phone names every other one.
-              if (step < 42 && i % 2) return null;
-              const [from, to] = seasonLabel(season).split("–");
-              const lead = streams.find((stream) => stream.condition === leading(season));
-              const before = seasons[i - (step < 42 ? 2 : 1)];
-              // A number that has not changed is not said again.
-              const same = lead && before && leading(before) === lead.condition && share(before, lead.condition) === share(season, lead.condition);
+            {lines.map(({ condition, chances, peak }) => {
+              const [nameX, nameY] = names.get(condition)!;
               return (
-                <g key={`${season.season}-${season.year}`}>
-                  {lead && !same ? (
-                    <text className="ov-season-share" x={x(i)} y={(lead.edges[i][0] + lead.edges[i][1]) / 2 + 5} textAnchor="middle">
-                      {share(season, lead.condition)}
-                    </text>
-                  ) : null}
-                  <text className="ov-axis is-night" x={x(i)} y={bottom + 26} textAnchor="middle">
-                    {to ? `${from}–` : from}
+                <g key={condition} className="ov-chance-name" textAnchor={peak && peak < end ? "middle" : "start"}>
+                  <circle cx={x(peak)} cy={y(chances[peak])} r={5.5} style={{ fill: `var(--${condition})` }} />
+                  <text className="ov-chance-peak" x={nameX} y={nameY}>
+                    {chances[peak]}%
                   </text>
-                  <text className="ov-axis is-night" x={x(i)} y={bottom + 42} textAnchor="middle">
-                    {to}
+                  <text x={nameX} y={nameY + 17} style={{ fill: `var(--${condition})` }}>
+                    {condition === "neutral" ? copy.neutral : conditionLabel[condition]}
                   </text>
                 </g>
+              );
+            })}
+            {seasons.map((season, i) => {
+              if (i % 2) return null;
+              const [from, to] = seasonLabel(season).split("–");
+              const at = i ? x(i) : 0;
+              return (
+                <text key={`${season.season}-${season.year}`} className="ov-axis is-night" y={frame.bottom + 26} textAnchor={i ? "middle" : "start"}>
+                  <tspan x={at}>{to ? `${from}–${split ? "" : to}` : from}</tspan>
+                  {split && to ? (
+                    <tspan x={at} dy={17}>
+                      {to}
+                    </tspan>
+                  ) : null}
+                </text>
               );
             })}
           </Chart>

@@ -213,38 +213,34 @@
 
 /* ---------- El Niño and La Niña ---------- */
 /* On the page itself, so that the tooltips have them too. */
-.observatory .ov { --cold: #3353cf; --still: #8e8bc9; --el_nino: #f4693f; --neutral: #7469cc; --la_nina: #78c2ee; }
-[data-theme="dark"] .observatory .ov { --cold: #8fa6ff; --still: #a3a2d6; }
+.observatory .ov { --el_nino: #ff7a55; --neutral: #b9b2f2; --la_nina: #4f9cf5; --ov-dusk: #38347f; }
 .observatory .ov .ov-enso {
   padding-bottom: 40px;
 
-  & .ov-shore { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-  & > *:not(.ov-shore) { position: relative; }
-  & .ov-enso-body { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); gap: 10vw; padding: 12px var(--margin) 0; }
+  /* One ground for both halves, which turns to night towards the future. */
+  --ink: var(--on-night); --ink-2: var(--on-night-2); --rule: rgb(255 255 255 / .12);
+  background: linear-gradient(98deg, var(--ov-dusk), var(--night) 68%) var(--night); color: var(--ink);
+  & .ov-enso-body { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); gap: 6vw; padding: 12px var(--margin) 0; }
   & h3 { font-size: 20px; }
-  & .ov-enso-now { display: flex; flex-direction: column; }
-  & .ov-enso-now .ov-number { margin: 10px 0 6px; color: var(--hot); font-size: clamp(56px, 7vw, 116px); line-height: 1; }
-  & .ov-enso-now .ov-number.is-cold { color: var(--cold); }
+  & .ov-enso-now { display: flex; flex-direction: column; gap: 10px; }
+  & .ov-enso-now .ov-number { margin: 0 0 -4px; color: var(--el_nino); font-size: clamp(56px, 7vw, 116px); line-height: 1; }
+  & .ov-enso-now .ov-number.is-cold { color: var(--la_nina); }
   & .ov-enso-now .ov-meta b { display: block; color: var(--ink); font-weight: 600; }
-  & .ov-enso-line { margin: 28px 0 14px; }
-  & .ov-enso-now .ov-link { align-self: start; margin-top: auto; }
-  & .ov-enso-next { display: flex; flex-direction: column; gap: 10px; padding-top: clamp(66px, 5vw, 96px); color: var(--on-night); }
+  & .ov-enso-line { margin-top: auto; padding-top: 22px; }
+  & .ov-enso-now .ov-link { align-self: start; height: 32px; }
+  & .ov-enso-next > .ov-meta { padding: 5px 0; }
+  & .ov-enso-next { display: flex; flex-direction: column; gap: 10px; }
   & .ov-enso-lead { max-width: 17em; font-size: clamp(23px, 2.05vw, 34px); font-weight: 620; line-height: 1.16; letter-spacing: -.035em; text-wrap: balance; }
-  & .ov-enso-streams { margin: 0 calc(-1 * var(--margin)) 0 -20px; -webkit-mask: linear-gradient(90deg, #0000, #000 24px); mask: linear-gradient(90deg, #0000, #000 24px); }
-  & .ov-enso-next :is(h3, .ov-meta) { color: var(--on-night-2); }
-  & .ov-enso-next h3 { font-size: 16px; }
-  & .ov-enso-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: auto 0 4px; padding: 22px 0 0; list-style: none; font-size: 14px; }
-  & .ov-enso-key li { display: flex; align-items: center; gap: 7px; }
-  & .ov-enso-key li:first-child { flex-basis: 100%; font-weight: 600; }
-  & .ov-enso-key i { width: 11px; height: 11px; border-radius: 4px; }
-  & .ov-veil { fill: currentColor; fill-opacity: .034; }
-  /* What each stream sinks into: a mix with the night alone would turn the orange brown. */
-  & .ov-veil.is-whole { fill: #6b1f5c; fill-opacity: .62; }
-  & .is-neutral .ov-veil.is-whole { fill: #3a2f8f; }
-  & .is-la_nina .ov-veil { fill-opacity: .022; }
-  & .is-la_nina .ov-veil.is-whole { fill: #234a9c; fill-opacity: .7; }
-  & .ov-crest { fill: none; stroke-width: 2; }
-  & .ov-season-share { fill: var(--on-night); font-size: 15px; font-weight: 650; }
+  & .ov-enso-next .ov-meta { text-wrap: pretty; }
+  & .ov-enso-key { margin: auto 0 0; padding-top: 22px; font-size: 14px; font-weight: 600; }
+  & .ov-enso-chances { margin: 0 -14px 0 0; }
+  & .ov-grid.is-floor { stroke: rgb(255 255 255 / .34); }
+  & .ov-chance-line { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+  & .ov-chance-glow { fill: none; stroke-opacity: .035; stroke-linejoin: round; }
+  & .ov-chance-name circle { stroke: var(--night); stroke-width: 2.5; }
+  /* Clear of any line that passes behind. */
+  & .ov-chance-name text { font-size: 14px; font-weight: 600; paint-order: stroke; stroke: var(--night); stroke-width: 5; stroke-linejoin: round; }
+  & .ov-chance-name .ov-chance-peak { fill: var(--on-night); font-size: 22px; font-weight: 640; font-stretch: 150%; font-variation-settings: "wdth" 140; letter-spacing: -.045em; }
 }
 
 /* ---------- this year ---------- */
@@ -270,12 +266,8 @@
 }
 @media (max-width: 960px) {
   .observatory .ov .ov-enso {
-    padding-bottom: 0;
-
-    & .ov-enso-body { grid-template-columns: minmax(0, 1fr); gap: 112px; }
-    & .ov-shore { display: none; }
-    & .ov-enso-next { position: relative; margin-inline: calc(-1 * var(--margin)); padding: 14px var(--margin) 34px; background: var(--night); }
-    & .ov-enso-streams { margin-left: calc(-1 * var(--margin)); -webkit-mask: none; mask: none; }
+    background-image: linear-gradient(172deg, var(--ov-dusk), var(--night) 68%);
+    & .ov-enso-body { grid-template-columns: minmax(0, 1fr); gap: 64px; }
   }
 }
 @media (max-width: 640px) {
