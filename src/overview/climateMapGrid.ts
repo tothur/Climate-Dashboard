@@ -306,14 +306,11 @@ function smoothRow(grid: Float32Array, j: number, lat: number): void {
 
 /** The pixels of a same-origin map image. */
 export async function loadMapPixels(url: string): Promise<PixelSource> {
-  // index.html may already have asked for this one.
-  const early = (window as { __climateMap?: HTMLImageElement }).__climateMap;
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const element = early?.src === new URL(url, window.location.href).href ? early : new Image();
-    if (element.complete && element.naturalWidth) return resolve(element);
+    const element = new Image();
     element.onload = () => resolve(element);
     element.onerror = () => reject(new Error(`Could not load ${url}`));
-    if (element !== early || element.complete) element.src = url;
+    element.src = url;
   });
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;

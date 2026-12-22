@@ -35,7 +35,7 @@ test("only fast-cadence series gate the whole local dataset", async () => {
 });
 
 test("runtime fallback can recover ice-sheet and glacier metrics from live sources", async () => {
-  const runtimeSource = await readProjectFile("src/data/runtime-source.ts");
+  const runtimeSource = await readProjectFile("src/data/live-source.ts");
 
   assert.match(runtimeSource, /WGMS_MASS_CHANGE_ESTIMATES_URL/);
   assert.match(runtimeSource, /NASA_ANTARCTICA_MASS_VARIATION_CHART_URL/);
@@ -70,7 +70,7 @@ test("runtime fallback warnings are visible on the Sources page", async () => {
 test("known year-specific labels and stale sea-level pins are absent", async () => {
   const appSource = await readProjectFile("src/app/App.tsx");
   const updateScript = await readProjectFile("scripts/update-climate-data.mjs");
-  const runtimeSource = await readProjectFile("src/data/runtime-source.ts");
+  const runtimeSource = await readProjectFile("src/data/live-source.ts");
   const adapterSource = await readProjectFile("src/data/adapter.ts");
 
   assert.doesNotMatch(appSource, /Chance of 2026 > 1\.5/);

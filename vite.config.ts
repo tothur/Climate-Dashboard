@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+// @ts-expect-error: plain JavaScript, as all scripts
+import { packedClimateSeries } from "./scripts/pack-series.mjs";
 
 /**
  * On the site every deploy brings a fresh Hungarian energy snapshot. While
@@ -55,7 +57,7 @@ function freshEnergySnapshot(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), freshEnergySnapshot()],
+  plugins: [react(), freshEnergySnapshot(), packedClimateSeries()],
   build: {
     rollupOptions: {
       output: {

@@ -17,19 +17,37 @@
     <script>
       // Start on the small core file, and on the Overview's globe map it names, before the app itself has
       // loaded: they are the first things on screen. src/data/runtime-source.ts takes over the request and
-      // src/overview/climateMapGrid.ts the image, whose address must match buildMapAssetUrl in src/app/App.tsx.
+      // src/overview/mapReader.ts the map, whose address must match buildMapAssetUrl in src/app/App.tsx.
       window.__climateCore = fetch("./data/climate-core.json", { cache: "no-cache" })
         .then(function (response) {
           return response.ok ? response.json() : null;
         })
         .then(function (core) {
           var map = core && core.maps && core.maps.global_2m_temperature_anomaly;
+          var first = Promise.resolve();
           if (map && map.path && /^(#overview)?$/.test(window.location.hash)) {
-            var image = new Image();
-            image.fetchPriority = "high";
-            window.__climateMap = image;
-            image.src = "./" + map.path + "?v=" + encodeURIComponent(core.generatedAtIso);
+            var url = "./" + map.path + "?v=" + encodeURIComponent(core.generatedAtIso);
+            var file = fetch(url, { priority: "high" });
+            window.__climateMap = { url: new URL(url, window.location.href).href, file: file };
+            first = file
+              .then(function (response) {
+                return response.clone().arrayBuffer();
+              })
+              .catch(function () {});
           }
+          // Then the long series, so that they never hold up the globe. They are named by their content, so a copy from an earlier visit will do.
+          window.__climateSeries = ((core && core.packed) || []).map(function (series) {
+            return first
+              .then(function () {
+                return fetch("./data/" + series.path + "?v=" + series.token, { cache: "force-cache" });
+              })
+              .then(function (response) {
+                return response.ok ? response.json() : null;
+              })
+              .catch(function () {
+                return null;
+              });
+          });
           return core;
         })
         .catch(function () {

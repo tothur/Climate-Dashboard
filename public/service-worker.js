@@ -1,4 +1,4 @@
-const CACHE_NAME = "climate-dashboard-v5";
+const CACHE_NAME = "climate-dashboard-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -93,7 +93,7 @@ self.addEventListener("fetch", (event) => {
 
   const isRuntimeData = url.pathname.includes("/data/");
   if (isRuntimeData) {
-    event.respondWith(
+    const fromNetwork = () =>
       fetch(request)
         .then((response) => {
           if (isCacheable(response)) {
@@ -101,8 +101,10 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request))
-    );
+        .catch(() => caches.match(request));
+    // The packed series are named by their content: a stored copy under the same address is the file itself.
+    const isPacked = url.pathname.includes("/data/packed/") && url.searchParams.has("v");
+    event.respondWith(isPacked ? caches.match(request).then((stored) => stored || fromNetwork()) : fromNetwork());
     return;
   }
 

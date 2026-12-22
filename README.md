@@ -38,6 +38,7 @@ Generated dataset files:
 
 - `public/data/climate-core.json` - latest values, summary, ENSO outlook, AI summary, map metadata, and a manifest of series chunks
 - `public/data/series/<start>-<end>.json` - per-decade columnar series chunks (daily runs stored as value arrays with implicit dates; sparse series as date/value lists). Historical decades are immutable, so only the current decade changes day to day.
+- `dist/data/packed/*.json` (site only) - the same series, packed without loss to under a third of the size by `scripts/pack-series.mjs` when the site is built. The page loads these, and the series chunks if they are missing.
 - `public/data/climate-latest.json` - compact read-only snapshot for a ChatGPT Action
 
 ## Runtime Loading Strategy

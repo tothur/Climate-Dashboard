@@ -3,8 +3,6 @@ import type { Language } from "../domain/model";
 import { sourcesCopy } from "./copy";
 import { PageFooter, type PageFooterProps } from "./PageFooter";
 import { agePosition, overdue, STALE_AT, WARNING_AT, type SourceEntry } from "./sources";
-import "../overview/overview.css";
-import "./pages.css";
 
 interface SourcesPageProps {
   sources: SourceEntry[];

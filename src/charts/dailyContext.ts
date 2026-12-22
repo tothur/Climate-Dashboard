@@ -55,24 +55,34 @@ export interface DailyContextData {
   baselineLabel: string;
 }
 
-const axisDays = new Map<string, number | null>();
+const MONTH_LENGTHS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-/** The place of a date on the 366-day axis. Every series asks for the same dates, so each is worked out once. */
+/** The place of a date on the 366-day axis. Read digit by digit: a page of charts asks this hundreds of thousands of times. */
 export function axisDayFromIsoDate(date: string): number | null {
-  let axisDay = axisDays.get(date);
-  if (axisDay === undefined) axisDays.set(date, (axisDay = readAxisDay(date)));
-  return axisDay;
+  const digit = (index: number) => date.charCodeAt(index) - 48;
+  const month = digit(5) * 10 + digit(6);
+  const day = digit(8) * 10 + digit(9);
+  if (date.length !== 10 || !(month >= 1 && month <= 12 && day >= 1 && day <= MONTH_LENGTHS[month - 1])) return null;
+  return MONTH_START_AXIS_DAYS[month - 1] + day - 1;
 }
 
-function readAxisDay(date: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!match) return null;
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const reference = Date.UTC(2024, month - 1, day);
-  const check = new Date(reference);
-  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
-  return Math.round((reference - REFERENCE_YEAR_START_UTC) / DAY_MS) + 1;
+/** One year's values by axis day. */
+class YearValues {
+  size = 0;
+  private byDay = new Float64Array(AXIS_DAYS + 1).fill(NaN);
+  set(axisDay: number, value: number) {
+    if (Number.isNaN(this.byDay[axisDay])) this.size += 1;
+    this.byDay[axisDay] = value;
+  }
+  get(axisDay: number): number | undefined {
+    const value = this.byDay[axisDay];
+    return Number.isNaN(value) ? undefined : value;
+  }
+  entries(): Array<[number, number]> {
+    const entries: Array<[number, number]> = [];
+    for (let axisDay = 1; axisDay <= AXIS_DAYS; axisDay += 1) if (!Number.isNaN(this.byDay[axisDay])) entries.push([axisDay, this.byDay[axisDay]]);
+    return entries;
+  }
 }
 
 export function axisDayMonthDay(axisDay: number): { month: number; day: number } {
@@ -106,6 +116,34 @@ function percentile(sorted: number[], fraction: number): number {
   return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
 }
 
+/**
+ * Whether the latest value is the highest (or lowest) of its day of the year:
+ * the same answer as `latestRank` of the full context, without working that out.
+ * `points` are in order of their dates.
+ */
+export function latestIsRecord(points: DailyPoint[], direction: "high" | "low"): boolean {
+  const latest = points[points.length - 1];
+  if (!latest) return false;
+  const day = latest.date.slice(4);
+  let total = 1;
+  for (let year = Number(latest.date.slice(0, 4)) - 1, end = points.length; year >= Number(points[0].date.slice(0, 4)); year -= 1) {
+    const date = `${year}${day}`;
+    let low = 0;
+    let high = end;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (points[middle].date < date) low = middle + 1;
+      else high = middle;
+    }
+    end = low;
+    const same = points[low];
+    if (same?.date !== date) continue;
+    total += 1;
+    if (direction === "high" ? same.value > latest.value : same.value < latest.value) return false;
+  }
+  return total >= MIN_BASELINE_YEARS;
+}
+
 export function buildDailyContextData(
   points: DailyPoint[],
   options: { baselineStartYear: number; baselineEndYear: number; pastYearCount: number; recordDirection?: DailyContextRecordDirection }
@@ -114,15 +152,17 @@ export function buildDailyContextData(
   const beats = (other: number, value: number) => (direction === "high" ? other > value : other < value);
   const cadence = detectCadence(points);
   const toAxisDay = cadence === "monthly" ? monthlyAxisDay : axisDayFromIsoDate;
-  const byYear = new Map<number, Map<number, number>>();
+  const byYear = new Map<number, YearValues>();
   let latest: DailyContextData["latest"] = null;
 
+  let year = NaN;
+  let days: YearValues | undefined;
   for (const point of points) {
     const axisDay = toAxisDay(point.date);
     if (axisDay == null || !Number.isFinite(point.value)) continue;
-    const year = Number(point.date.slice(0, 4));
-    let days = byYear.get(year);
-    if (!days) byYear.set(year, (days = new Map()));
+    const pointYear = Number(point.date.slice(0, 4));
+    if (pointYear !== year) days = byYear.get((year = pointYear));
+    if (!days) byYear.set(year, (days = new YearValues()));
     days.set(axisDay, point.value);
     if (!latest || point.date > latest.date) latest = { date: point.date, axisDay, value: point.value };
   }
@@ -148,17 +188,15 @@ export function buildDailyContextData(
   }
 
   const fullYearSize = cadence === "monthly" ? 12 : MIN_FULL_YEAR_DAYS;
+  const toSortedPoints = (days: YearValues | undefined): Array<[number, number]> => days?.entries() ?? [];
   const annualMeans = years
     .filter((year) => year !== currentYear && (byYear.get(year)?.size ?? 0) >= fullYearSize)
     .map((year) => {
-      const values = Array.from(byYear.get(year)?.values() ?? []);
-      return { year, mean: values.reduce((sum, value) => sum + value, 0) / values.length };
+      const values = toSortedPoints(byYear.get(year));
+      return { year, mean: values.reduce((sum, [, value]) => sum + value, 0) / values.length };
     })
     .sort((a, b) => (direction === "high" ? b.mean - a.mean : a.mean - b.mean));
   const annualRankByYear = new Map(annualMeans.map((entry, index) => [entry.year, index + 1]));
-
-  const toSortedPoints = (days: Map<number, number> | undefined): Array<[number, number]> =>
-    Array.from(days?.entries() ?? []).sort((a, b) => a[0] - b[0]);
 
   const pastYears: DailyContextData["pastYears"] = [];
   for (let year = currentYear - options.pastYearCount; year < currentYear; year += 1) {

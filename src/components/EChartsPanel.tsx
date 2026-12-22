@@ -44,6 +44,7 @@ export function EChartsPanel({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFallbackExpanded, setIsFallbackExpanded] = useState(false);
   const [seen, setSeen] = useState(false);
+  const [near, setNear] = useState(false);
   const [engine, setEngine] = useState<Awaited<ReturnType<typeof loadChartEngine>> | null>(null);
 
   const expandText = expandLabel ?? "Full screen";
@@ -57,7 +58,17 @@ export function EChartsPanel({
     if (!node) return;
     const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && setSeen(true), { threshold: 0.15 });
     observer.observe(node);
-    return () => observer.disconnect();
+    // A chart is drawn shortly before it comes on screen, so a page opens without waiting for the ones further down.
+    const ahead = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      setNear(true);
+      ahead.disconnect();
+    }, { rootMargin: "75% 0px" });
+    ahead.observe(node);
+    return () => {
+      observer.disconnect();
+      ahead.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -73,7 +84,7 @@ export function EChartsPanel({
 
   useEffect(() => {
     const node = containerRef.current;
-    if (!node || !engine || !ready) return;
+    if (!node || !engine || !ready || !near) return;
 
     if (!chartRef.current) {
       chartRef.current = engine.init(node, undefined, { renderer: "canvas" });
@@ -99,7 +110,7 @@ export function EChartsPanel({
       }
       window.removeEventListener("resize", resize);
     };
-  }, [option, engine, ready]);
+  }, [option, engine, ready, near]);
 
   useEffect(() => {
     return () => {

@@ -12,9 +12,6 @@ import { energyTone, forecastWindow, POWER_SOURCES, quarterHour } from "./energy
 import { DAY_EDGE, DayChart, HOURS_AHEAD, type EnergyTimes } from "./energyCharts";
 import { PageFooter } from "./PageFooter";
 import { PowerFlow } from "./PowerFlow";
-import "../overview/overview.css";
-import "./pages.css";
-import "./energy.css";
 
 const TIME_ZONE = "Europe/Budapest";
 const SECTIONS = ["ov-day", "ov-flows", "ov-paks"];

@@ -34,14 +34,16 @@ import { STRINGS } from "./strings";
 import { Overview } from "../overview/Overview";
 import type { OverviewData, OverviewMap, OverviewReading, OverviewStamp } from "../overview/model";
 import type { MapLayer } from "../overview/mapScale";
-import { MAP_PANES, MapsPage, type MapPaneKey } from "../pages/MapsPage";
+import { MAP_PANES, type MapPaneKey } from "../pages/mapPanes";
 import { groupByFeed, warningSeries, type SourceChart, type SourceEntry } from "../pages/sources";
-import { EnergyPage } from "../pages/EnergyPage";
 import { PageFooter } from "../pages/PageFooter";
+// The pages' styles load with the app, in this order: later ones build on earlier ones.
+import "../pages/pages.css";
+import "../pages/energy.css";
 import "../pages/system.css";
-import { ProjectionsPage } from "../pages/ProjectionsPage";
+import "../pages/projections.css";
 import { tippingSystem, type TippingElement } from "../pages/projections";
-import { SourcesPage } from "../pages/SourcesPage";
+import { laterPage } from "./laterPage";
 import { MobileMenu } from "./MobileMenu";
 import { ThemeIcon } from "./ThemeIcon";
 import {
@@ -54,7 +56,12 @@ import {
 } from "../data/projection-reference";
 import { buildTrendContextData, meanBetweenYears, trailingMeanByDays, trendLevelAtLatest, type TrendContextData } from "../charts/trendContext";
 import type { ChartDomain } from "../theme/domainColors";
-import { buildDailyContextData, type DailyContextData } from "../charts/dailyContext";
+import { buildDailyContextData, latestIsRecord, type DailyContextData } from "../charts/dailyContext";
+
+const MapsPage = laterPage(() => import("../pages/MapsPage").then((page) => page.MapsPage));
+const EnergyPage = laterPage(() => import("../pages/EnergyPage").then((page) => page.EnergyPage));
+const ProjectionsPage = laterPage(() => import("../pages/ProjectionsPage").then((page) => page.ProjectionsPage));
+const SourcesPage = laterPage(() => import("../pages/SourcesPage").then((page) => page.SourcesPage));
 
 const STORAGE_LANG_KEY = "climate-dashboard-lang";
 const STORAGE_THEME_KEY = "climate-dashboard-theme";
@@ -574,16 +581,28 @@ function ToolkitIcon({ name, className }: { name: ToolkitIconName; className?: s
   }
 }
 
+/** Values that are worked out the first time they are asked for, and kept. */
+function onDemand<Value>(make: (key: string) => Value | null) {
+  const made = new Map<string, Value | null>();
+  return {
+    get(key: string): Value | null {
+      let value = made.get(key);
+      if (value === undefined) made.set(key, (value = make(key)));
+      return value;
+    },
+  };
+}
+
+const dateLabels = (locale: string) => new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" });
+/** Making a formatter takes far longer than using one, so these are made once. */
+const DATE_LABELS: Record<Language, Intl.DateTimeFormat> = { en: dateLabels("en-US"), hu: dateLabels("hu-HU") };
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
 function formatDateLabel(dateIso: string | null, language: Language): string {
   if (!dateIso) return "-";
   const date = new Date(`${dateIso}T00:00:00Z`);
   if (!Number.isFinite(date.getTime())) return dateIso;
-  return new Intl.DateTimeFormat(language === "hu" ? "hu-HU" : "en-US", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    timeZone: "UTC",
-  }).format(date);
+  return DATE_LABELS[language].format(date);
 }
 
 function formatDateTimeLabel(dateIso: string, language: Language): string {
@@ -660,10 +679,13 @@ function formatProjectionTopMeta(year: number, language: Language): string {
 
 function formatNumericValue(value: number | null | undefined, decimals: number, language: Language, unavailableText: string): string {
   if (value == null || !Number.isFinite(value)) return unavailableText;
-  return new Intl.NumberFormat(language === "hu" ? "hu-HU" : "en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(value);
+  const key = `${language}${decimals}`;
+  let format = numberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(language === "hu" ? "hu-HU" : "en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    numberFormats.set(key, format);
+  }
+  return format.format(value);
 }
 
 function formatMetricValue(metric: ClimateMetricSeries, language: Language, unavailableText: string): string {
@@ -1111,11 +1133,10 @@ function parseYearFromDateIso(dateIso: string): number | null {
 }
 
 function dayOfYearFromDateIso(dateIso: string): number | null {
-  const parsed = Date.parse(`${dateIso}T00:00:00Z`);
-  if (!Number.isFinite(parsed)) return null;
-  const date = new Date(parsed);
-  const start = Date.UTC(date.getUTCFullYear(), 0, 1);
-  return Math.floor((parsed - start) / DAY_MS) + 1;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIso);
+  if (!match) return null;
+  const year = Number(match[1]);
+  return Math.round((Date.UTC(year, Number(match[2]) - 1, Number(match[3])) - Date.UTC(year, 0, 1)) / DAY_MS) + 1;
 }
 
 function daysInYear(year: number): number {
@@ -1899,10 +1920,11 @@ export function App() {
     };
   }, []);
 
-  // The charts' library is not part of the first load. Fetched once the page is
-  // up, it is there before anyone opens a chart, also after a new deploy.
+  // The other pages and the charts' library are not part of the first load. Fetched once
+  // the page is up, they are there before anyone opens them, also after a new deploy.
   useEffect(() => {
-    if (runtimeDataReady) void loadChartEngine().catch(() => undefined);
+    if (!runtimeDataReady) return;
+    for (const load of [EnergyPage.preload, MapsPage.preload, ProjectionsPage.preload, SourcesPage.preload, loadChartEngine]) void load().catch(() => undefined);
   }, [runtimeDataReady]);
 
   const snapshot = useMemo(() => buildDashboardSnapshot(dataSource), [dataSource]);
@@ -1986,21 +2008,21 @@ export function App() {
   const chartsWanted = useRef(false);
   if (activeView === "climate-system") chartsWanted.current = true;
   const prepareCharts = chartsWanted.current;
-  const dailyContextByKey = useMemo(() => {
-    const contexts = new Map<string, DailyContextData>();
-    for (const metric of snapshot.indicators) {
-      // The Overview draws Niño 3.4 as well.
-      if (!DAILY_CONTEXT_KEYS.has(metric.key) || !(prepareCharts || metric.key === NINO34_SST_ANOMALY_KEY)) continue;
-      const context = buildDailyContextData(metric.points, {
-        baselineStartYear: CLIMATOLOGY_BASELINE_START_YEAR,
-        baselineEndYear: CLIMATOLOGY_BASELINE_END_YEAR,
-        pastYearCount: DAILY_CONTEXT_PAST_YEARS,
-        recordDirection: LOW_RECORD_KEYS.has(metric.key) ? "low" : "high",
-      });
-      if (context) contexts.set(metric.key, context);
-    }
-    return contexts;
-  }, [snapshot.indicators, prepareCharts]);
+  // Each chart's figures are worked out when it is first drawn, so opening one topic does not wait for all of them.
+  const dailyContextByKey = useMemo(
+    () =>
+      onDemand((key): DailyContextData | null => {
+        const metric = metricByKey.get(key as ClimateMetricSeries["key"]);
+        if (!metric || !DAILY_CONTEXT_KEYS.has(metric.key)) return null;
+        return buildDailyContextData(metric.points, {
+          baselineStartYear: CLIMATOLOGY_BASELINE_START_YEAR,
+          baselineEndYear: CLIMATOLOGY_BASELINE_END_YEAR,
+          pastYearCount: DAILY_CONTEXT_PAST_YEARS,
+          recordDirection: LOW_RECORD_KEYS.has(metric.key) ? "low" : "high",
+        });
+      }),
+    [metricByKey]
+  );
   const oceanMetrics = useMemo(
     () =>
       snapshot.indicators
@@ -2098,48 +2120,47 @@ export function App() {
   const earthEnergyImbalanceLatestMean = earthEnergyImbalanceTrendPoints[earthEnergyImbalanceTrendPoints.length - 1]?.value ?? null;
   // Long-record charts: running totals, cumulative ice loss, annual glacier
   // balances and the energy imbalance's 12-month mean (charts/trendContext.ts).
-  const trendContextByKey = useMemo(() => {
-    const contexts = new Map<string, { data: TrendContextData; variant: TrendContextVariant }>();
-    if (!prepareCharts) return contexts;
-    for (const metric of snapshot.indicators) {
-      let variant: TrendContextVariant | null = null;
-      if (OCEAN_KEYS.has(metric.key)) variant = "rise";
-      else if (ICE_SHEET_LOSS_KEYS.has(metric.key)) variant = "loss";
-      else if (ICE_SHEET_AND_GLACIER_KEYS.has(metric.key)) variant = "annual";
-      if (!variant) continue;
-      const data = buildTrendContextData(metric.points, { kind: variant === "annual" ? "annual-bars" : "line" });
-      if (data) contexts.set(metric.key, { data, variant });
-    }
-    if (earthEnergyImbalanceMetric && earthEnergyImbalanceTrendPoints.length) {
-      const data = buildTrendContextData(earthEnergyImbalanceTrendPoints, { kind: "line", rawPoints: earthEnergyImbalanceMetric.points });
-      if (data) contexts.set(earthEnergyImbalanceMetric.key, { data, variant: "imbalance" });
-    }
-    return contexts;
-  }, [snapshot.indicators, earthEnergyImbalanceMetric, earthEnergyImbalanceTrendPoints, prepareCharts]);
+  const trendContextByKey = useMemo(
+    () =>
+      onDemand((key): { data: TrendContextData; variant: TrendContextVariant } | null => {
+        const metric = metricByKey.get(key as ClimateMetricSeries["key"]);
+        if (!metric) return null;
+        let variant: TrendContextVariant | null = null;
+        if (metric.key === EARTH_ENERGY_IMBALANCE_KEY) variant = "imbalance";
+        else if (OCEAN_KEYS.has(metric.key)) variant = "rise";
+        else if (ICE_SHEET_LOSS_KEYS.has(metric.key)) variant = "loss";
+        else if (ICE_SHEET_AND_GLACIER_KEYS.has(metric.key)) variant = "annual";
+        if (!variant) return null;
+        const data =
+          variant === "imbalance"
+            ? buildTrendContextData(earthEnergyImbalanceTrendPoints, { kind: "line", rawPoints: metric.points })
+            : buildTrendContextData(metric.points, { kind: variant === "annual" ? "annual-bars" : "line" });
+        return data && { data, variant };
+      }),
+    [metricByKey, earthEnergyImbalanceTrendPoints]
+  );
   // Forcing: greenhouse gases as a 12-month mean over the measurements, the
   // AGGI as annual values, and solar input as an 11-year mean over months.
-  const forcingContextByKey = useMemo(() => {
-    const contexts = new Map<string, { data: TrendContextData; variant: TrendContextVariant }>();
-    if (!prepareCharts) return contexts;
-    for (const metric of snapshot.forcing) {
-      let context: { data: TrendContextData | null; variant: TrendContextVariant } | null = null;
-      if (metric.key in PREINDUSTRIAL_LEVELS) {
-        context = {
-          data: buildTrendContextData(trailingMeanByDays(metric.points, 365), { kind: "line", rawPoints: metric.points }),
-          variant: "concentration",
-        };
-      } else if (metric.key === "atmospheric_aggi") {
-        context = { data: buildTrendContextData(metric.points, { kind: "line" }), variant: "aggi" };
-      } else if (metric.key === "incoming_solar_energy") {
-        context = {
-          data: buildTrendContextData(trailingMeanByDays(metric.points, SOLAR_CYCLE_DAYS), { kind: "line", rawPoints: metric.points }),
-          variant: "solar",
-        };
-      }
-      if (context?.data) contexts.set(metric.key, { data: context.data, variant: context.variant });
-    }
-    return contexts;
-  }, [snapshot.forcing, prepareCharts]);
+  const forcingContextByKey = useMemo(
+    () =>
+      onDemand((key): { data: TrendContextData; variant: TrendContextVariant } | null => {
+        const metric = metricByKey.get(key as ClimateMetricSeries["key"]);
+        if (!metric) return null;
+        let data: TrendContextData | null = null;
+        let variant: TrendContextVariant = "aggi";
+        if (metric.key in PREINDUSTRIAL_LEVELS) {
+          data = buildTrendContextData(trailingMeanByDays(metric.points, 365), { kind: "line", rawPoints: metric.points });
+          variant = "concentration";
+        } else if (metric.key === "atmospheric_aggi") {
+          data = buildTrendContextData(metric.points, { kind: "line" });
+        } else if (metric.key === "incoming_solar_energy") {
+          data = buildTrendContextData(trailingMeanByDays(metric.points, SOLAR_CYCLE_DAYS), { kind: "line", rawPoints: metric.points });
+          variant = "solar";
+        }
+        return data && { data, variant };
+      }),
+    [metricByKey]
+  );
   // Variability indices since 1950: monthly values shaded by sign under a
   // 12-month mean (charts/trendContext.ts, "index" form).
   const variabilityChartPanels = useMemo(
@@ -2680,7 +2701,7 @@ export function App() {
         LOW_RECORD_KEYS.has(metric.key) ? "M km²" : cardUnitLabel(metric.key, metric.unit, language),
         signedKeys.has(metric.key) && !ICE_SHEET_LOSS_KEYS.has(metric.key)
       ),
-      record: dailyContextByKey.get(metric.key)?.latestRank?.rank === 1,
+      record: DAILY_CONTEXT_KEYS.has(metric.key) && latestIsRecord(metric.points, LOW_RECORD_KEYS.has(metric.key) ? "low" : "high"),
     });
     // Forcing records carry their own unit (the AGGI none); variability indices are signed, RONI in °C.
     const plainChart = (metric: ClimateMetricSeries) => ({
@@ -2778,7 +2799,6 @@ export function App() {
   }, [
     language,
     t,
-    dailyContextByKey,
     globalTemperatureLines,
     anomalyTemperatureLines,
     regionalTemperatureLines,

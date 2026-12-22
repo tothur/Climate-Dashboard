@@ -3,6 +3,8 @@ import { clamp } from "./geometry";
 
 const HEIGHT = 60;
 const DROP_HEIGHT = 50;
+/** How often, in ms, the letters look at what is behind them: often enough to seem immediate, and light while scrolling. */
+const TONE_EVERY = 90;
 
 /**
  * A displacement map shaped like a rounded lens, split slightly by colour, so
@@ -73,6 +75,7 @@ export function SectionDock({ labels, targets, label, dark }: { labels: string[]
     let speed = 0;
     let springFrame = 0;
     let toneFrame = 0;
+    let toned = -TONE_EVERY;
     let then = 0;
 
     const optics = () => {
@@ -96,8 +99,13 @@ export function SectionDock({ labels, targets, label, dark }: { labels: string[]
     };
     const tone = () => {
       if (toneFrame || dark) return;
-      toneFrame = requestAnimationFrame(() => {
+      const look = (time: number) => {
+        if (time - toned < TONE_EVERY) {
+          toneFrame = requestAnimationFrame(look);
+          return;
+        }
         toneFrame = 0;
+        toned = time;
         const box = dock.getBoundingClientRect();
         // The glass blurs what is behind it, so go by most of its height, not one line.
         const behind = (x: number) => [0.25, 0.5, 0.75].filter((part) => isDarkAt(x, box.top + box.height * part)).length > 1;
@@ -107,7 +115,8 @@ export function SectionDock({ labels, targets, label, dark }: { labels: string[]
         });
         letters.forEach((letter, i) => letter.classList.toggle("is-white", states[i]));
         drop.classList.toggle("is-white", behind(box.left + (box.width * (at + 0.5)) / count));
-      });
+      };
+      toneFrame = requestAnimationFrame(look);
     };
     const paint = () => {
       const step = dock.offsetWidth / count;

@@ -595,6 +595,12 @@ export function normalizePoints(points: DailyPoint[]): DailyPoint[] {
 /** Series that are known to be in order. A series passes through here several times on its way to a chart, and is never changed. */
 const normalized = new WeakSet<DailyPoint[]>();
 
+/** For series that were put in order, and checked, when they were made. */
+export function knownNormal(points: DailyPoint[]): DailyPoint[] {
+  normalized.add(points);
+  return points;
+}
+
 function isNormal(points: DailyPoint[]): boolean {
   let previous = "";
   for (const { date, value } of points) {

@@ -12,9 +12,6 @@ import { PageFooter, type PageFooterProps } from "./PageFooter";
 import { CENTURY_RIGHT, PathwayChart, pathwayEdge, RecordChart, RECORD_EDGE, warmingAt } from "./projectionCharts";
 import type { TippingElement, YearEstimate } from "./projections";
 import { TippingLadder } from "./TippingLadder";
-import "../overview/overview.css";
-import "./pages.css";
-import "./projections.css";
 
 const UNIT = "°C";
 const SECTIONS = ["ov-outlook", "ov-pathways", "ov-tipping"];

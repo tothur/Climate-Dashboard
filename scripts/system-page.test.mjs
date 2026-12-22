@@ -5,6 +5,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { transformWithEsbuild } from "vite";
 
+import { loadPublishedDataset } from "./dataset-format.mjs";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const moduleUrl = async (path, imports = {}) => {
   const file = resolve(ROOT, path);
@@ -14,7 +16,7 @@ const moduleUrl = async (path, imports = {}) => {
 };
 const shared = { "../theme/domainColors": await moduleUrl("src/theme/domainColors.ts"), "./chartStyle": await moduleUrl("src/charts/chartStyle.ts") };
 const { buildTrendContextOption } = await import(await moduleUrl("src/charts/trendContext.ts", shared));
-const { buildDailyContextData, buildDailyContextOption, spreadApart } = await import(await moduleUrl("src/charts/dailyContext.ts", shared));
+const { buildDailyContextData, buildDailyContextOption, latestIsRecord, spreadApart } = await import(await moduleUrl("src/charts/dailyContext.ts", shared));
 
 const DAY = 86_400_000;
 const formatNumber = (value, decimals) => value.toFixed(decimals);
@@ -60,4 +62,15 @@ test("a chart's wipe-in watches its frame: a clipped chart never counts as on sc
   const panel = await readFile(resolve(ROOT, "src/components/EChartsPanel.tsx"), "utf8");
   assert.match(panel, /const node = frameRef\.current;[^}]*IntersectionObserver/s);
   assert.match(panel, /className=\{`ov-card-chart[^>]*ref=\{frameRef\}/);
+});
+
+test("the menu's record mark agrees with the chart it leads to", async () => {
+  const { series } = await loadPublishedDataset(resolve(ROOT, "public/data"));
+  const agrees = (points, direction, name) => {
+    const context = buildDailyContextData(points, { baselineStartYear: 1991, baselineEndYear: 2020, pastYearCount: 3, recordDirection: direction });
+    assert.equal(latestIsRecord(points, direction), context.latestRank?.rank === 1, `${name}, ${direction}, ${points.at(-1).date}`);
+  };
+  for (const key of ["global_surface_temperature", "global_sea_surface_temperature", "arctic_sea_ice_extent", "daily_nino34_sea_surface_temperature_anomaly", "northern_hemisphere_snow_cover_extent"]) {
+    for (const direction of ["high", "low"]) for (const back of [0, 40, 700]) agrees(series[key].slice(0, series[key].length - back), direction, key);
+  }
 });

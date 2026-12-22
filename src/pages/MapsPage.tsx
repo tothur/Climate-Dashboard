@@ -11,17 +11,15 @@ import { SectionDock } from "../overview/SectionDock";
 import { Stamp } from "../overview/Stamp";
 import { hideTip, showTip, TooltipLayer } from "../overview/tooltip";
 import { mapsCopy } from "./copy";
+import { MAP_PANES, type MapPaneKey } from "./mapPanes";
 import { MapsGlobe } from "./MapsGlobe";
 import { PageFooter, type PageFooterProps } from "./PageFooter";
-import "../overview/overview.css";
-import "./pages.css";
 
 const SOURCE_PAGE = "https://climatereanalyzer.org/wx/todays-weather/";
 const MAP_WIDTH = 1100;
 const MAP_HEIGHT = MAP_ROWS[1] - MAP_ROWS[0];
 
 /** The page's maps: for each layer the temperature, then how far it is from normal. */
-export type MapPaneKey = "air" | "airAnomaly" | "ocean" | "oceanAnomaly";
 const PANES: Array<{ key: MapPaneKey; layer: MapLayer; anomaly: boolean }> = [
   { key: "air", layer: "air", anomaly: false },
   { key: "airAnomaly", layer: "air", anomaly: true },
@@ -29,8 +27,6 @@ const PANES: Array<{ key: MapPaneKey; layer: MapLayer; anomaly: boolean }> = [
   { key: "oceanAnomaly", layer: "ocean", anomaly: true },
 ];
 
-/** Where each map is on the page. */
-export const MAP_PANES: Record<MapPaneKey, string> = { air: "ov-map-air", airAnomaly: "ov-map-air-anomaly", ocean: "ov-map-ocean", oceanAnomaly: "ov-map-ocean-anomaly" };
 const SECTIONS = PANES.map(({ key }) => MAP_PANES[key]);
 
 interface MapsPageProps {

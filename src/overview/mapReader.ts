@@ -16,14 +16,25 @@ const cache = new Map<string, Promise<MapReading>>();
 export function loadMap(url: string, kind: MapKind): Promise<MapReading> {
   let pending = cache.get(url);
   if (!pending) {
-    pending = loadMapPixels(url).then((source) => readInWorker(source, kind).catch(() => buildMap(source, kind)));
+    pending = loadFile(url)
+      .then((file) => readInWorker(file, kind))
+      // Browsers without a canvas in workers read the picture here.
+      .catch(() => loadMapPixels(url).then((source) => buildMap(source, kind)));
     pending.catch(() => cache.delete(url));
     cache.set(url, pending);
   }
   return pending;
 }
 
-function readInWorker(source: PixelSource, kind: MapKind): Promise<MapReading> {
+async function loadFile(url: string): Promise<Blob> {
+  // index.html may already have asked for this one.
+  const early = (window as { __climateMap?: { url: string; file: Promise<Response> } }).__climateMap;
+  const response = await (early?.url === new URL(url, window.location.href).href ? early.file : fetch(url));
+  if (!response.ok) throw new Error(`Could not load ${url}`);
+  return response.clone().blob();
+}
+
+function readInWorker(file: Blob, kind: MapKind): Promise<MapReading> {
   return new Promise((resolve, reject) => {
     const worker = new MapReaderWorker();
     const finish = (settle: () => void) => {
@@ -33,6 +44,6 @@ function readInWorker(source: PixelSource, kind: MapKind): Promise<MapReading> {
     worker.onmessage = (event: MessageEvent<MapReading | null>) =>
       finish(() => (event.data ? resolve(event.data) : reject(new Error("The map could not be read"))));
     worker.onerror = () => finish(() => reject(new Error("Worker unavailable")));
-    worker.postMessage({ source: { data: source.data, width: source.width, height: source.height }, kind });
+    worker.postMessage({ file, kind });
   });
 }

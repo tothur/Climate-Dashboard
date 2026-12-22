@@ -39,12 +39,12 @@ export function sameDayPreviousYear(series: DailyPoint[], point: DailyPoint): Da
   const targetMs = target.getTime();
   let best: DailyPoint | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
-  for (const candidate of series) {
-    const distance = Math.abs(pointTimestamp(candidate) - targetMs);
-    if (distance < bestDistance) {
-      best = candidate;
-      bestDistance = distance;
-    }
+  // The series is in order and the day is near its end, so look from there, only until the days get further away.
+  for (let index = series.length - 1; index >= 0; index -= 1) {
+    const distance = Math.abs(pointTimestamp(series[index]) - targetMs);
+    if (distance > bestDistance) break;
+    best = series[index];
+    bestDistance = distance;
   }
   return best && bestDistance <= SAME_DAY_TOLERANCE_DAYS * DAY_MS ? best : null;
 }
@@ -55,12 +55,13 @@ export function Sparkline({ points, days = 365, className, strokeWidth = 2, aria
   const [keyboardActive, setKeyboardActive] = useState(false);
 
   const chart = useMemo(() => {
-    const finite = points.filter((point) => Number.isFinite(point.value) && Number.isFinite(pointTimestamp(point)));
-    if (finite.length < 2) return null;
+    if (points.length < 2) return null;
 
-    const cutoff = pointTimestamp(finite[finite.length - 1]) - days * DAY_MS;
-    let recent = finite.filter((point) => pointTimestamp(point) >= cutoff);
-    if (recent.length < 2) recent = finite.slice(-12);
+    // The series is in order: go back from its end to the first day shown.
+    const cutoff = pointTimestamp(points[points.length - 1]) - days * DAY_MS;
+    let first = points.length - 1;
+    while (first > 0 && pointTimestamp(points[first - 1]) >= cutoff) first -= 1;
+    const recent = points.slice(points.length - first < 2 ? -12 : first);
 
     const values = recent.map((point) => point.value);
     const min = Math.min(...values);
@@ -77,12 +78,12 @@ export function Sparkline({ points, days = 365, className, strokeWidth = 2, aria
       .map(({ point, index }) => `${xAt(index).toFixed(2)},${yAt(point.value).toFixed(2)}`)
       .join(" ");
 
-    return { finite, recent, coords, xAt, yAt };
+    return { recent, coords, xAt, yAt };
   }, [points, days]);
 
   if (!chart) return null;
 
-  const { finite, recent, coords, xAt, yAt } = chart;
+  const { recent, coords, xAt, yAt } = chart;
   const svg = (
     <svg
       viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
@@ -145,7 +146,7 @@ export function Sparkline({ points, days = 365, className, strokeWidth = 2, aria
   };
 
   const active = activeIndex == null ? null : recent[activeIndex];
-  const previous = active ? sameDayPreviousYear(finite, active) : null;
+  const previous = active ? sameDayPreviousYear(points, active) : null;
   const xPercent = activeIndex == null ? 0 : xAt(activeIndex);
   const yPercent = active ? (yAt(active.value) / VIEWBOX_HEIGHT) * 100 : 0;
   const announcement = active && keyboardActive
