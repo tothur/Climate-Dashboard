@@ -96,8 +96,8 @@ void main(){
 }`;
 const COAST_FRAGMENT = `${common(0)}in float k;in float vis;out vec4 o;uniform float w,al;void main(){float a=al*vis*(1.-smoothstep(.45,1.,abs(k)))*inside(gl_FragCoord.xy);o=vec4(vec3(.09,.082,.227)*a,a);}`;
 
-/** Coastline file: polylines of int16 [count, lon, lat, …] in 1/180 degrees, cut into short segments that follow the sphere. */
-export function coastlineSegments(file: ArrayBuffer): Float32Array {
+/** Coastline and border files: polylines of int16 [count, lon, lat, …] in 1/180 degrees, cut into short segments that follow the sphere. */
+export function lineSegments(file: ArrayBuffer): Float32Array {
   const raw = new Int16Array(file);
   const out: number[] = [];
   for (let at = 0; at < raw.length; ) {
@@ -136,6 +136,8 @@ export interface GlobeHandle {
   setMap: (map: MapReading) => void;
   zoomBy: (factor: number) => void;
   setCoastline: (segments: Float32Array) => void;
+  /** Country borders, drawn finer and fainter than the coastline. */
+  setBorders: (segments: Float32Array) => void;
   setRegion: (region: GlobeRegion | null) => void;
   setBand: (band: number | null) => void;
   destroy: () => void;
@@ -153,7 +155,10 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
 
   let grid: ClimateMapGrid | null = null;
   let colors: number[] = [];
-  let coastline = new Float32Array(0);
+  const lines = {
+    borders: { segments: new Float32Array(0), width: 1.5, alpha: 0.72 },
+    coastline: { segments: new Float32Array(0), width: 1.6, alpha: 0.8 },
+  };
   /** The globe's centre and radius within the canvas, in CSS pixels. */
   const disc = { x: 0, y: 0, radius: 300 };
   const now = { ...START, zoom: 0 };
@@ -232,13 +237,17 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-    const coastArray = gl.createVertexArray();
-    const coastBuffer = gl.createBuffer();
-    gl.bindVertexArray(coastArray);
-    gl.bindBuffer(gl.ARRAY_BUFFER, coastBuffer);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-    gl.vertexAttribDivisor(0, 1);
+    const lineArray = () => {
+      const array = gl.createVertexArray();
+      const buffer = gl.createBuffer();
+      gl.bindVertexArray(array);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+      gl.vertexAttribDivisor(0, 1);
+      return { array, buffer };
+    };
+    const lineArrays = { borders: lineArray(), coastline: lineArray() };
     gl.bindVertexArray(null);
     // Unit 0 holds the grid, 1 its colours.
     for (let unit = 0; unit < (published ? 2 : 1); unit += 1) {
@@ -253,7 +262,7 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    return { surface, coast, surfaceArray, coastArray, coastBuffer };
+    return { surface, coast, surfaceArray, lineArrays };
   };
   let resources = build();
   const uploadGrid = () => {
@@ -264,9 +273,15 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     gl.activeTexture(gl.TEXTURE1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, colors.length, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(colors.flatMap((color) => [...channels(color), 255])));
   };
-  const uploadCoastline = () => {
-    gl.bindBuffer(gl.ARRAY_BUFFER, resources.coastBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, coastline, gl.STATIC_DRAW);
+  const uploadLines = (kind: keyof typeof lines) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, resources.lineArrays[kind].buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, lines[kind].segments, gl.STATIC_DRAW);
+  };
+
+  const setLines = (kind: keyof typeof lines, segments: Float32Array) => {
+    lines[kind].segments = new Float32Array(segments);
+    uploadLines(kind);
+    dirty = true;
   };
 
   const draw = () => {
@@ -301,12 +316,16 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
         gl.uniform4fv(at("reg"), regionBox);
         gl.bindVertexArray(resources.surfaceArray);
         gl.drawElements(gl.TRIANGLES, INDEX_COUNT, gl.UNSIGNED_INT, 0);
-      } else if (coastline.length) {
-        gl.uniform1f(at("w"), 1.6 * ratio);
-        gl.uniform1f(at("al"), 0.8);
+      } else {
         gl.depthMask(false);
-        gl.bindVertexArray(resources.coastArray);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, coastline.length / 4);
+        for (const kind of ["borders", "coastline"] as const) {
+          const { segments, width, alpha } = lines[kind];
+          if (!segments.length) continue;
+          gl.uniform1f(at("w"), width * ratio);
+          gl.uniform1f(at("al"), alpha);
+          gl.bindVertexArray(resources.lineArrays[kind].array);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, segments.length / 4);
+        }
         gl.depthMask(true);
       }
     }
@@ -497,7 +516,8 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
   const onRestored = () => {
     resources = build();
     uploadGrid();
-    uploadCoastline();
+    uploadLines("borders");
+    uploadLines("coastline");
     dirty = true;
   };
   const listeners: Array<[string, EventListener]> = [
@@ -545,9 +565,10 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
       zoomTo(goal.zoom + Math.log(factor));
     },
     setCoastline(segments) {
-      coastline = new Float32Array(segments);
-      uploadCoastline();
-      dirty = true;
+      setLines("coastline", segments);
+    },
+    setBorders(segments) {
+      setLines("borders", segments);
     },
     setRegion(next) {
       region = next;

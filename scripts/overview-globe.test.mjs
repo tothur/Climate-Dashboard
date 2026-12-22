@@ -70,3 +70,23 @@ test("a map the globe cannot read is refused rather than drawn wrong", () => {
   unbarred.data.fill(255);
   assert.throws(() => buildClimateMapGrid(unbarred), /colour bar/);
 });
+
+test("the globe's line files hold whole polylines on the sphere", async () => {
+  for (const name of ["coastline", "borders"]) {
+    const file = await readFile(new URL(`../src/overview/${name}.bin`, import.meta.url));
+    const raw = new Int16Array(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+    let at = 0;
+    let lines = 0;
+    while (at < raw.length) {
+      const count = raw[at];
+      assert.ok(count >= 2, `${name}: a line of ${count} points`);
+      for (let i = 0; i < count; i += 1) {
+        assert.ok(Math.abs(raw[at + 1 + i * 2] / 180) <= 180 && Math.abs(raw[at + 2 + i * 2] / 180) <= 90, `${name}: a point off the map`);
+      }
+      at += 1 + count * 2;
+      lines += 1;
+    }
+    assert.equal(at, raw.length, `${name}: the last line is cut short`);
+    assert.ok(lines > 100, `${name}: only ${lines} lines`);
+  }
+});

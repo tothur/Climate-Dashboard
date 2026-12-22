@@ -4,7 +4,7 @@ import { Sparkline } from "../components/Sparkline";
 import type { ClimateMetricKey } from "../domain/model";
 import coastlineUrl from "./coastline.bin?url";
 import { gridAt, type ClimateMapGrid } from "./climateMapGrid";
-import { coastlineSegments, createGlobe, type GlobeHandle, type GlobePick, type GlobeRegion } from "./globeRenderer";
+import { lineSegments, createGlobe, type GlobeHandle, type GlobePick, type GlobeRegion } from "./globeRenderer";
 import { loadMap } from "./mapReader";
 import { bandAt, BAND_COLORS, BAND_VALUES, bandLabel, LEGEND_TICKS, type MapLayer } from "./mapScale";
 import type { OverviewCopy } from "./copy";
@@ -81,7 +81,7 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
     let active = true;
     fetch(coastlineUrl)
       .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`Coastline ${response.status}`))))
-      .then((file) => active && globe.setCoastline(coastlineSegments(file)))
+      .then((file) => active && globe.setCoastline(lineSegments(file)))
       .catch((error) => console.warn("Coastline unavailable", error));
     return () => {
       active = false;

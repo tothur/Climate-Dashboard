@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import bordersUrl from "../overview/borders.bin?url";
 import coastlineUrl from "../overview/coastline.bin?url";
 import type { MapReading } from "../overview/climateMapGrid";
-import { coastlineSegments, createGlobe, MAX_ZOOM, type GlobeHandle, type GlobePick } from "../overview/globeRenderer";
+import { createGlobe, lineSegments, MAX_ZOOM, type GlobeHandle, type GlobePick } from "../overview/globeRenderer";
 import { hideTip } from "../overview/tooltip";
 import type { MapsCopy } from "./copy";
 
@@ -46,10 +47,13 @@ export function MapsGlobe({ map, label, copy, onPick, onFailed }: MapsGlobeProps
     }
     globeRef.current = globe;
     let active = true;
-    fetch(coastlineUrl)
-      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`Coastline ${response.status}`))))
-      .then((file) => active && globe.setCoastline(coastlineSegments(file)))
-      .catch((error) => console.warn("Coastline unavailable", error));
+    const loadLines = (url: string, show: (segments: Float32Array) => void) =>
+      fetch(url)
+        .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`${url} ${response.status}`))))
+        .then((file) => active && show(lineSegments(file)))
+        .catch((error) => console.warn("Map lines unavailable", error));
+    void loadLines(coastlineUrl, globe.setCoastline);
+    void loadLines(bordersUrl, globe.setBorders);
     return () => {
       active = false;
       globeRef.current = null;
