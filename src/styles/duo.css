@@ -55,16 +55,6 @@
   min-height: 44px;
 }
 
-/* The drawer clears the status bar and home indicator. (Drawer widths only: at
-   901 px and up the same element is the wide layout's top bar.) */
-@media (max-width: 900px) {
-  :root[data-form-factor] .observatory .dashboard-sidebar {
-    padding-top: calc(var(--duo-safe-top) + 16px);
-    padding-bottom: calc(var(--duo-safe-bottom) + 16px);
-    padding-left: calc(var(--duo-safe-left) + 16px);
-  }
-}
-
 /* ---------- Tab bar ----------
  *
  * A bottom tab bar on every Duo screen. Apple's "Design for iPhone Duo" talk puts
@@ -81,7 +71,7 @@
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 55; /* under the top bar (60), drawer backdrop and drawer */
+  z-index: 55; /* under the top bar (60) and the menu (58) */
   display: flex;
   justify-content: center;
   align-items: stretch;
@@ -192,24 +182,6 @@
   }
 }
 
-/* ---------- Touch targets ---------- */
-
-:root[data-form-factor] .observatory .topic-navigation button,
-:root[data-form-factor] .observatory .segmented-control button {
-  min-height: 44px;
-}
-:root[data-form-factor] .observatory .topic-navigation {
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-:root[data-form-factor] .observatory .topic-navigation::-webkit-scrollbar {
-  display: none;
-}
-:root[data-form-factor] .observatory .topic-navigation button {
-  scroll-snap-align: start;
-}
-
 /* ---------- Cover screen (466 x 678 pt) ---------- */
 
 /* Hero: smaller number and a shorter chart, so the first screen shows more. */
@@ -253,16 +225,6 @@
 /* ---------- Unfolded screen, portrait (about 669 x 951 pt) ---------- */
 
 @media (max-width: 900px) {
-  /* Detail charts full width: two 290 pt columns squeezed every control onto extra lines. */
-  :root[data-form-factor="duo-inner"] .observatory :is(.detail-page-indicators, .detail-page-editorial, .detail-page-section) .charts-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  :root[data-form-factor="duo-inner"] .observatory :is(.detail-page-indicators, .detail-page-editorial) .charts-grid > .panel {
-    grid-column: auto;
-  }
-  :root[data-form-factor="duo-inner"] .observatory :is(.detail-page-indicators, .detail-page-editorial) .charts-grid > .panel .panel-chart {
-    height: 360px;
-  }
   /* The overview's AI summary reads as two columns of signals at this width. */
   :root[data-form-factor="duo-inner"] .observatory .ai-overview-signal-list {
     display: grid;

@@ -7,8 +7,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "background_color": "#f3f6fb",
-  "theme_color": "#0f766e",
+  "background_color": "#e4e5ef",
+  "theme_color": "#17153a",
   "categories": ["weather", "education", "utilities"],
   "icons": [
     {

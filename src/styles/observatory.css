@@ -40,7 +40,7 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .sidebar-brand-copy strong { font-size: 16px; font-weight: 650; color: var(--text); }
 .observatory :is(.sidebar-brand-copy small,.sidebar-status-dot,.sidebar-meta,.sidebar-nav-group-label) { display: none; }
 .observatory .sidebar-logo-wrap { width: 34px; height: 34px; }
-.observatory .sidebar-logo { width: 34px; height: 34px; border: 0; background: none; box-shadow: none; }
+.observatory .sidebar-logo { width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; box-shadow: none; }
 .observatory .sidebar-nav { display: flex; flex-direction: row; gap: 5px; flex: 1; justify-content: center; margin: 0; padding: 0; }
 .observatory .sidebar-nav-group { display: flex; flex-direction: row; gap: 4px; margin: 0; padding: 0; border: 0; }
 .observatory .sidebar-nav button { width: auto; min-height: 44px; padding: 10px 13px; color: var(--muted); border: 0; border-radius: 7px; background: transparent; justify-content: center; box-shadow: none; }
@@ -49,10 +49,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .sidebar-nav button:hover { color: var(--text); background: var(--overview-paper-soft); }
 .observatory .sidebar-nav button.active { background: var(--accent); color: var(--bg); }
 .observatory .sidebar-controls { display: flex; align-items: center; gap: 16px; flex-direction: row; padding: 0; border: 0; margin: 0; }
-.segmented-control { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--overview-paper-soft); }
-.segmented-control button { min-height: 44px; padding: 9px 15px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
-.segmented-control button:hover { color: var(--text); }
-.segmented-control button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
 .observatory .app-shell { width: 100%; max-width: 1680px; margin: 0 auto; padding: 32px 28px 48px; min-width: 0; }
 .observatory .dashboard-page-header { min-height: 0; margin: 0 0 28px; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
 .observatory .dashboard-page-header::before { display: none; }
@@ -78,7 +74,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .overview-hero-spark { margin-top: 24px; }
 .observatory .warming-stripes { height: 18px; border-radius: 2px; }
 .observatory .overview-ai-summary { background: var(--overview-ai-bg); }
-.observatory .ai-summary-label-row .alert-kicker { color: var(--accent); background: none; padding: 0; font: 600 15px var(--font-sans); }
 .observatory .ai-overview-signal { padding: 20px 0; }
 .observatory .ai-overview-signal h3 { font-size: 16px; }
 .observatory .ai-overview-signal p { color: var(--muted); font: 14px/1.65 var(--font-sans); }
@@ -107,45 +102,10 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .overview-secondary-grid .outlook-main-value { font-family: var(--font-display); font-size: 42px; text-align: left; color: var(--domain-temperature); }
 .observatory .overview-secondary-grid .outlook-card-copy { gap: 18px; }
 .observatory .overview-temperature-trend-card { padding: 26px; }
-.observatory .overview-status-footer {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  padding: 8px 2px 0;
-  color: var(--muted);
-  font-size: 11px;
-}
 .observatory .long-range-temperature-chart .panel { border: 0; }
-.observatory .long-range-temperature-chart .panel-chart-wrap,
-.observatory .long-range-temperature-chart .panel-chart {
-  height: clamp(360px,32vw,440px);
-  min-height: 360px;
-}
 /* Detail pages use flat chapter headings and generous chart surfaces. */
-.observatory .detail-page-section { background: none; border: 0; padding: 0; box-shadow: none; }
-.observatory .topic-navigation { display: flex; width: fit-content; max-width: 100%; margin-bottom: 28px; padding: 6px; gap: 6px; }
-.observatory .topic-navigation button { padding-inline: 24px; font-size: 15px; }
-.observatory .detail-page-section .climate-subsection { background: none; box-shadow: none; border: 0; padding: 0; margin-bottom: 36px; gap: 20px; }
-.observatory .climate-subsection::before { display: none; }
-.observatory .detail-page-section .collapsible-subsection-header { padding: 0 0 16px; border-bottom: 1px solid var(--border); }
-.observatory .climate-subsection-heading h2 { font: 600 23px/1.3 var(--font-display); }
-.observatory .climate-subsection-heading p { font-size: 13px; max-width: 85ch; }
-.observatory .detail-page-section .regional-summary-grid { gap: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); overflow: hidden; }
-.observatory .detail-page-section .alert-card.summary { padding: 24px; min-height: 170px; background: none; border: 0; border-right: 1px solid var(--border); border-radius: 0; box-shadow: none; }
-.observatory .alert-card.summary::before { display: none; }
-.observatory .detail-page-section .alert-card.summary h2 { font: 600 15px/1.5 var(--font-display); }
-.observatory .detail-page-section .alert-card.summary .alert-emphasis { font: 500 34px/1.2 var(--font-display); }
-.observatory .alert-meta-chip { background: none; padding: 0; border: 0; color: var(--muted); }
 .observatory .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: none; }
-.observatory .panel-header { background: transparent; border-color: var(--border); padding: 20px 22px; }
-.observatory .panel-header h2 { font: 600 16px/1.4 var(--font-display); }
-.observatory .panel-chart-wrap { background: transparent; }
-.observatory .detail-page-section .charts-grid { gap: 20px; }
-.observatory .detail-page-section .panel-chart { height: 360px; }
 .observatory .section-toggle { background: var(--overview-paper-soft); color: var(--muted); border: 1px solid var(--border); box-shadow: none; min-height: 44px; }
-.observatory .freshness-chip { font-size: 10px; border: 0; border-radius: 4px; }
 
 /* Indicators use the same editorial hierarchy as the Astra overview concept. */
 .observatory :is(.detail-page-indicators,.detail-page-editorial) {
@@ -156,44 +116,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory :is(.detail-page-indicators,.detail-page-editorial).indicator-topic-oceans { --indicator-accent: var(--domain-ocean); }
 .observatory :is(.detail-page-indicators,.detail-page-editorial).indicator-topic-ice { --indicator-accent: var(--domain-ice); }
 .observatory :is(.detail-page-indicators,.detail-page-editorial).indicator-topic-energy-imbalance { --indicator-accent: var(--domain-forcing); }
-.observatory .detail-page-indicators.indicator-topic-forcing { --indicator-accent: var(--domain-forcing); }
-.observatory .detail-page-indicators:is(.indicator-topic-enso, .indicator-topic-circulation) { --indicator-accent: var(--domain-ocean); }
-.observatory .indicator-page-intro {
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  align-items: end;
-  gap: 32px;
-  margin-bottom: 22px;
-  padding: 28px 30px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background:
-    linear-gradient(110deg,var(--indicator-accent-soft),transparent 42%),
-    var(--panel);
-}
-.observatory .indicator-topic-copy { max-width: 760px; }
-.observatory .indicator-topic-eyebrow {
-  display: block;
-  margin-bottom: 11px;
-  color: var(--indicator-accent);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-.observatory .indicator-topic-copy :is(h1,h2) {
-  margin: 0;
-  color: var(--text);
-  font: 650 clamp(28px,3vw,44px)/1.05 var(--font-display);
-  letter-spacing: -.045em;
-}
-.observatory .indicator-topic-copy p {
-  max-width: 66ch;
-  margin: 13px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.65;
-}
 .observatory .indicator-topic-note {
   display: grid;
   min-width: 190px;
@@ -209,83 +131,17 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   text-transform: uppercase;
 }
 .observatory .indicator-topic-note strong { color: var(--text); font-size: 13px; }
-.observatory .indicator-topic-navigation {
-  width: 100%;
-  margin: 0 0 42px;
-  padding: 5px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel);
-}
-.observatory .indicator-topic-navigation button {
-  flex: 1 1 0;
-  min-height: 46px;
-  border-radius: 7px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 650;
-}
-.observatory .indicator-topic-navigation button[aria-pressed="true"] {
-  color: var(--bg);
-  background: var(--indicator-accent);
-  box-shadow: 0 7px 20px color-mix(in srgb,var(--indicator-accent) 24%,transparent);
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .climate-subsection { margin-bottom: 64px; }
 .observatory :is(.detail-page-indicators,.detail-page-editorial) .collapsible-subsection-header {
   align-items: end;
   margin-bottom: 22px;
   padding-bottom: 18px;
 }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .climate-subsection-heading h2 {
-  font-size: clamp(22px,2vw,29px);
-  letter-spacing: -.03em;
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .climate-subsection-heading p {
-  max-width: 78ch;
-  margin-top: 7px;
-  line-height: 1.6;
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid {
-  grid-template-columns: repeat(auto-fit,minmax(210px,1fr));
-  margin-bottom: 22px;
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary {
-  position: relative;
-  display: flex;
-  min-height: 188px;
-  flex-direction: column;
-  padding: 22px 24px;
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary::after {
-  position: absolute;
-  top: 0;
-  right: 24px;
-  left: 24px;
-  height: 2px;
-  background: var(--indicator-accent);
-  content: "";
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary:last-child { border-right: 0; }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary h2 { margin: 15px 0 12px; }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary .alert-emphasis {
-  margin: 0 0 10px;
-  color: var(--indicator-accent);
-  letter-spacing: -.04em;
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary .freshness-chip { align-self: flex-start; }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary .alert-meta { margin-top: auto; padding-top: 12px; }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid > .panel:first-child:nth-last-child(n+3) { grid-column: 1/-1; }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid > .panel:first-child:nth-last-child(n+3) .panel-chart { height: 420px; }
 .observatory :is(.detail-page-indicators,.detail-page-editorial) .panel {
   overflow: hidden;
   transition: border-color 160ms ease,transform 160ms ease;
 }
 .observatory :is(.detail-page-indicators,.detail-page-editorial) .panel:hover { border-color: color-mix(in srgb,var(--indicator-accent) 55%,var(--border)); }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .panel-header { min-height: 94px; }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .panel-header h2 { font-size: 18px; letter-spacing: -.025em; }
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .panel-chart-wrap { padding: 2px 8px 8px; }
-@media(min-width: 901px) { .observatory .mobile-app-bar,.observatory .drawer-close-button { display: none; } }
+@media(min-width: 901px) { .observatory .mobile-app-bar { display: none; } }
 @media(max-width: 1250px) and (min-width: 901px) {
   .observatory .dashboard-sidebar { flex-wrap: wrap; gap: 8px 20px; padding: 12px 24px; }
   .observatory .sidebar-nav { order: 3; flex-basis: 100%; }
@@ -298,38 +154,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 @media(max-width: 900px) {
   .observatory .mobile-app-bar { display: flex; position: sticky; top: 0; z-index: 60; background: var(--bg); border-color: var(--border); color: var(--text); }
   .observatory .mobile-brand { color: var(--text); }
-  .observatory .dashboard-sidebar {
-    display: flex;
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 80;
-    width: min(88vw,340px);
-    height: 100dvh;
-    min-height: 0;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 18px;
-    padding: 16px;
-    background: var(--bg);
-    border: 0;
-    border-right: 1px solid var(--border);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    visibility: hidden;
-    transform: translateX(-105%);
-    transition: transform 220ms var(--ease-out),visibility 220ms;
-  }
-  .observatory .dashboard-sidebar.mobile-open { visibility: visible; transform: translateX(0); }
-  .observatory .sidebar-nav,.observatory .sidebar-nav-group { flex-direction: column; align-items: stretch; flex: 0; }
-  .observatory .sidebar-nav button { justify-content: flex-start; }
-  .observatory .dashboard-sidebar .sidebar-controls {
-    display: block;
-    width: 100%;
-    margin-top: auto;
-  }
-  .observatory .dashboard-sidebar .segmented-control { width: 100%; min-width: 0; }
-  .observatory .dashboard-sidebar .segmented-control button { flex: 1; min-width: 0; padding-inline: 7px; }
   .observatory .app-shell { margin: 0; padding: 24px 18px 40px; }
   .observatory .topbar-brand > div { flex-direction: column; align-items: flex-start; gap: 14px; }
   .observatory .page-meta-row { align-items: flex-start; }
@@ -340,12 +164,7 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   .observatory .overview-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .observatory .overview-secondary-grid { grid-template-columns: 1fr 1fr; }
   .observatory .overview-regional-signals { grid-column: 1/-1; }
-  .observatory .topic-navigation { overflow-x: auto; width: 100%; justify-content: flex-start; }
-  .observatory .topic-navigation button { white-space: nowrap; padding-inline: 18px; }
-  .observatory .indicator-page-intro { grid-template-columns: 1fr; align-items: start; }
   .observatory .indicator-topic-note { min-width: 0; }
-  .observatory .indicator-topic-navigation { overflow-x: auto; justify-content: flex-start; }
-  .observatory .indicator-topic-navigation button { flex: 0 0 auto; min-width: 138px; }
 }
 @media(max-width: 600px) {
   .observatory .overview-secondary-grid { grid-template-columns: 1fr; }
@@ -354,21 +173,7 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   .observatory .overview-metric-copy h2 { font-size: 13px; }
   .observatory .overview-temperature-trend-card { padding: 16px; }
   .observatory .overview-temperature-trend-card .overview-card-header { flex-wrap: wrap; }
-  .observatory .long-range-temperature-chart .panel-chart-wrap,
-  .observatory .long-range-temperature-chart .panel-chart { height: 320px; min-height: 320px; }
-  .observatory .detail-page-section .charts-grid { grid-template-columns: 1fr; }
-  .observatory .indicator-page-intro { gap: 22px; padding: 22px 20px; }
-  .observatory .indicator-topic-copy :is(h1,h2) { font-size: 31px; }
-  .observatory .indicator-topic-navigation { margin-bottom: 32px; }
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .climate-subsection { margin-bottom: 48px; }
   .observatory :is(.detail-page-indicators,.detail-page-editorial) .collapsible-subsection-header { align-items: flex-start; }
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid { grid-template-columns: 1fr; }
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary { min-height: 170px; }
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid { grid-template-columns: 1fr; }
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid > .panel:first-child:nth-last-child(n+3) { grid-column: auto; }
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid > .panel:first-child:nth-last-child(n+3) .panel-chart { height: 360px; }
-  .observatory .detail-page-section .regional-summary-grid { grid-template-columns: 1fr; }
-  .observatory .detail-page-section .alert-card.summary { border-right: 0; border-bottom: 1px solid var(--border); }
   .observatory .regional-signal-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; }
 }
 @media(prefers-reduced-motion: reduce) { .observatory *, .observatory *::before, .observatory *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
@@ -377,20 +182,15 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .sidebar-brand { background: transparent; border: 0; }
 .observatory .app-shell { background: var(--bg); }
 .observatory .sidebar-brand strong { background: none; -webkit-text-fill-color: var(--text); color: var(--text); }
-[data-theme="dark"] .observatory .ai-summary-label-row .alert-kicker { background: none; color: var(--accent); }
 .observatory .overview-hero-main { gap: 14px; }
 .observatory .dashboard-view:not(.dashboard-view-overview) .dashboard-page-header { min-height: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .observatory .dashboard-view:not(.dashboard-view-overview) .topbar-brand h1 { font: 650 clamp(26px,2.6vw,38px)/1.15 var(--font-display); letter-spacing: -.035em; max-width: none; }
 .observatory .dashboard-view:not(.dashboard-view-overview) .dashboard-page-header::before { display: none; }
-.observatory .detail-page-section .charts-grid { background: none; border: 0; box-shadow: none; }
-.observatory .detail-page-section .alert-card.summary .alert-meta-chip { background: none; border: 0; color: var(--muted); padding: 0; }
-.observatory .detail-page-section .alert-card.summary .alert-kicker { background: none; color: var(--muted); padding: 0; }
 .observatory .overview-enso-with-link { display: flex; flex-direction: column; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
 .observatory .overview-enso-with-link .enso-outlook-card { border: 0; flex: 1; min-height: 0; }
 .observatory .overview-enso-with-link > button { align-self: flex-start; margin: 0 24px 14px; }
 .observatory .outlook-details-link { order: 10; margin-top: auto; align-self: flex-start; }
 .observatory .overview-secondary-grid .outlook-card-copy { display: flex; flex-direction: column; }
-.observatory .detail-page-section .panel-chart-wrap { width: auto; height: auto; max-height: none; min-height: 0; padding: 0; }
 
 /* Final overview hierarchy and card rhythm. */
 .observatory .overview-hero {
@@ -518,12 +318,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 }
 .observatory .overview-nino-anomaly { min-height: 520px; }
 .observatory .overview-nino-anomaly .panel { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.observatory .overview-nino-anomaly .panel-header { display: block; padding: 24px 24px 0; border: 0; }
-.observatory .overview-page .overview-nino-anomaly .panel-header h2 { margin: 0; color: var(--text); font: 650 18px/1.25 var(--font-display); letter-spacing: -.025em; }
-.observatory .overview-nino-anomaly .panel-status-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin: 12px 0 0; color: var(--muted); font: 12.5px/1.4 var(--font-sans); }
-.observatory .overview-nino-anomaly .panel-status-line > span + span::before { margin: 0 6px; color: color-mix(in srgb, var(--muted) 60%, transparent); content: "·"; }
-.observatory .overview-nino-anomaly .panel-chart-wrap { position: relative; flex: 1 1 auto; height: auto; min-height: 340px; margin: 8px 8px 0; padding: 0; border: 0; border-radius: 0; }
-.observatory .overview-nino-anomaly .panel-chart { position: absolute; inset: 0; width: auto; height: auto; }
 .observatory .overview-nino-anomaly > button { align-self: flex-start; margin: 4px 24px 18px; }
 .observatory .overview-page .overview-nino-anomaly.is-linked-card { --hover-accent: var(--domain-ocean); }
 @media(min-width: 901px) {
@@ -867,15 +661,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   padding-top: 14px;
 }
 
-.observatory .overview-status-footer .overview-footer-credit {
-  margin-right: auto;
-  color: color-mix(in srgb, var(--text) 82%, var(--muted));
-}
-
-.observatory .dashboard-status-footer {
-  margin-top: 20px;
-}
-
 @media(max-width: 1180px) {
   .observatory .overview-secondary-grid .enso-outlook-card-editorial,
   .observatory .overview-secondary-grid .overview-projection-card.outlook-featured {
@@ -897,15 +682,9 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   .observatory .overview-secondary-grid .outlook-main-value {
     font-size: 44px;
   }
-
-  .observatory .overview-status-footer .overview-footer-credit {
-    flex-basis: 100%;
-  }
 }
 
 /* Editorial detail pages: Projections and Data share the Climate system hierarchy. */
-.observatory .detail-page-projections { --indicator-accent: var(--domain-temperature); }
-.observatory .detail-page-sources { --indicator-accent: var(--accent); display: block; }
 .observatory .detail-page-editorial .collapsible-subsection-header {
   display: flex;
   align-items: end;
@@ -913,351 +692,13 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   gap: 24px;
 }
 .observatory .detail-page-editorial .subsection-source-link { flex-shrink: 0; min-height: 0; white-space: nowrap; }
-.observatory .detail-page-editorial .charts-grid > .panel:only-child { grid-column: 1/-1; }
-.observatory .detail-page-editorial .charts-grid > .panel:only-child .panel-chart { height: 420px; }
-.observatory .detail-page-editorial .alert-card.summary .alert-meta a.alert-meta-chip {
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-}
-.observatory .detail-page-editorial .alert-card.summary .alert-meta a.alert-meta-chip:hover { text-decoration: underline; }
-
-/* Variability: phase-aware index cards. */
-.observatory .variability-index-card { --phase-color: color-mix(in srgb, var(--text) 72%, var(--muted)); }
-.observatory .variability-index-card.phase-tone-warm { --phase-color: var(--domain-temperature); }
-.observatory .variability-index-card.phase-tone-cool { --phase-color: var(--domain-ocean); }
-.observatory .detail-page-indicators .alert-card.summary.variability-index-card::after { background: var(--phase-color); }
-.observatory .detail-page-indicators .alert-card.summary.variability-index-card .alert-emphasis {
-  margin-bottom: 8px;
-  color: var(--phase-color);
-}
-.observatory .variability-phase-label {
-  align-self: flex-start;
-  margin-bottom: 10px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--phase-color) 13%, transparent);
-  color: var(--phase-color);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .02em;
-}
-.observatory .variability-index-card > p:not(.alert-emphasis) { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
-.observatory .variability-synopsis {
-  margin: 0 0 22px;
-  padding: 14px 20px;
-  border-left: 2px solid var(--indicator-accent);
-  border-radius: 0 10px 10px 0;
-  background: var(--panel);
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.65;
-}
-.observatory .variability-synopsis > span {
-  display: block;
-  margin-bottom: 3px;
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-/* Projections: compact interval track inside the outlook stat strip. */
-
-/* Projections: tipping thresholds on one shared warming axis. */
-.observatory .tipping-ladder-panel { padding-bottom: 20px; }
-.observatory .tipping-ladder {
-  display: grid;
-  margin: 0;
-  padding: 0 24px;
-  list-style: none;
-}
-.observatory :is(.tipping-ladder-row, .tipping-ladder-axis) {
-  display: grid;
-  grid-template-columns: minmax(170px, 250px) minmax(0, 1fr) 92px;
-  gap: 0 24px;
-  align-items: stretch;
-}
-.observatory .tipping-ladder-axis { border-bottom: 1px solid var(--border); }
-.observatory .tipping-ladder-scale { position: relative; height: 40px; }
-.observatory .tipping-ladder-scale > span {
-  position: absolute;
-  bottom: 8px;
-  color: var(--muted);
-  font-size: 10px;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-.observatory .tipping-ladder-scale::after {
-  position: absolute;
-  top: 18px;
-  bottom: -1px;
-  left: var(--tipping-now);
-  width: 2px;
-  margin-left: -1px;
-  background: var(--domain-temperature);
-  content: "";
-}
-.observatory .tipping-ladder-now-label {
-  position: absolute;
-  top: 0;
-  left: var(--tipping-now);
-  color: var(--domain-temperature);
-  font: 700 10px/1.4 var(--font-sans);
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  padding-right: 5px;
-  transform: translateX(-100%);
-}
-.observatory .tipping-ladder-row {
-  --range-color: color-mix(in srgb, var(--muted) 26%, transparent);
-  --central-color: var(--muted);
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-}
-.observatory .tipping-ladder-row:last-child { border-bottom: 0; }
-.observatory .state-below { --range-color: color-mix(in srgb, var(--muted) 26%, transparent); --central-color: var(--muted); }
-.observatory .state-possible { --range-color: color-mix(in srgb, var(--domain-forcing) 48%, transparent); --central-color: var(--domain-forcing); }
-.observatory .state-likely { --range-color: color-mix(in srgb, var(--domain-temperature) 48%, transparent); --central-color: var(--domain-temperature); }
-.observatory .tipping-ladder-label { display: grid; gap: 2px; align-content: center; padding: 11px 0; min-width: 0; }
-.observatory .tipping-ladder-label strong { color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.3; }
-.observatory .tipping-ladder-label span { color: var(--muted); font-size: 11px; }
-.observatory .tipping-ladder-track { position: relative; min-height: 44px; }
-.observatory .tipping-ladder-guide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px dashed color-mix(in srgb, var(--muted) 38%, transparent);
-}
-.observatory .tipping-ladder-range {
-  position: absolute;
-  top: 50%;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--range-color);
-  transform: translateY(-50%);
-}
-.observatory .tipping-ladder-central {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  border: 3px solid var(--central-color);
-  border-radius: 50%;
-  background: var(--panel);
-  transform: translate(-50%, -50%);
-}
-.observatory .tipping-ladder-now {
-  position: absolute;
-  z-index: 3;
-  top: 0;
-  bottom: -1px;
-  left: var(--tipping-now);
-  width: 2px;
-  margin-left: -1px;
-  background: var(--domain-temperature);
-}
-.observatory .tipping-ladder-row:last-child .tipping-ladder-now { bottom: 0; }
-/* This year's own mean: a dashed companion to the solid long-term line. */
-.observatory .tipping-ladder-year {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  bottom: -1px;
-  left: var(--tipping-year);
-  width: 0;
-  border-left: 1px dashed color-mix(in srgb, var(--domain-temperature) 60%, transparent);
-}
-.observatory .tipping-ladder-row:last-child .tipping-ladder-year { bottom: 0; }
-.observatory .tipping-ladder-year-label {
-  position: absolute;
-  top: 0;
-  left: var(--tipping-year);
-  padding-left: 5px;
-  color: color-mix(in srgb, var(--domain-temperature) 75%, var(--muted));
-  font: 600 10px/1.4 var(--font-sans);
-  font-style: normal;
-  white-space: nowrap;
-}
-.observatory .tipping-ladder-value { display: grid; gap: 2px; align-content: center; justify-items: end; text-align: right; }
-.observatory .tipping-ladder-value strong { color: var(--text); font: 650 15px/1.2 var(--font-display); }
-.observatory :is(.state-possible, .state-likely) .tipping-ladder-value strong { color: var(--central-color); }
-.observatory .tipping-ladder-value small { color: var(--muted); font-size: 10px; }
-.observatory .tipping-ladder-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  padding: 16px 24px 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-.observatory .tipping-ladder-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.observatory .tipping-ladder-legend span::before {
-  width: 18px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--range-color);
-  content: "";
-}
 
 /* Data: status strip, search toolbar and source tables. */
-.observatory .detail-page-sources .alert-card.summary h2 { margin: 15px 0 8px; font-size: 21px; letter-spacing: -.02em; line-height: 1.25; }
-.observatory .detail-page-sources .alert-card.summary > p:not(.alert-emphasis) { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.observatory .detail-page-sources .alert-card.summary .alert-emphasis { margin-top: 12px; }
-.observatory .data-status-summary.live h2 { color: var(--accent); }
-.observatory .data-status-summary.sample h2 { color: var(--domain-forcing); }
-.observatory .data-freshness-breakdown { display: flex; gap: 22px; margin: 14px 0 14px; }
-.observatory .data-freshness-count { display: grid; gap: 3px; }
-.observatory .data-freshness-count strong { font: 500 30px/1 var(--font-display); letter-spacing: -.03em; }
-.observatory .data-freshness-count small { color: var(--muted); font-size: 11px; }
-.observatory .data-freshness-count.fresh strong { color: var(--accent); }
-.observatory .data-freshness-count.warning strong { color: var(--domain-forcing); }
-.observatory .data-freshness-count.stale strong { color: var(--domain-temperature); }
-.observatory .data-freshness-bar { display: flex; gap: 2px; height: 6px; margin-top: auto; overflow: hidden; border-radius: 999px; }
-.observatory .data-freshness-bar span.fresh { background: var(--accent); }
-.observatory .data-freshness-bar span.warning { background: var(--domain-forcing); }
-.observatory .data-freshness-bar span.stale { background: var(--domain-temperature); }
-.observatory .detail-page-sources .footer-warnings { margin-top: 18px; background: var(--panel); border: 1px solid var(--border); box-shadow: none; }
-.observatory .source-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin: 34px 0 28px;
-}
-.observatory .source-search { display: grid; flex: 1 1 320px; gap: 8px; max-width: 520px; margin: 0; color: var(--text); font-size: 13px; font-weight: 600; }
-.observatory .source-search input {
-  width: 100%;
-  min-height: 46px;
-  padding: 11px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-  font-weight: 400;
-}
-.observatory .source-search input:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px; border-color: var(--accent); }
-.observatory .source-result-count { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
-.observatory .source-group { margin-bottom: 40px; }
-.observatory .source-group-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-.observatory .source-group-header h2 { margin: 0; color: var(--text); font: 600 20px/1.3 var(--font-display); letter-spacing: -.02em; }
-.observatory .source-group-header span {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--overview-paper-soft);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-}
-.observatory .source-table {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 32px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.observatory .source-table li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-width: 0;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border);
-}
-.observatory .source-table a {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  color: var(--text);
-  text-decoration: none;
-}
-.observatory .source-table a strong { font: 600 14px/1.35 var(--font-display); }
-.observatory .source-table-provider { color: var(--muted); font-size: 12px; }
-.observatory .source-table-arrow { color: var(--accent); font-size: 12px; }
-.observatory .source-table a:hover strong { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-.observatory .source-table .freshness-chip { flex-shrink: 0; white-space: nowrap; }
-
-@media(max-width: 900px) {
-  .observatory .source-table { grid-template-columns: 1fr; }
-  .observatory :is(.tipping-ladder-row, .tipping-ladder-axis) { grid-template-columns: minmax(140px, 190px) minmax(0, 1fr) 76px; gap: 0 16px; }
-}
 @media(max-width: 600px) {
   .observatory .detail-page-editorial .collapsible-subsection-header { flex-direction: column; align-items: flex-start; gap: 6px; }
-  .observatory .tipping-ladder { padding: 0 16px; }
-  .observatory .tipping-ladder-axis { grid-template-columns: 1fr; }
-  .observatory .tipping-ladder-axis > span { display: none; }
-  .observatory .tipping-ladder-scale > span:first-child { transform: none; }
-  .observatory .tipping-ladder-scale > span:last-of-type { transform: translateX(-100%); }
-  .observatory .tipping-ladder-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; }
-  .observatory .tipping-ladder-label { grid-area: label; padding-bottom: 4px; }
-  .observatory .tipping-ladder-value { grid-area: value; }
-  .observatory .tipping-ladder-track { grid-area: track; min-height: 26px; margin-bottom: 8px; }
-  .observatory .tipping-ladder-legend { padding-inline: 16px; }
-  .observatory .source-table li { flex-direction: column; align-items: flex-start; gap: 8px; }
-}
-.observatory .detail-page-section .summary-cards-section { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-
-/* Stat strips: even wrapping, aligned values and clean dividers on every detail page. */
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid {
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid:has(> .alert-card:nth-child(5)) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid > .alert-card.summary {
-  border: 0;
-  box-shadow: 1px 0 0 var(--border), 0 1px 0 var(--border);
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .alert-card.summary .freshness-chip { max-width: 100%; white-space: normal; }
-@media(min-width: 601px) {
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid:has(> .alert-card:nth-child(2)) .alert-card.summary > h2:not(.forcing-gas-title) {
-    min-height: 3em;
-  }
-}
-
-/* Chart grids: never leave a lone half-width chart. */
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid > .panel:only-child,
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid > .panel:first-child:nth-last-child(even):nth-last-child(n+4) ~ .panel:last-child {
-  grid-column: 1/-1;
-}
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid > .panel:only-child .panel-chart,
-.observatory :is(.detail-page-indicators,.detail-page-editorial) .charts-grid > .panel:first-child:nth-last-child(even):nth-last-child(n+4) ~ .panel:last-child .panel-chart {
-  height: 420px;
 }
 
 /* Maps: side-by-side absolute and anomaly maps with the topic switch styled like Indicators. */
-.observatory .detail-page-maps { --indicator-accent: var(--domain-temperature); }
-.observatory .detail-page-maps .map-section-ocean { --indicator-accent: var(--domain-ocean); }
-/* The temperature map on top, its anomaly below, each at full width. */
-.observatory .detail-page-maps .maps-grid { grid-template-columns: minmax(0, 1fr); }
-.observatory .detail-page-maps .map-panel { border-top: 1px solid var(--border); }
-.observatory .detail-page-maps .map-panel:not(.panel-expanded):not(:fullscreen) .map-panel-image-wrap { width: auto; height: auto; min-height: 0; }
-
-@media(max-width: 1100px) {
-  .observatory .detail-page-maps .maps-grid { grid-template-columns: 1fr; }
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid:has(> .alert-card:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media(max-width: 600px) {
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid,
-  .observatory :is(.detail-page-indicators,.detail-page-editorial) .regional-summary-grid:has(> .alert-card:nth-child(5)) { grid-template-columns: 1fr; }
-}
-.observatory .detail-page-section .alert-card.summary h2 { max-width: none; }
 
 /* Overview polish. */
 .observatory .overview-card-header .overview-card-link { flex-shrink: 0; min-height: 0; white-space: nowrap; }
@@ -1317,13 +758,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 }
 .observatory .theme-cycle-button { color: var(--text); }
 .observatory .theme-cycle-label { display: none; }
-@media(max-width: 900px) {
-  .observatory .dashboard-sidebar .preferences-control { display: flex; width: 100%; }
-  .observatory .dashboard-sidebar .preferences-control .language-switch { flex: 1; }
-  .observatory .dashboard-sidebar .preferences-control .language-switch button { flex: 1; }
-  .observatory .dashboard-sidebar .theme-cycle-button { flex: 1; }
-  .observatory .theme-cycle-label { display: inline; letter-spacing: 0; }
-}
 
 /* Climate Reanalyzer maps rendered without their title band and page background. */
 .observatory .climate-map { margin: 0; }
@@ -1404,22 +838,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .planet-now-footer .text-link-button { min-height: 0; white-space: nowrap; }
 
 /* Maps page panels use the same processed map. */
-.observatory .detail-page-maps .map-panel:not(.panel-expanded):not(:fullscreen) .map-panel-image-wrap { padding: 4px 8px 0; border: 0; background: none; }
-.observatory .map-panel:is(.panel-expanded, :fullscreen) .map-panel-image-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: calc(100vh - 150px);
-  min-height: 0;
-  padding: 16px 0 8px;
-  overflow: hidden;
-  border: 0;
-  background: none;
-}
-.observatory .map-panel:is(.panel-expanded, :fullscreen) .climate-map {
-  width: min(100%, calc((100vh - 230px) * 1100 / 667));
-  margin: 0 auto;
-}
 
 @media(max-width: 600px) {
   .observatory .planet-now-card .climate-map { margin-right: -4px; margin-left: -4px; }
@@ -1429,8 +847,7 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 
 /* Overview card headers: one inset, one title style, one subtitle style, actions on the title line. */
 .observatory .overview-page :is(.overview-hero, .overview-card, .overview-ai-summary, .overview-metric-card):not(.enso-outlook-card) { padding: 24px; }
-.observatory .overview-page :is(.overview-hero-title, .overview-card-header h2, .outlook-title-row h2),
-.observatory .overview-page .ai-summary-label-row h2.alert-kicker {
+.observatory .overview-page :is(.overview-hero-title, .overview-card-header h2, .outlook-title-row h2) {
   margin: 0;
   color: var(--text);
   font: 650 18px/1.25 var(--font-display);
@@ -1438,8 +855,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   text-transform: none;
 }
 .observatory .overview-page .ai-summary-label-row { margin: 0; }
-.observatory .overview-page .ai-summary-label-row h2.alert-kicker { display: flex; align-items: center; gap: 8px; }
-.observatory .overview-page .ai-summary-label-row h2.alert-kicker svg { width: 16px; height: 16px; color: var(--accent); }
 .observatory .overview-page :is(.overview-hero-kicker, .outlook-title-row > div) { display: grid; gap: 4px; }
 .observatory .overview-page :is(.overview-hero-baseline, .outlook-title-row > div > span),
 .observatory .overview-page .overview-card-header p,
@@ -1469,94 +884,9 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .overview-page .planet-now-header .planet-now-switch { margin: -8px 0; }
 
 /* Full-screen toggle for chart and map panels. */
-.observatory .panel-header-actions { display: flex; align-items: center; justify-content: flex-end; }
-.observatory .panel-expand-control {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  min-width: 34px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font: 600 12px/1 var(--font-sans);
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-}
-.observatory .panel-expand-control::before { position: absolute; inset: -5px; content: ""; }
-.observatory .panel:hover .panel-expand-control { border-color: var(--border); background: var(--panel); }
-.observatory .panel-expand-control:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-  background: var(--overview-paper-soft);
-  color: var(--text);
-}
-.observatory .panel-expand-control:active { transform: translateY(1px); }
-.observatory .panel-expand-control:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.observatory .panel-expand-icon {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 200ms ease;
-}
-.observatory .panel-expand-control:not(.is-expanded):hover .panel-expand-icon { transform: scale(1.1); }
-.observatory .panel-expand-label {
-  max-width: 0;
-  overflow: hidden;
-  opacity: 0;
-  white-space: nowrap;
-  transition: max-width 220ms ease, opacity 160ms ease, margin 220ms ease;
-}
-.observatory .panel-expand-control:focus-visible .panel-expand-label,
-.observatory .panel-expand-control.is-expanded .panel-expand-label { max-width: 180px; margin-left: 7px; opacity: 1; }
-@media (hover: hover) {
-  .observatory .panel-expand-control:hover .panel-expand-label { max-width: 180px; margin-left: 7px; opacity: 1; }
-}
-.observatory .panel-expand-control.is-expanded {
-  height: 36px;
-  padding: 0 10px 0 11px;
-  border-color: var(--border);
-  background: var(--overview-paper-soft);
-  color: var(--text);
-}
-.observatory .panel-expand-kbd {
-  margin-left: 9px;
-  padding: 3px 5px 2px;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: var(--panel);
-  color: var(--muted);
-  font: 600 10px/1 var(--font-sans);
-}
-@media (hover: none) {
-  .observatory .panel-expand-kbd { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   .observatory :is(.panel-expand-control, .panel-expand-icon, .panel-expand-label) { transition: none; }
 }
-
-/* Expanded panels: fill the screen, dim the page behind the in-page fallback. */
-.observatory .panel.panel-expanded {
-  display: flex;
-  flex-direction: column;
-  background: var(--panel);
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg) 72%, transparent), 0 24px 60px rgba(2, 6, 23, .22);
-}
-.observatory .panel:is(.panel-expanded, :fullscreen) .panel-chart-wrap { flex: 1; height: auto; min-height: 0; }
-/* Grid rules set explicit chart heights; the expanded view must override all of them. */
-.observatory .panel.panel-expanded .panel-chart { height: calc(100vh - 200px) !important; }
-.observatory .panel:fullscreen .panel-chart { height: calc(100vh - 170px) !important; }
-/* Keep the full-screen control on the panel title line at every width. */
-.observatory .panel-header { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.observatory .panel-header-main { min-width: 0; }
-.observatory .panel-header-actions { flex-shrink: 0; align-self: flex-start; margin-top: -5px; }
 
 /* Scrubbable sparklines: crosshair, dot and readout on hover, touch-drag or arrow keys. */
 .observatory .sparkline-scrub {
@@ -1682,10 +1012,7 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .overview-page .is-linked-card .card-stretched-link:hover { background: none; }
 
 /* Consistency pass: one corner radius, one freshness tag, one micro-label style, one title weight. */
-.observatory .panel:not(.panel-expanded):not(:fullscreen),
-.observatory .detail-page-section :is(.regional-summary-grid, .footer-warnings),
-.observatory .tipping-ladder-panel { border-radius: 12px; }
-.observatory .variability-synopsis { border-radius: 0 12px 12px 0; }
+.observatory .panel:not(.panel-expanded):not(:fullscreen) { border-radius: 12px; }
 
 .observatory :is(.freshness-chip, .panel-freshness-chip) {
   display: inline-block;
@@ -1701,30 +1028,13 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   text-overflow: clip;
 }
 
-.observatory .detail-page-section .alert-card.summary .alert-kicker {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-
-.observatory .panel-header h2 { font-size: 18px; font-weight: 650; letter-spacing: -.025em; line-height: 1.25; }
-.observatory .detail-page-section .alert-card.summary h2:not(.forcing-gas-title) { font-weight: 650; }
-
 /* Planet Now caption: date folded into the meta line; a status tag only when the map is behind. */
 .observatory .planet-now-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 0; }
 .observatory .planet-now-meta > span + span::before { margin: 0 6px; color: color-mix(in srgb, var(--muted) 60%, transparent); content: "·"; }
-/* A date with a small freshness dot: green current, amber lagging, red stale (full label in the tooltip). */
-.observatory .status-date { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500; }
-.observatory .status-dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.observatory .status-date.tone-warning .status-dot { background: var(--domain-forcing); }
-.observatory .status-date.tone-stale .status-dot { background: var(--domain-temperature); }
 
 /* Cards whose whole surface navigates (click handled on the card, title is the keyboard link). */
 .observatory .overview-page .overview-temperature-trend-card.is-linked-card { --hover-accent: var(--domain-temperature); }
 .observatory .overview-page .is-clickable-card { cursor: pointer; }
-.observatory .overview-page .is-clickable-card .pathway-toggles { cursor: default; }
 .observatory .overview-page .card-title-link {
   padding: 0;
   border: 0;
@@ -1741,27 +1051,14 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
   outline-offset: 3px;
 }
 
-/* Mobile top bar and drawer controls use the site palette (the legacy styles assumed a dark bar). */
+/* The mobile top bar uses the site palette (the legacy styles assumed a dark bar). */
 @media (max-width: 900px) {
-  .observatory :is(.mobile-menu-button, .drawer-close-button) {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--panel);
-    color: var(--text);
-    box-shadow: none;
-    transition: border-color 160ms ease, background-color 160ms ease;
-  }
-  .observatory :is(.mobile-menu-button, .drawer-close-button):hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-    background: var(--overview-paper-soft);
-  }
-  .observatory :is(.mobile-menu-button, .drawer-close-button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .observatory .mobile-menu-button span { width: 18px; }
+  .observatory .mobile-menu-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .observatory .mobile-brand small { color: var(--muted); }
 }
 
 /* Legacy app.css turns the sidebar into a hidden drawer below 1020px, but the observatory layout keeps the
-   desktop top bar down to 901px; keep it visible there (the mobile bar and drawer take over at 900px). */
+   desktop top bar down to 901px; keep it visible there (the mobile bar and its menu take over at 900px). */
 @media (min-width: 901px) {
   .observatory .dashboard-sidebar { visibility: visible; }
   .observatory .dashboard-sidebar .sidebar-controls { width: auto; margin: 0; }
@@ -1776,7 +1073,6 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 /* Negative temperature anomalies read as cool everywhere: value (and mini chart) in ocean blue. */
 .observatory .overview-regional-signals .regional-signal.cool strong { color: var(--domain-ocean); }
 .observatory .overview-metric-card.is-negative-anomaly { --card-accent: var(--domain-ocean); }
-.observatory .detail-page-section .alert-card.summary.is-negative-anomaly .alert-emphasis { color: var(--domain-ocean); }
 
 /* AI summary footer: update date with a freshness dot and the source, styled like the Earth Now caption. */
 .observatory .overview-ai-summary .ai-summary-meta {
@@ -1793,48 +1089,16 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory .ai-summary-meta > span + span::before { margin: 0 6px; color: color-mix(in srgb, var(--muted) 60%, transparent); content: "·"; }
 
 /* Daily context charts (temperature and sea ice): headline value, comparison chips and chart controls above the plot. */
-.observatory .daily-context-intro { display: flex; flex-direction: column; gap: 14px; padding: 2px 22px 10px; }
-.observatory .daily-context-headline { min-width: 0; }
-.observatory .daily-context-kicker { margin: 0 0 2px; color: var(--muted); font-size: 12px; line-height: 1.4; }
-.observatory .daily-context-value { margin: 0; color: var(--text); font: 600 34px/1.05 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.observatory .daily-context-value small { margin-left: 3px; color: var(--muted); font-size: 16px; font-weight: 500; letter-spacing: 0; }
-.observatory .daily-context-value-loading { width: 6ch; height: .9em; vertical-align: middle; }
-.observatory .daily-context-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-.observatory .daily-context-chip { padding: 3px 9px; border-radius: 999px; background: var(--overview-paper-soft); color: var(--muted); font-size: 12px; font-weight: 550; line-height: 1.45; }
-.observatory .daily-context-chip.is-alert { background: color-mix(in srgb, var(--chip-accent, var(--domain-temperature)) 13%, transparent); color: var(--chip-accent, var(--domain-temperature)); }
-.observatory .daily-context-chip.is-calm { background: color-mix(in srgb, var(--domain-ocean) 14%, transparent); color: var(--domain-ocean); }
-.observatory .daily-context-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.observatory .daily-context-range { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--overview-paper-soft); }
-.observatory .daily-context-range button { min-height: 30px; padding: 4px 11px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.observatory .daily-context-range button:hover { color: var(--text); }
-.observatory .daily-context-range button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
-.observatory .daily-context-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
-.observatory .daily-context-normal-key { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 550; white-space: nowrap; }
-.observatory .daily-context-normal-key i { width: 14px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-ocean) 22%, transparent); }
-.observatory .daily-context-years { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.observatory .daily-context-years button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
-.observatory .daily-context-years button i { width: 12px; height: 3px; border-radius: 2px; }
-.observatory .daily-context-years button[aria-pressed="false"] { border-style: dashed; color: var(--muted); }
-.observatory .daily-context-years button[aria-pressed="false"] i { opacity: .25; }
-@media (pointer: coarse) {
-  .observatory .daily-context-range button { min-height: 40px; padding-inline: 14px; }
-  .observatory .daily-context-years button { min-height: 40px; padding-inline: 13px; }
-}
 @media (max-width: 600px) {
-  .observatory .daily-context-value { font-size: 30px; }
   .observatory :is(.daily-context-legend, .daily-context-years) { justify-content: flex-start; }
 }
-.observatory .trend-context-key i { width: 14px; height: 10px; border-radius: 2px; box-shadow: none; }
 
 /* Indicators navigation: a sticky side rail on wide screens, a sticky
    location bar with a jump sheet below that (components/IndicatorNavigator). */
 /* "clip" keeps the section's clipping without becoming a scroll container, which would stop the navigation sticking. */
-.observatory :is(#climate-system, #energy-system, #projections, #maps) { overflow: clip; scroll-margin-top: var(--app-header-height, 76px); }
+.observatory #climate-system { overflow: clip; scroll-margin-top: var(--app-header-height, 76px); }
 /* The layout wrapper is a grid item of the section: without min-width: 0 it grows to its widest chart. */
 .observatory :is(.indicators-layout, .indicators-main) { min-width: 0; }
-.observatory :is(.detail-page-indicators, .detail-page-energy, .detail-page-projections, .detail-page-maps) [data-toc-anchor] { scroll-margin-top: calc(var(--app-header-height, 76px) + 16px); }
-.observatory .detail-page-indicators .indicator-topic-navigation { scrollbar-width: none; }
-.observatory .detail-page-indicators .indicator-topic-navigation::-webkit-scrollbar { display: none; }
 .observatory :is(.indicator-rail, .indicator-locator, .indicator-sheet) { --topic-accent: var(--domain-temperature); }
 .observatory :is(.indicator-nav-topic, .indicator-locator, .indicator-sheet-topics button).topic-regions { --topic-accent: #e78a78; }
 .observatory :is(.indicator-nav-topic, .indicator-locator, .indicator-sheet-topics button).topic-oceans { --topic-accent: var(--domain-ocean); }
@@ -1842,275 +1106,10 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 .observatory :is(.indicator-nav-topic, .indicator-locator, .indicator-sheet-topics button).topic-energy-imbalance { --topic-accent: var(--domain-forcing); }
 .observatory :is(.indicator-nav-topic, .indicator-locator, .indicator-sheet-topics button).topic-forcing { --topic-accent: var(--domain-forcing); }
 .observatory :is(.indicator-nav-topic, .indicator-locator, .indicator-sheet-topics button):is(.topic-enso, .topic-circulation) { --topic-accent: var(--domain-ocean); }
-.observatory .indicator-sheet { --topic-accent: var(--indicator-accent); }
 .observatory :is(.indicator-rail, .indicator-sheet) ul { margin: 0; padding: 0; list-style: none; }
 .observatory :is(.indicator-rail, .indicator-sheet, .indicator-locator) button { font-family: inherit; cursor: pointer; }
 
-/* Side rail */
-.observatory .indicator-rail {
-  position: sticky;
-  top: calc(var(--app-header-height, 76px) + 16px);
-  max-height: calc(100vh - var(--app-header-height, 76px) - 32px);
-  overflow-y: auto;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
-  scrollbar-width: thin;
-}
-/* Topics read as the rail's headings: larger, heavier, divided by hairlines. */
-.observatory .indicator-nav-topic + .indicator-nav-topic { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
-/* Group headings (State of the climate, Drivers, Natural variability) take the divider's place. */
-.observatory .indicator-nav-topic.starts-group { border-top: 0; }
-.observatory .indicator-nav-topic.starts-group:not(:first-child) { margin-top: 14px; padding-top: 0; }
-.observatory .indicator-nav-group {
-  margin: 0; padding: 8px 12px 6px; color: var(--muted);
-  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-}
-.observatory .indicator-nav-topic.starts-group:not(:first-child) .indicator-nav-group { padding-top: 12px; border-top: 1px solid var(--border); }
-.observatory .indicator-sheet-topics button.starts-group { margin-left: 10px; }
-.observatory .indicator-nav-topic-button {
-  display: flex; align-items: center; gap: 11px; width: 100%;
-  padding: 11px 12px; border: 0; border-radius: 8px; background: transparent;
-  color: var(--text); font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: -.015em; text-align: left;
-}
-.observatory .indicator-nav-topic-button:hover { background: var(--overview-paper-soft); }
-.observatory .indicator-nav-topic.is-active > .indicator-nav-topic-button { background: color-mix(in srgb, var(--topic-accent) 12%, transparent); color: var(--topic-accent); }
-.observatory .indicator-nav-topic-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--topic-accent); }
-.observatory .indicator-nav-topic-count {
-  margin-left: auto; min-width: 24px; padding: 1px 7px; border-radius: 999px; background: var(--overview-paper-soft);
-  color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-align: center; font-variant-numeric: tabular-nums;
-}
-.observatory .indicator-nav-topic.is-active .indicator-nav-topic-count { background: color-mix(in srgb, var(--topic-accent) 16%, transparent); color: var(--topic-accent); }
-.observatory .indicator-rail .indicator-nav-sections { margin: 4px 0 8px; }
-.observatory .indicator-nav-section-title {
-  display: block; width: 100%; padding: 10px 10px 4px; border: 0; background: transparent; text-align: left;
-  color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-}
-.observatory .indicator-nav-section.is-current > .indicator-nav-section-title { color: var(--text); }
-.observatory .indicator-nav-chart {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; width: 100%;
-  padding: 6px 10px 6px 12px; border: 0; border-left: 2px solid transparent; border-radius: 0 6px 6px 0;
-  background: transparent; color: var(--muted); font-size: 13px; text-align: left;
-}
-.observatory .indicator-nav-chart:hover { background: var(--overview-paper-soft); color: var(--text); }
-.observatory .indicator-nav-chart.is-current { border-left-color: var(--topic-accent); background: color-mix(in srgb, var(--topic-accent) 8%, transparent); color: var(--text); }
-.observatory .indicator-nav-chart-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
-.observatory .indicator-nav-chart-value { padding-top: 1px; color: var(--text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-/* Location bar and jump sheet */
-.observatory .indicator-locator { position: sticky; top: calc(var(--app-header-height, 64px) + 8px); z-index: 40; margin: -30px 0 32px; }
-/* Projections has no topic tabs above the bar to tuck it under. */
-.observatory :is(.detail-page-energy, .detail-page-projections, .detail-page-maps) .indicator-locator { margin-top: 0; }
-.observatory .indicator-locator-bar {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 16px;
-  border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 14px; text-align: left;
-  background: color-mix(in srgb, var(--panel) 86%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
-  box-shadow: 0 10px 26px rgba(2, 6, 23, .08);
-}
-.observatory .indicator-locator-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.observatory .indicator-locator-text strong { color: var(--text); font-weight: 650; }
-.observatory .indicator-locator-chevron { flex: 0 0 auto; width: 8px; height: 8px; margin: -4px 4px 0 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
-.observatory .indicator-sheet-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, .38); }
-.observatory .indicator-sheet {
-  position: fixed; z-index: 91; left: 12px; right: 12px; bottom: 12px; max-height: min(78vh, 680px); overflow-y: auto;
-  padding: 10px 8px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--panel);
-  box-shadow: 0 24px 60px rgba(2, 6, 23, .28);
-}
-@media (min-width: 640px) { .observatory .indicator-sheet { left: 50%; right: auto; width: min(560px, calc(100vw - 24px)); transform: translateX(-50%); } }
-.observatory .indicator-sheet-header { position: sticky; top: -10px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -10px -8px 4px; padding: 10px 8px 8px; background: var(--panel); border-bottom: 1px solid var(--border); }
-.observatory .indicator-sheet-topics { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.observatory .indicator-sheet-topics::-webkit-scrollbar { display: none; }
-.observatory .indicator-sheet-topics button { flex: 0 0 auto; min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.observatory .indicator-sheet-topics button[aria-pressed="true"] { border-color: transparent; background: var(--topic-accent); color: var(--bg); }
-.observatory .indicator-sheet-title { display: flex; flex: 1 1 auto; align-items: center; gap: 10px; min-width: 0; margin: 0; padding: 0 8px; color: var(--text); font: 700 16px/1.3 var(--font-display); letter-spacing: -.015em; }
-.observatory .indicator-sheet-close { flex: 0 0 auto; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 50%; background: transparent; color: var(--text); font-size: 22px; line-height: 1; }
-.observatory .indicator-sheet .indicator-nav-chart { min-height: 44px; align-items: center; }
-.observatory .indicator-sheet .indicator-nav-chart-value { padding-top: 0; }
-
-@media (min-width: 1200px) {
-  .observatory .indicators-layout { display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: 0 32px; align-items: start; }
-  .observatory .detail-page-indicators .indicator-topic-navigation,
-  .observatory .indicator-locator { display: none; }
-}
-@media (max-width: 1199px) {
-  .observatory .indicator-rail { display: none; }
-  .observatory :is(.detail-page-indicators, .detail-page-energy, .detail-page-projections, .detail-page-maps) [data-toc-anchor] { scroll-margin-top: calc(var(--app-header-height, 64px) + 72px); }
-}
-
-/* Chart cards side by side share one height: when one card's headline or
-   controls wrap onto an extra line, its neighbour's chart grows to match
-   instead of leaving the cards uneven. Avoids :has() so older Safari gets it
-   too; map cards keep their own sizing. */
-.observatory .charts-grid:not(.maps-grid) { align-items: stretch; }
-.observatory .charts-grid:not(.maps-grid) > .panel { display: flex; flex-direction: column; }
-.observatory .charts-grid:not(.maps-grid) > .panel > .panel-chart-wrap { flex: 1 1 auto; display: flex; flex-direction: column; }
-.observatory .charts-grid:not(.maps-grid) > .panel > .panel-chart-wrap > .panel-chart { flex: 1 1 auto; }
-
-/* Full-width chart rows (e.g. temperature anomalies): one column, every chart at the tall height. */
-.observatory .detail-page-indicators .charts-grid.climate-grid-single { grid-template-columns: minmax(0, 1fr); }
-.observatory .detail-page-indicators .charts-grid.climate-grid-single > .panel .panel-chart { height: 420px; }
-@media (max-width: 900px) { .observatory .detail-page-indicators .charts-grid.climate-grid-single > .panel .panel-chart { height: 360px; } }
-
-/* Warming pathways: toggles carry each pathway's 2100 value; hovering one focuses its line. */
-.observatory .pathway-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
-.observatory .pathway-toggles button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  padding: 3px 11px;
-  border: 1px solid color-mix(in srgb, var(--pathway-color) 40%, var(--border));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--pathway-color) 7%, transparent);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.observatory .pathway-toggles button i { width: 12px; height: 3px; border-radius: 2px; background: var(--pathway-color); }
-.observatory .pathway-toggles button strong { color: var(--pathway-color); font-weight: 700; }
-.observatory .pathway-toggles button:hover { border-color: var(--pathway-color); }
-.observatory .pathway-toggles button:focus-visible { outline: 2px solid var(--pathway-color); outline-offset: 2px; }
-.observatory .pathway-toggles button[aria-pressed="false"] { border-style: dashed; border-color: var(--border); background: transparent; color: var(--muted); }
-.observatory .pathway-toggles button[aria-pressed="false"] i { opacity: .25; }
-.observatory .pathway-toggles button[aria-pressed="false"] strong { color: var(--muted); }
-.observatory .long-range-temperature-chart .daily-context-intro { padding-inline: 0; }
-@media (max-width: 720px) {
-  .observatory .pathway-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-  /* Label over value, so long names (and Hungarian ones) fit two to a row. */
-  .observatory .pathway-toggles button {
-    display: grid;
-    grid-template-columns: 12px minmax(0, 1fr);
-    gap: 1px 7px;
-    min-width: 0;
-    min-height: 48px;
-    padding: 6px 12px;
-    border-radius: 10px;
-    text-align: left;
-    line-height: 1.25;
-  }
-  .observatory .pathway-toggles button strong { grid-column: 2; white-space: nowrap; }
-}
-
 /* Tipping ladder in the chart-panel language: headline and chips, an order toggle, details on hover. */
-.observatory .tipping-ladder-panel .tipping-ladder-legend { padding: 0; }
-.observatory .tipping-ladder-row { position: relative; outline: none; }
-.observatory .tipping-ladder-row:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--overview-paper-soft) 70%, transparent); }
-.observatory .tipping-ladder-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
-.observatory .tipping-ladder-tip {
-  position: absolute;
-  z-index: 10;
-  top: calc(100% - 6px);
-  left: 0;
-  display: none;
-  gap: 3px;
-  width: max-content;
-  max-width: min(360px, 80vw);
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: 0 10px 24px rgba(2, 6, 23, .16);
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.45;
-  pointer-events: none;
-}
-.observatory .tipping-ladder-tip strong { color: var(--text); font-weight: 650; }
-.observatory .tipping-ladder-tip-state { color: var(--central-color); font-weight: 600; }
-.observatory .tipping-ladder-row:is(:hover, :focus-visible) .tipping-ladder-tip { display: grid; }
-.observatory .tipping-ladder-group {
-  padding: 18px 0 6px;
-  border-bottom: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-.observatory .tipping-ladder-axis-note { align-self: end; padding-bottom: 8px; color: var(--muted); font-size: 10px; text-align: right; }
-.observatory .tipping-ladder-pathway {
-  position: absolute;
-  z-index: 2;
-  bottom: -1px;
-  width: 0;
-  height: 0;
-  border-right: 5px solid transparent;
-  border-bottom: 7px solid var(--pathway-color);
-  border-left: 5px solid transparent;
-  transform: translateX(-50%);
-}
-.observatory .tipping-ladder-pathway-key {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  padding: 16px 24px 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-.observatory .tipping-ladder-pathway-key span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
-.observatory .tipping-ladder-pathway-key i {
-  width: 0;
-  height: 0;
-  border-right: 5px solid transparent;
-  border-bottom: 7px solid var(--pathway-color);
-  border-left: 5px solid transparent;
-}
-.observatory .tipping-ladder-band-key { margin-left: auto; }
-@media (max-width: 720px) {
-  .observatory .tipping-ladder-group { padding-inline: 0; }
-  .observatory .tipping-ladder-pathway-key { padding-inline: 16px; }
-  .observatory .tipping-ladder-band-key { margin-left: 0; }
-  .observatory .tipping-ladder-tip { left: 0; }
-}
-
-/* Energy system: the same editorial page structure as Maps and Projections. */
-.observatory .dashboard-view-energy-system { --view-accent: var(--domain-forcing); }
-.observatory .detail-page-energy { --indicator-accent: var(--domain-forcing); }
-.observatory .detail-page-energy .section-content { gap: 16px; }
-.observatory .detail-page-energy .energy-summary-grid .alert-card.summary p:not(.alert-emphasis) { margin: 0 0 4px; color: var(--muted); }
-.observatory .detail-page-energy .energy-unavailable { margin: 0; color: var(--muted); }
-@media(max-width: 600px) {
-}
-
-/* Paks: the four units as compact tiles under the headline, each with a thin meter in the chart's nuclear colour. */
-.observatory .detail-page-energy .paks-units {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.observatory .detail-page-energy .paks-units li {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.observatory .detail-page-energy .paks-unit-name { color: var(--muted); font-size: 12px; font-weight: 550; }
-.observatory .detail-page-energy .paks-unit-value { color: var(--text); font: 600 15px/1.3 var(--font-display); font-variant-numeric: tabular-nums; }
-.observatory .detail-page-energy .paks-units li.offline .paks-unit-value { color: var(--muted); font-weight: 500; }
-.observatory .detail-page-energy .paks-unit-meter {
-  position: relative;
-  height: 4px;
-  margin-top: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--muted) 16%, transparent);
-}
-.observatory .detail-page-energy .paks-unit-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--paks-unit-color); }
-.observatory .detail-page-energy .paks-cross-check { flex: 1 1 320px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.observatory .detail-page-energy .paks-cross-check a { color: var(--accent); font-weight: 550; }
-@media(max-width: 600px) {
-  .observatory .detail-page-energy .paks-units { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 /* Overview ENSO card: season-by-season probabilities from the CPC table. */
 .observatory {
@@ -2240,93 +1239,4 @@ body, [data-theme="dark"] body { background: var(--bg); color: var(--text); }
 }
 .observatory .enso-season-insight strong { font-weight: 650; }
 
-/* Overview year-end outlook card: the record race in plain arithmetic. */
-.observatory .overview-secondary-grid .year-end-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.observatory .year-end-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.observatory .year-end-figures > div { display: grid; gap: 6px; }
-.observatory .year-end-label {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .1em;
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-.observatory .year-end-value {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: clamp(28px, 2.6vw, 36px);
-  font-weight: 650;
-  letter-spacing: -.045em;
-  line-height: 1;
-  white-space: nowrap;
-}
-.observatory .year-end-value.is-projected { color: var(--domain-temperature); }
-.observatory .year-end-callout {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--domain-temperature) 9%, var(--panel));
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.observatory .year-end-callout strong { font-weight: 650; }
-.observatory .year-end-callout .year-end-pace { color: var(--domain-temperature); }
-.observatory .year-end-chart { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; min-height: 0; margin: 0; }
-.observatory .year-end-chart figcaption {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-.observatory .year-end-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.observatory .year-end-grid { stroke: var(--overview-paper-soft); stroke-width: 1; }
-.observatory .year-end-axis { fill: var(--muted); font: 10px var(--font-sans); }
-.observatory .year-end-bar { fill: color-mix(in srgb, var(--domain-temperature) 35%, var(--panel)); }
-.observatory .year-end-bar.is-above-record { fill: color-mix(in srgb, var(--domain-temperature) 75%, var(--panel)); }
-.observatory .year-end-bar.is-above-pace { fill: var(--domain-temperature); }
-.observatory .year-end-bar.is-needed {
-  fill: var(--panel);
-  stroke: var(--domain-temperature);
-  stroke-dasharray: 3 2;
-  stroke-width: 1.25;
-}
-.observatory .year-end-needed-line { stroke: var(--domain-temperature); stroke-dasharray: 4 3; stroke-width: 1.25; }
-.observatory .year-end-needed-label { fill: var(--domain-temperature); font: 600 10px var(--font-sans); }
-.observatory .year-end-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.observatory .year-end-stats > div { display: grid; gap: 2px; }
-.observatory .year-end-stats > div + div { padding-left: 14px; border-left: 1px solid var(--border); }
-.observatory .year-end-stats strong { color: var(--text); font-family: var(--font-display); font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
-.observatory .year-end-stats span { color: var(--muted); font-size: 11px; line-height: 1.35; }
-.observatory .overview-secondary-grid .year-end-card .outlook-details-link { margin-top: auto; padding-top: 0; }
-
 /* Projections page: the record race beside its monthly chart. */
-.observatory .year-end-race-body {
-  display: grid;
-  grid-template-areas: "callout chart" "stats chart";
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-  grid-template-rows: auto 1fr;
-  gap: 16px 28px;
-  padding: 0 22px 22px;
-}
-.observatory .year-end-race-body .year-end-callout { grid-area: callout; align-self: start; font-size: 13px; }
-.observatory .year-end-race-body .year-end-chart { grid-area: chart; }
-.observatory .year-end-race-body .year-end-stats { grid-area: stats; align-self: end; }
-@media(max-width: 760px) {
-  .observatory .year-end-race-body {
-    grid-template-areas: "callout" "chart" "stats";
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-  }
-}

@@ -1,7 +1,5 @@
 /**
- * Chart colours for the dashboard's topic domains. These mirror the
- * --domain-* CSS variables in styles/observatory.css (light and dark), so a
- * single-series chart always matches its topic's cards and accents.
+ * Chart colours for the Climate system page's topic domains, light and dark.
  *
  * Charts where the sign carries meaning use the diverging pair instead:
  * warm / loss in the temperature red, cool / gain in the ocean blue.
@@ -10,10 +8,10 @@
 export type ChartDomain = "temperature" | "ocean" | "ice" | "forcing";
 
 const DOMAIN_COLORS: Record<ChartDomain, { light: string; dark: string }> = {
-  temperature: { light: "#c54c40", dark: "#f28273" },
-  ocean: { light: "#26769c", dark: "#7ab9dc" },
-  ice: { light: "#25827d", dark: "#89cfc2" },
-  forcing: { light: "#976718", dark: "#e9b75f" },
+  temperature: { light: "#d42a1e", dark: "#ff7a55" },
+  ocean: { light: "#3353cf", dark: "#8fa6ff" },
+  ice: { light: "#0f7f93", dark: "#5cc8d6" },
+  forcing: { light: "#b4500b", dark: "#ffb454" },
 };
 
 export function domainColor(domain: ChartDomain, dark: boolean): string {

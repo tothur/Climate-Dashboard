@@ -1,0 +1,132 @@
+/*
+ * Energy system. Ground, type and the measured/projected edge come from the
+ * Overview (overview.css); this file holds only what is this page's.
+ * The source colours were checked for colour-blind readers on both grounds.
+ */
+.observatory[data-view="energy-system"] {
+  --power-nuclear: #5546c8; --power-fossil: #d2452b; --power-renewable: #138a78; --power-solar: #e79a12; --power-other: #77768c;
+  --power-import: #8f91c4; --power-used: var(--ink); --power-difference: #a9a8bd;
+}
+[data-theme="dark"] .observatory[data-view="energy-system"] {
+  --power-nuclear: #8f84ff; --power-fossil: #e8603f; --power-renewable: #2fae97; --power-solar: #bd8a20; --power-other: #8b8aa6;
+  --power-import: #7a78bd; --power-used: var(--ink); --power-difference: #66648a;
+}
+
+/* ---------- the day ---------- */
+.observatory .ov .is-day {
+  padding-bottom: 36px;
+
+  & .ov-measured { display: flex; flex-direction: column; padding-top: 112px; }
+  & .ov-pane-title { padding: 0; }
+  & .ov-power { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px clamp(28px, 3.6vw, 64px); margin: 44px 0 14px; }
+  & .ov-power dt { font-weight: 600; }
+  & .ov-power dd { margin: 0; }
+  & .ov-power .ov-number { margin: 2px 0 4px; color: var(--ink); font-size: clamp(30px, 3vw, 52px); }
+  & .ov-power .is-used .ov-number { color: var(--hot); font-size: clamp(48px, 5.6vw, 96px); line-height: 1; }
+  & .ov-late { max-width: 52ch; margin-top: 10px; }
+  & .ov-measured h3 { margin-top: auto; padding-top: 48px; }
+  & .ov-projected { padding-top: clamp(232px, 17.5vw, 330px); }
+  & .ov-projected h2 { font-size: 19px; font-weight: 650; }
+  & .ov-projected .ov-number { color: var(--hot-night); font-size: clamp(40px, 4.4vw, 76px); }
+  & .ov-projected h3 { margin-top: 34px; }
+}
+.observatory .ov .ov-mix-key {
+  display: flex; flex-wrap: wrap; gap: 8px 26px; max-width: var(--edge); margin: 0; padding: 18px 40px 0 var(--margin); list-style: none; color: var(--ink-2); font-size: 15px;
+
+  & li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  & i { width: 14px; height: 14px; border-radius: 4px; }
+  & .is-import { background: repeating-linear-gradient(45deg, var(--power-import) 0 3px, color-mix(in srgb, var(--power-import) 35%, transparent) 3px 6px); }
+  & b { color: var(--ink); font-weight: 650; }
+}
+.observatory .ov .ov-chart.is-power {
+  & .ov-band { stroke: var(--day); stroke-width: 1.5; }
+  & .ov-band-label { fill: #fff; font-size: calc(17px * var(--chart-text, 1)); font-weight: 650; pointer-events: none; }
+  & .ov-band-label.is-import { fill: var(--ink); paint-order: stroke; stroke: var(--day); stroke-width: 5px; stroke-linejoin: round; }
+  & .ov-ahead { fill: none; stroke: var(--on-night); stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 9 6; }
+  & .ov-ahead.is-estimate { stroke: var(--on-night-2); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; }
+  & .ov-present { stroke: var(--on-night); stroke-width: 2; }
+  & .ov-midnight { stroke: rgb(255 255 255 / .28); }
+
+  & .ov-flow-band { opacity: .5; transition: opacity .2s; }
+  & .is-used .ov-flow-band { opacity: .16; }
+  & .is-difference .ov-flow-band { opacity: .4; }
+  & .ov-flow:hover .ov-flow-band { opacity: .82; }
+  & .is-used:hover .ov-flow-band { opacity: .28; }
+  & .ov-flow-grid { fill: var(--ink); }
+  & .ov-flow-lead { fill: none; stroke: var(--ink-2); opacity: .5; }
+  & .ov-flow text { font-size: calc(17px * var(--chart-text, 1)); }
+  & .ov-flow-value { font-weight: 650; }
+  & .is-difference text { fill: var(--ink-2); }
+  & .ov-flow .ov-flow-used { font-weight: 600; }
+  & .ov-flow .ov-flow-total { font-size: 34px; font-weight: 640; letter-spacing: -.03em; }
+  &.is-fit { & .ov-band { stroke-width: .75; } & .ov-ahead { stroke-width: 2.2; stroke-dasharray: 6 4; } & .ov-ahead.is-estimate { stroke-width: 2; stroke-dasharray: 1 5; } & .ov-flow text { font-size: 12.5px; } & .ov-flow .ov-flow-total { font-size: 19px; } }
+}
+[data-theme="dark"] .observatory .ov .ov-chart.is-power .ov-band-label:not(.is-import) { fill: #17153a; }
+
+/* ---------- right now ---------- */
+.observatory .ov .ov-flows {
+  padding-bottom: 40px;
+
+  & .ov-flows-head { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 28px clamp(40px, 6vw, 110px); padding: clamp(56px, 6vw, 100px) var(--margin) 36px; }
+  & .ov-pane-title { padding: 0; }
+  & dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px clamp(20px, 2.4vw, 44px); margin: 0; }
+  /* A name that wraps must not push its number out of line. */
+  & dl > div { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; }
+  & dt { align-self: end; font-weight: 600; }
+  & dd { margin: 0; }
+  & dl .ov-number { margin: 2px 0 6px; font-size: clamp(30px, 2.8vw, 52px); }
+}
+
+/* ---------- Paks ---------- */
+.observatory .ov .ov-paks {
+  padding-bottom: 40px;
+
+  & .ov-paks-body { display: grid; grid-template-columns: 1fr 1fr; gap: 40px clamp(40px, 6vw, 110px); padding: clamp(56px, 6vw, 100px) var(--margin) 0; }
+  & .ov-pane-title { padding: 0; font-size: clamp(34px, 4.2vw, 72px); }
+  & .ov-number { margin: 34px 0 6px; color: var(--power-nuclear); font-size: clamp(48px, 5.6vw, 96px); line-height: 1; }
+  & .ov-fact { max-width: 46ch; margin-top: 18px; }
+  & .ov-fact b { font-weight: 650; }
+}
+.observatory .ov .ov-units {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-self: end; margin: 0; padding: 0; list-style: none;
+
+  /* A unit fills up to its share of capacity. */
+  & div {
+    position: relative; display: grid; align-items: end; height: clamp(220px, 24vw, 400px); margin-bottom: 12px; padding: 16px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(0deg, var(--power-nuclear) var(--fill), var(--track) var(--fill));
+  }
+  & strong { color: #fff; font-size: clamp(22px, 2.3vw, 38px); font-weight: 640; line-height: 1; letter-spacing: -.03em; }
+  & li > b { display: block; font-weight: 650; }
+  & li > span { color: var(--ink-2); font-size: 14px; }
+  & strong small { font-size: .5em; letter-spacing: 0; }
+  & .is-stopped div { background: none; box-shadow: inset 0 0 0 2px var(--rule); }
+}
+[data-theme="dark"] .observatory .ov .ov-units strong { color: #17153a; }
+
+/* The last line stays clear of the section scroller. */
+.observatory[data-view="energy-system"] .ov > .ov-page-footer { padding-bottom: 96px; }
+
+@media (max-width: 1250px) and (min-width: 901px) {
+  .observatory .ov .is-day .ov-measured { padding-top: 156px; }
+  .observatory .ov .is-day .ov-projected { padding-top: 270px; }
+}
+@media (max-width: 960px) {
+  .observatory .ov .is-day {
+    & .ov-mix-key { order: 2; max-width: none; padding: 18px var(--margin) 28px; }
+    & .ov-projected { padding-top: 40px; border-radius: 0 0 26px 26px; }
+    & .ov-measured h3 { padding-top: 36px; }
+    & .ov-power { gap: 20px 36px; }
+    & .ov-power .is-used { flex-basis: 100%; }
+  }
+  .observatory .ov .ov-flows .ov-flows-head, .observatory .ov .ov-paks .ov-paks-body { grid-template-columns: 1fr; }
+  .observatory .ov .ov-units { align-self: auto; }
+}
+@media (max-width: 900px) {
+  .observatory .ov .is-day .ov-measured { padding-top: 28px; }
+}
+@media (max-width: 600px) {
+  .observatory .ov .ov-flows dl { grid-template-columns: 1fr 1fr; }
+  .observatory .ov .ov-units { gap: 8px; }
+  .observatory .ov .ov-units div { padding: 12px 10px; height: 190px; }
+  .observatory .ov .ov-units strong small { display: block; margin-top: 4px; font-size: 13px; }
+}

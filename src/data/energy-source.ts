@@ -39,6 +39,20 @@ export interface PaksPlant {
   sourceUrl: string;
 }
 
+/** Measured power across one border: positive arrives, negative leaves. */
+export interface BorderFlow {
+  code: string;
+  mw: number;
+  scheduledMW: number;
+}
+
+/** MAVIR's own forecast of consumption: its plan for the day, then its rougher estimate. */
+export interface LoadForecastPoint {
+  time: string;
+  mw: number;
+  kind: "plan" | "estimate";
+}
+
 export interface EnergySnapshot {
   generatedAt: string;
   measuredAt: string;
@@ -57,6 +71,8 @@ export interface EnergySnapshot {
     netImportMW: number;
   } | null;
   history24h: EnergyHistoryPoint[];
+  flows: BorderFlow[];
+  loadForecast: LoadForecastPoint[];
   paks: PaksPlant | null;
 }
 
@@ -108,6 +124,12 @@ function parseEnergySnapshot(raw: unknown): EnergySnapshot | null {
     movement15m:
       movement && [movement.consumptionMW, movement.generationMW, movement.netImportMW].every(finite) ? movement : null,
     history24h: history,
+    flows: Array.isArray(data.flows)
+      ? data.flows.filter((flow) => flow && typeof flow.code === "string" && finite(flow.mw) && finite(flow.scheduledMW))
+      : [],
+    loadForecast: Array.isArray(data.loadForecast)
+      ? data.loadForecast.filter((point) => point && Number.isFinite(Date.parse(point.time)) && finite(point.mw))
+      : [],
     paks: parsePaks((raw as { plants?: unknown }).plants),
   };
 }

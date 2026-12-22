@@ -28,8 +28,17 @@ const FLOW_SCHEDULE_COLUMNS = {
   RO: "O",
 };
 
-const DISTRIBUTED_SOLAR_COMPLETENESS_THRESHOLD_MW = 250;
+// MAVIR adds its small-scale solar estimates about half an hour after the rest
+// of a row. Above this much industrial solar the sun is up, so zeros there mean
+// "not in yet". At dusk (below ~80 MW) they can be real.
+const DISTRIBUTED_SOLAR_COMPLETENESS_THRESHOLD_MW = 100;
 const MAX_PUBLISHABLE_SOURCE_AGE_MS = 90 * 60_000;
+// How far past the measurement MAVIR's own load forecast is kept.
+const LOAD_FORECAST_HOURS = 16;
+// Consumption, generation and import are each rounded to whole MW, so their
+// published balance can sit up to 1.5 MW from the balance of the raw readings,
+// which is itself rounded to 0.1 MW.
+export const SYSTEM_GAP_ROUNDING_MW = 1.6;
 // MAVIR's plant total (G) can exceed the sum of its published plant
 // categories. The difference is published as its own "unallocated" category
 // rather than being folded into a named source; it must stay non-negative and
@@ -281,6 +290,18 @@ export function normalizeMavirTables({ systemRows, flowRows, frequencyRows, load
   invariant(loadPlanLatestOffsetMinutes <= 20, `MAVIR load plan feed is not time-aligned (${loadPlanLatestOffsetMinutes.toFixed(1)} minutes)`);
   const loadPlanMeanAbsoluteErrorMW = loadHistory24h.reduce((sum, point) => sum + Math.abs(point.deviationMW), 0) / loadHistory24h.length;
 
+  // MAVIR's day plan is the closer forecast but ends at midnight; its rougher
+  // estimate carries on from there.
+  const measuredMs = Date.parse(measuredAt);
+  const loadForecast = loadRows.slice(1)
+    .filter((row) => typeof row.A === "string" && (Number.isFinite(row.G) || Number.isFinite(row.C)))
+    .map((row) => ({
+      time: parseMavirTimestamp(row.A),
+      mw: rounded(Number.isFinite(row.G) ? row.G : row.C),
+      kind: Number.isFinite(row.G) ? "plan" : "estimate",
+    }))
+    .filter((point) => Date.parse(point.time) > measuredMs && Date.parse(point.time) <= measuredMs + LOAD_FORECAST_HOURS * 60 * 60_000);
+
   const history24h = systemRows.slice(1)
     .filter((row) => hasFiniteColumns(row, systemColumns) && typeof row.A === "string" && systemRowIsSettled(row) && systemSolarComponentsAreCoherent(row))
     .map((row) => {
@@ -375,6 +396,7 @@ export function normalizeMavirTables({ systemRows, flowRows, frequencyRows, load
     ],
     history24h,
     loadHistory24h,
+    loadForecast,
     quality: {
       requiredFeeds: ["MAVIR 20001", "MAVIR 5229", "MAVIR 4444", "MAVIR 7678"],
       systemGapMW: rounded(systemGapMW, 1),
@@ -548,6 +570,16 @@ export function validateNormalizedEnergyData(data) {
     invariant(Math.abs(point.deviationMW - (point.actualMW - point.plannedMW)) <= 0.2, `loadHistory[${index}] deviation does not reconcile`);
     if (index > 0) invariant(Date.parse(point.time) > Date.parse(data.loadHistory24h[index - 1].time), "24-hour load plan history is not chronological");
   });
+  // Snapshots published before the forecast was added do not have one.
+  if (data.loadForecast != null) {
+    invariant(Array.isArray(data.loadForecast), "Load forecast is invalid");
+    data.loadForecast.forEach((point, index) => {
+      finite(point.mw, `loadForecast[${index}].mw`);
+      invariant(point.mw > 0 && point.mw < 20_000, `loadForecast[${index}] is implausible`);
+      invariant(["plan", "estimate"].includes(point.kind), `loadForecast[${index}] has an unknown kind`);
+      invariant(Date.parse(point.time) > Date.parse(index ? data.loadForecast[index - 1].time : data.measuredAt), "Load forecast is not chronological");
+    });
+  }
   const latestLoadPoint = data.loadHistory24h.at(-1);
   const loadPlanLatestOffsetMinutes = Math.abs(Date.parse(latestLoadPoint.time) - Date.parse(data.measuredAt)) / 60_000;
   invariant(loadPlanLatestOffsetMinutes <= 20, "MAVIR load plan history is not aligned with the system snapshot");
@@ -582,7 +614,7 @@ export function validateNormalizedEnergyData(data) {
   invariant(data.quality.enrichment?.annualEmissions === "available", "Annual-emissions enrichment validation is missing");
   invariant(data.quality.enrichment?.paksOperational === data.source.paksOperationalStatus, "Paks operational enrichment status is inconsistent");
   const systemGapMW = consumptionMW - generationMW - netImportMW;
-  invariant(Math.abs(systemGapMW - data.quality.systemGapMW) <= 1, "Declared system gap does not match the published metrics");
+  invariant(Math.abs(systemGapMW - data.quality.systemGapMW) <= SYSTEM_GAP_ROUNDING_MW, "Declared system gap does not match the published metrics");
   invariant(Math.abs(systemGapMW) <= Math.max(750, consumptionMW * 0.12), "Published system balance difference is implausible");
   invariant(data.quality.maxFeedOffsetMinutes <= 20, "Published feeds are not time-aligned");
   invariant(Number.isInteger(data.quality.provisionalRowsSkipped) && data.quality.provisionalRowsSkipped >= 0, "Invalid provisional-row count");

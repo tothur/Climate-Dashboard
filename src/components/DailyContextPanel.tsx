@@ -3,13 +3,13 @@ import type { Language } from "../domain/model";
 import {
   axisDayMonthDay,
   buildDailyContextOption,
-  dailyContextPalette,
   pastYearColor,
   type DailyContextCadence,
   type DailyContextData,
   type DailyContextRange,
   type DailyContextRecordDirection,
 } from "../charts/dailyContext";
+import { CardIntro, type CardFact } from "./CardIntro";
 import { EChartsPanel } from "./EChartsPanel";
 
 type FreshnessTone = "fresh" | "warning" | "stale";
@@ -39,11 +39,6 @@ interface DailyContextPanelProps {
   thresholds?: Array<{ value: number; label: string }>;
   /** An extra headline chip, e.g. the ENSO phase for Niño 3.4. */
   extraChip?: { text: string; alert?: boolean } | null;
-  /**
-   * Summary card (Overview): headline and at most two chips, no controls or
-   * full-screen button, since the whole card links to the detail page.
-   */
-  summary?: boolean;
   freshnessLabel?: string;
   freshnessTone?: FreshnessTone;
   expandLabel?: string;
@@ -155,7 +150,6 @@ export function DailyContextPanel({
   anomaly: anomalyMode = false,
   thresholds,
   extraChip,
-  summary = false,
   freshnessLabel,
   freshnessTone,
   expandLabel,
@@ -228,82 +222,69 @@ export function DailyContextPanel({
   const recordDaysText = data.recordDays.length ? copy.recordDays(data.recordDays.length, data.currentYear) : null;
   // Highlight a departure from normal in the direction records are set (warmer, or less ice).
   const anomalyIsAlert = anomaly != null && (data.direction === "high" ? anomaly >= 0 : anomaly < 0);
-  const skeleton = <span className="value-loading-skeleton daily-context-value-loading" aria-hidden="true" />;
+  const facts: CardFact[] = [];
+  if (extraChip) facts.push(extraChip);
+  if (!anomalyMode && anomaly != null) {
+    facts.push({ text: `${anomaly >= 0 ? "+" : "−"}${formatNumber(Math.abs(anomaly), decimals)} ${unit} ${copy.vsNormal}`, alert: anomalyIsAlert });
+  }
+  if (rankText) facts.push({ text: rankText, alert: rank?.rank === 1 });
+  if (anomalyMode && data.yearToDate) {
+    const { mean, rank: yearRank, total } = data.yearToDate;
+    facts.push({ text: copy.yearToDate(data.currentYear, `${formatSigned(mean, decimals)} ${unit}`, yearRank, total), alert: yearRank === 1 });
+  }
+  if (recordDaysText) facts.push({ text: recordDaysText });
 
   const intro = (
-    <div className="daily-context-intro">
-      <div className="daily-context-headline">
-        <p className="daily-context-kicker">
-          {!ready ? "\u00a0" : monthly && latest ? monthYearFormats[language].format(new Date(`${latest.date}T00:00:00Z`)) : latestDateLabel}
-        </p>
-        <p className="daily-context-value">
-          {ready && latest ? (
-            <>
-              {anomalyMode ? formatSigned(latest.value, decimals) : formatNumber(latest.value, decimals)}
-              <small>{unit}</small>
-            </>
-          ) : (
-            skeleton
-          )}
-        </p>
-        {ready ? (
-          <div className="daily-context-chips">
-            {extraChip ? <span className={`daily-context-chip ${extraChip.alert ? "is-alert" : ""}`}>{extraChip.text}</span> : null}
-            {!anomalyMode && anomaly != null ? (
-              <span className={`daily-context-chip ${anomalyIsAlert ? "is-alert" : "is-calm"}`}>
-                {`${anomaly >= 0 ? "+" : "−"}${formatNumber(Math.abs(anomaly), decimals)} ${unit} ${copy.vsNormal}`}
-              </span>
-            ) : null}
-            {rankText ? <span className={`daily-context-chip ${rank?.rank === 1 ? "is-alert" : ""}`}>{rankText}</span> : null}
-            {!summary && anomalyMode && data.yearToDate ? (
-              <span className={`daily-context-chip ${data.yearToDate.rank === 1 ? "is-alert" : ""}`}>
-                {copy.yearToDate(data.currentYear, `${formatSigned(data.yearToDate.mean, decimals)} ${unit}`, data.yearToDate.rank, data.yearToDate.total)}
-              </span>
-            ) : null}
-            {!summary && recordDaysText ? <span className="daily-context-chip">{recordDaysText}</span> : null}
-          </div>
-        ) : null}
-      </div>
-      {summary ? null : (
-      <div className="daily-context-controls">
-        {/* Three monthly values are too few for a zoomed view. */}
-        {monthly ? null : (
-          <div className="daily-context-range" role="group" aria-label={copy.rangeGroup}>
-            {(["year", "recent"] as const).map((value) => (
-              <button key={value} type="button" aria-pressed={range === value} onClick={() => setRange(value)}>
-                {value === "year" ? copy.year : copy.recent}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="daily-context-legend">
-          <span className="daily-context-normal-key">
-            <i style={{ background: dailyContextPalette(dark).band }} aria-hidden="true" />
-            {copy.normalRange(data.baselineLabel)}
-          </span>
-          {data.pastYears.length ? (
-            <div className="daily-context-years" role="group" aria-label={copy.yearsGroup}>
-              {data.pastYears.map((entry, index) => (
-                <button key={entry.year} type="button" aria-pressed={!hiddenYears.has(entry.year)} onClick={() => toggleYear(entry.year)}>
-                  <i style={{ background: pastYearColor(index, data.pastYears.length, dark) }} aria-hidden="true" />
-                  {entry.year}
-                </button>
-              ))}
-            </div>
-          ) : null}
+    <CardIntro
+      ready={ready}
+      kicker={monthly && latest ? monthYearFormats[language].format(new Date(`${latest.date}T00:00:00Z`)) : latestDateLabel}
+      value={latest ? (anomalyMode ? formatSigned : formatNumber)(latest.value, decimals) : null}
+      unit={unit}
+      isRecord={rank?.rank === 1}
+      facts={facts}
+      range={
+        // Three monthly values are too few for a zoomed view.
+        monthly
+          ? undefined
+          : {
+              label: copy.rangeGroup,
+              value: range,
+              options: [
+                { value: "year", label: copy.year },
+                { value: "recent", label: copy.recent },
+              ],
+              onChange: setRange,
+            }
+      }
+    >
+      <span>
+        <i className="is-band" aria-hidden="true" />
+        {copy.normalRange(data.baselineLabel)}
+      </span>
+      {data.pastYears.length ? (
+        <div role="group" aria-label={copy.yearsGroup}>
+          {data.pastYears.map((entry, index) => (
+            <button key={entry.year} type="button" aria-pressed={!hiddenYears.has(entry.year)} onClick={() => toggleYear(entry.year)}>
+              <i className="is-line" style={{ background: pastYearColor(index, data.pastYears.length, dark) }} aria-hidden="true" />
+              {entry.year}
+            </button>
+          ))}
         </div>
-      </div>
-      )}
-    </div>
+      ) : null}
+      {thresholds?.length ? (
+        <span>
+          <i className="is-line is-dashed" aria-hidden="true" />
+          {`${thresholds.map((threshold) => threshold.label).join(" / ")} ${unit}`}
+        </span>
+      ) : null}
+    </CardIntro>
   );
 
   return (
     <EChartsPanel
-      className={`daily-context-panel${summary ? " is-summary" : ""}`}
       title={title}
-      subtitle={subtitle}
+      source={subtitle}
       anchorId={anchorId}
-      showExpand={!summary}
       intro={intro}
       option={option}
       expandLabel={expandLabel}

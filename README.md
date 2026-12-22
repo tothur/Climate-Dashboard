@@ -6,8 +6,8 @@ Climate Dashboard is a bilingual (English / Hungarian), responsive web app that 
 
 - **Overview** (`#overview`): the daily global temperature anomaly against 1850-1900, today's air and ocean maps, an AI-written summary of the day's notable signals, headline indicators, regional anomalies, the Niño 3.4 anomaly and ENSO outlook, this year's warming estimate and the warming pathways to 2100.
 - **Climate system** (`#climate-system/<topic>`): every indicator, grouped into eight topics: temperature, regions, oceans, ice & snow, energy imbalance, greenhouse gases & Sun, El Niño & La Niña, and circulation modes. Daily series are drawn against their 1991-2020 normal range and recent years; long records as trend charts.
-- **Energy system** (`#energy-system`): the current state of the Hungarian electricity system from MAVIR, refreshed every 15 minutes: consumption, domestic generation and import, domestic generation by source over 24 hours, and the Paks Nuclear Power Plant unit by unit (OAH).
-- **Maps** (`#maps`): global 2 m air temperature and sea surface temperature maps, absolute and anomaly.
+- **Energy system** (`#energy-system`): the Hungarian electricity system from MAVIR: the last 24 hours of consumption, generation by source and import, followed by MAVIR's forecast for the next 12; everything now flowing into and out of the grid, border by border; and the Paks Nuclear Power Plant unit by unit (OAH).
+- **Maps** (`#maps`): global 2 m air temperature and, below it, sea surface temperature, each as a flat map or a globe. The difference from normal is on the Overview's globe.
 - **Projections** (`#projections`, experimental): an analog-year estimate of this year's annual mean, the CMIP7 ScenarioMIP warming pathways, and Earth-system tipping thresholds (Armstrong McKay et al. 2022) compared with long-term warming (the 30-year trend read off at today).
 - **Sources** (`#sources`): every series with its source, cadence and freshness.
 
@@ -191,7 +191,7 @@ Pipeline:
 
 The Energy system page reads `public/data/energy/hungary-latest.json`, written by `npm run data:energy` (`scripts/update-energy-data.mjs`, ported from the Energy Dashboard). It fetches MAVIR's 15-minute RTDW exports, the OAH Paks unit data and the EEA annual inventory, and only writes a snapshot that passes every reconciliation check.
 
-The snapshot is not committed on every refresh. Instead `.github/workflows/deploy-pages.yml` refreshes it before each build, in a `continue-on-error` step, so a MAVIR failure never blocks the climate deployment; the last committed snapshot is published instead and the page marks it as lagging or stale. Open pages re-read the snapshot every minute.
+The snapshot is not committed on every refresh. Instead `.github/workflows/deploy-pages.yml` refreshes it before each build, in a `continue-on-error` step, so a MAVIR failure never blocks the climate deployment; the snapshot already on the site (`ENERGY_PUBLISHED_URL`) is published again, or the last committed one if that cannot be read, and the page marks it as lagging or stale. Open pages re-read the snapshot every minute.
 
 GitHub's own 5-minute schedule on that workflow is best effort and can skip hours, so a Cloudflare Worker (`cloudflare/deploy-trigger/`) starts the workflow every five minutes through `workflow_dispatch`, skipping a beat when a run is already queued or deploying. One-time setup:
 
@@ -200,7 +200,9 @@ GitHub's own 5-minute schedule on that workflow is best effort and can skip hour
 3. Store the token as the Worker's secret: `npm run cloudflare:secret`
 4. Deploy the Worker: `npm run cloudflare:deploy`
 
-The GitHub schedule stays in place as a fallback.
+The GitHub schedule stays in place as a fallback. Without the Worker the site only refreshes when GitHub runs that schedule, typically every few hours. To check that the Worker is running, list the runs it started: `gh run list --workflow deploy-pages.yml --event workflow_dispatch`.
+
+`npm run dev` keeps its own snapshot in `node_modules/.cache/energy/` and refreshes it in the background when it is over 15 minutes old, so the tracked file does not change while developing.
 
 ## Development
 

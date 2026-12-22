@@ -1,5 +1,6 @@
 import type { EChartsOption } from "echarts";
 import type { DailyPoint } from "../domain/model";
+import { CHART_FONT, chartInk, fade, glassTooltip, TOOLTIP_MUTED, labelHalo } from "./chartStyle";
 import { divergingColors, domainColor, domainColorAlpha, type ChartDomain } from "../theme/domainColors";
 
 /**
@@ -186,35 +187,13 @@ function niceScale(min: number, max: number, maxTicks = 6): { min: number; max: 
  */
 export function trendContextPalette(dark: boolean, domain: ChartDomain = "temperature") {
   const { warm, cool } = divergingColors(dark);
-  const base = dark
-    ? {
-        context: "#a9b4b0",
-        trend: "rgba(165, 180, 176, 0.75)",
-        axisLabel: "#a5b4b0",
-        grid: "rgba(148, 163, 184, 0.14)",
-        zero: "rgba(165, 180, 176, 0.55)",
-        surface: "#141e1e",
-        tooltipBg: "rgba(20, 30, 30, 0.96)",
-        tooltipBorder: "rgba(148, 163, 184, 0.40)",
-        tooltipText: "#eef3ef",
-        tooltipMuted: "#a5b4b0",
-      }
-    : {
-        context: "#4a4945",
-        trend: "rgba(89, 102, 95, 0.7)",
-        axisLabel: "#59665f",
-        grid: "rgba(25, 39, 34, 0.08)",
-        zero: "rgba(89, 102, 95, 0.5)",
-        surface: "#ffffff",
-        tooltipBg: "rgba(255, 255, 255, 0.98)",
-        tooltipBorder: "rgba(25, 39, 34, 0.16)",
-        tooltipText: "#192722",
-        tooltipMuted: "#59665f",
-      };
+  const { ink, ink2, grid, zero, surface } = chartInk(dark);
   return {
-    ...base,
+    ink, ink2, grid, zero, surface,
+    context: ink,
+    trend: ink2,
     signal: domainColor(domain, dark),
-    signalArea: domainColorAlpha(domain, dark, dark ? 0.14 : 0.1),
+    signalArea: domainColorAlpha(domain, dark, dark ? 0.32 : 0.24),
     loss: warm,
     gain: cool,
   };
@@ -256,8 +235,6 @@ export interface TrendContextOptionArgs {
    * gain (glacier balance). Decides which side of zero is red and which blue.
    */
   positiveIsWarm?: boolean;
-  /** Bars: the latest bar is an estimate, drawn with its likely range as a whisker. */
-  estimate?: { low: number; high: number };
   formatNumber: (value: number, decimals: number, signed?: boolean) => string;
   formatTooltipDate: (time: number) => string;
   labels: {
@@ -268,31 +245,17 @@ export interface TrendContextOptionArgs {
   };
 }
 
-function referenceLines(references: Array<{ value: number; label: string }>, palette: ReturnType<typeof trendContextPalette>) {
+function referenceLines(references: Array<{ value: number; label: string }>, palette: ReturnType<typeof trendContextPalette>, fontSize: number, labelled = true) {
   return references.map((reference) => ({
     yAxis: reference.value,
     lineStyle: { color: palette.trend, type: [5, 4] as number[], width: 1 },
     // Labelled at the left so they never collide with the line's end label.
-    label: { show: true, formatter: reference.label, position: "insideStartTop" as const, color: palette.axisLabel, fontSize: 11 },
+    label: { show: labelled, formatter: reference.label, position: "insideStartTop" as const, color: palette.ink2, fontSize, ...labelHalo(palette.surface) },
   }));
 }
 
 export function buildTrendContextOption(args: TrendContextOptionArgs): EChartsOption {
   return args.data.kind === "annual-bars" ? buildAnnualBarsOption(args) : buildLineOption(args);
-}
-
-function tooltipBase(palette: ReturnType<typeof trendContextPalette>) {
-  return {
-    trigger: "axis" as const,
-    confine: true,
-    axisPointer: { type: "line" as const, lineStyle: { color: palette.zero, width: 1 } },
-    backgroundColor: palette.tooltipBg,
-    borderColor: palette.tooltipBorder,
-    borderWidth: 1,
-    padding: [8, 10],
-    textStyle: { color: palette.tooltipText, fontSize: 12, lineHeight: 18 },
-    extraCssText: "box-shadow: 0 10px 24px rgba(2, 6, 23, 0.16); border-radius: 8px;",
-  };
 }
 
 function buildLineOption({
@@ -317,6 +280,7 @@ function buildLineOption({
   labels,
 }: TrendContextOptionArgs): EChartsOption {
   const palette = trendContextPalette(dark, domain);
+  const fontSize = compact ? 12 : 13;
   const lineColor = divergingRaw ? palette.context : palette.signal;
   const formatTick = (value: number, digits: number) => formatNumber(value, digits, signed && value > 0);
   // Index shading is stepped around each month, so leave half a month for the latest one.
@@ -335,21 +299,22 @@ function buildLineOption({
   const rawMax = Math.max(...visible);
   const pad = Math.max((rawMax - rawMin) * 0.06, 1e-6);
   // A record that never goes negative (cumulative loss) shouldn't be padded below zero.
-  const neverNegative = data.points.every(([, value]) => value >= 0);
+  const neverNegative = [...data.points, ...rawInView].every(([, value]) => value >= 0);
   const extent = Math.max(Math.abs(rawMin), Math.abs(rawMax)) + pad;
   const scale = divergingRaw
     ? niceScale(-extent, extent)
     : niceScale(neverNegative ? Math.max(0, rawMin - pad) : rawMin - pad, rawMax + pad);
 
-  const muted = (text: string) => `<span style="color:${palette.tooltipMuted};font-weight:400">${text}</span>`;
+  const muted = (text: string) => `<span style="color:${TOOLTIP_MUTED};font-weight:400">${text}</span>`;
   const lastPoint = data.points[data.points.length - 1];
 
   return {
     animation: false,
+    textStyle: { fontFamily: CHART_FONT },
     aria: { enabled: true },
-    grid: { left: compact ? 50 : 58, right: compact ? 58 : 70, top: 22, bottom: 32 },
+    grid: { left: compact ? 50 : 62, right: compact ? 60 : 76, top: 30, bottom: 34 },
     tooltip: {
-      ...tooltipBase(palette),
+      ...glassTooltip(palette.zero),
       formatter: (params: unknown) => {
         const rows = Array.isArray(params) ? (params as Array<{ seriesId?: string; value?: [number, number] }>) : [];
         const row = rows.find((entry) => entry.seriesId === "signal");
@@ -385,7 +350,7 @@ function buildLineOption({
       axisTick: { show: false },
       splitLine: { show: false },
       minInterval: YEAR_MS,
-      axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: "{yyyy}", hideOverlap: true },
+      axisLabel: { color: palette.ink2, fontSize, formatter: "{yyyy}", hideOverlap: true },
     },
     yAxis: {
       type: "value",
@@ -395,11 +360,11 @@ function buildLineOption({
       interval: scale.step,
       name: axisUnit ?? unit,
       nameLocation: inverse ? "start" : "end",
-      nameGap: 10,
-      nameTextStyle: { color: palette.axisLabel, fontSize: 11, align: "right", padding: [0, 6, 0, 0] },
+      nameGap: 14,
+      nameTextStyle: { color: palette.ink2, fontSize, align: "right", padding: [0, 6, 0, 0] },
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: (value: number) => formatTick(value, scale.decimals) },
+      axisLabel: { color: palette.ink2, fontSize, formatter: (value: number) => formatTick(value, scale.decimals) },
       splitLine: { lineStyle: { color: palette.grid, width: 1 } },
     },
     series: [
@@ -452,9 +417,9 @@ function buildLineOption({
                       position: "right" as const,
                       distance: 6,
                       formatter: () => formatTick(rawInView[rawInView.length - 1][1], decimals),
-                      color: palette.tooltipText,
-                      fontSize: 12,
-                      fontWeight: 600,
+                      color: palette.ink,
+                      fontSize: fontSize + 1,
+                      fontWeight: 650,
                     }
                   : { show: false },
                 data: [{ coord: rawInView[rawInView.length - 1] }],
@@ -487,23 +452,28 @@ function buildLineOption({
         symbol: "circle",
         symbolSize: 5,
         z: 3,
-        lineStyle: { color: lineColor, width: divergingRaw ? 1.8 : 2.4, cap: "round", join: "round" },
+        lineStyle: { color: lineColor, width: divergingRaw ? 2.2 : 3, cap: "round", join: "round" },
         itemStyle: { color: lineColor },
-        areaStyle: zeroArea ? { color: palette.signalArea, origin: 0 } : undefined,
+        // Fades out below the line; under a running total of losses, which hangs from zero, it fades upwards.
+        areaStyle: zeroArea
+          ? { color: palette.signalArea, origin: 0 }
+          : divergingRaw || showRaw
+            ? undefined
+            : { color: fade(palette.signalArea, inverse), origin: "start" as const },
         emphasis: { disabled: true },
         endLabel: {
           show: !divergingRaw,
           formatter: () => formatTick(lastPoint[1], decimals),
-          color: palette.tooltipText,
-          fontSize: 12,
-          fontWeight: 600,
+          color: palette.ink,
+          fontSize: fontSize + 1,
+          fontWeight: 650,
           distance: 8,
         },
         markPoint: {
           silent: true,
           symbol: "circle",
-          symbolSize: 10,
-          itemStyle: { color: lineColor, borderColor: palette.surface, borderWidth: 2 },
+          symbolSize: 12,
+          itemStyle: { color: lineColor, borderColor: "#fff", borderWidth: 2 },
           label: { show: false },
           data: [{ coord: lastPoint }],
         },
@@ -514,7 +484,11 @@ function buildLineOption({
                 symbol: ["none", "none"],
                 label: { show: false },
                 lineStyle: { color: palette.zero, type: "solid", width: 1 },
-                data: [...(zeroArea || divergingRaw ? [{ yAxis: 0 }] : []), ...referenceLines(references, palette)],
+                data: [
+                  ...(zeroArea || divergingRaw ? [{ yAxis: 0 }] : []),
+                  // An index swings across its levels all the time, so there only the card's key names them.
+                  ...referenceLines(references, palette, fontSize, !divergingRaw),
+                ],
               }
             : undefined,
       },
@@ -535,18 +509,18 @@ function buildAnnualBarsOption({
   partialLatest = false,
   signed = false,
   positiveIsWarm = false,
-  estimate,
   formatNumber,
   labels,
 }: TrendContextOptionArgs): EChartsOption {
   const palette = trendContextPalette(dark, domain);
+  const fontSize = compact ? 12 : 13;
   const formatTick = (value: number, digits: number) => formatNumber(value, digits, signed && value > 0);
   const points = range === "recent" ? data.points.slice(-RECENT_YEARS) : data.points;
   const years = points.map(([time]) => String(new Date(time).getUTCFullYear()));
   const values = points.map(([, value]) => value);
   const allMeans = new Map(data.annual?.runningMean ?? []);
   const runningMean = new Map(years.filter((year) => allMeans.has(year)).map((year) => [year, allMeans.get(year) as number]));
-  const visible = [...values, ...runningMean.values(), 0, ...references.map((reference) => reference.value), ...(estimate ? [estimate.low, estimate.high] : [])];
+  const visible = [...values, ...runningMean.values(), 0, ...references.map((reference) => reference.value)];
   const rawMin = Math.min(...visible);
   const rawMax = Math.max(...visible);
   const pad = Math.max((rawMax - rawMin) * 0.06, 1e-6);
@@ -554,16 +528,17 @@ function buildAnnualBarsOption({
   const lastIndex = values.length - 1;
   const isWarmSide = (value: number) => (positiveIsWarm ? value >= 0 : value < 0);
   // Long records in narrow panels need sparser year labels.
-  const labelEvery = years.length <= 12 ? (compact ? 2 : 1) : compact || years.length > 60 ? 10 : 5;
-  const muted = (text: string) => `<span style="color:${palette.tooltipMuted};font-weight:400">${text}</span>`;
+  const labelEvery = years.length <= 12 ? (compact ? 2 : 1) : years.length > 60 ? (compact ? 20 : 10) : compact ? 10 : 5;
+  const muted = (text: string) => `<span style="color:${TOOLTIP_MUTED};font-weight:400">${text}</span>`;
 
   return {
     animation: false,
+    textStyle: { fontFamily: CHART_FONT },
     aria: { enabled: true },
     // Room on the right for a provisional bar's "YTD" label.
-    grid: { left: compact ? 50 : 58, right: partialLatest ? (compact ? 40 : 46) : compact ? 14 : 20, top: 22, bottom: 32 },
+    grid: { left: compact ? 50 : 62, right: partialLatest ? (compact ? 44 : 52) : compact ? 14 : 24, top: 30, bottom: 34 },
     tooltip: {
-      ...tooltipBase(palette),
+      ...glassTooltip(palette.zero),
       axisPointer: { type: "shadow" as const, shadowStyle: { color: palette.grid } },
       formatter: (params: unknown) => {
         const rows = Array.isArray(params) ? (params as Array<{ dataIndex?: number; seriesId?: string }>) : [];
@@ -587,7 +562,7 @@ function buildAnnualBarsOption({
       data: years,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: palette.axisLabel, fontSize: 11, hideOverlap: true, interval: (index: number) => Number(years[index]) % labelEvery === 0 },
+      axisLabel: { color: palette.ink2, fontSize, hideOverlap: true, interval: (index: number) => Number(years[index]) % labelEvery === 0 },
     },
     yAxis: {
       type: "value",
@@ -596,11 +571,11 @@ function buildAnnualBarsOption({
       interval: scale.step,
       name: axisUnit ?? unit,
       nameLocation: "end",
-      nameGap: 10,
-      nameTextStyle: { color: palette.axisLabel, fontSize: 11, align: "right", padding: [0, 6, 0, 0] },
+      nameGap: 14,
+      nameTextStyle: { color: palette.ink2, fontSize, align: "right", padding: [0, 6, 0, 0] },
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: (value: number) => formatTick(value, scale.decimals) },
+      axisLabel: { color: palette.ink2, fontSize, formatter: (value: number) => formatTick(value, scale.decimals) },
       splitLine: { lineStyle: { color: palette.grid, width: 1 } },
     },
     series: [
@@ -617,20 +592,20 @@ function buildAnnualBarsOption({
           value,
           itemStyle: {
             color: provisional ? domainColorAlpha(isWarmSide(value) ? "temperature" : "ocean", dark, 0.28) : color,
-            opacity: index === lastIndex ? 1 : 0.72,
-            borderRadius: value < 0 ? [0, 0, 2, 2] : [2, 2, 0, 0],
+            opacity: index === lastIndex ? 1 : 0.6,
+            borderRadius: value < 0 ? [0, 0, 4, 4] : [4, 4, 0, 0],
             ...(provisional ? { borderColor: color, borderWidth: 1.5, borderType: "dashed" as const } : {}),
           },
           label:
             index === lastIndex
               ? {
-                  // An estimate's label sits above its whisker instead (drawn with it).
-                  show: !estimate,
+                  show: true,
                   position: value < 0 ? "bottom" : "top",
                   formatter: () => `${formatNumber(value, decimals, true)}${provisional && labels.partial ? ` ${labels.partial}` : ""}`,
-                  color: palette.tooltipText,
-                  fontSize: 12,
-                  fontWeight: 600,
+                  color: palette.ink,
+                  fontSize: fontSize + 1,
+                  fontWeight: 650,
+                  ...labelHalo(palette.surface),
                 }
               : undefined,
           };
@@ -641,7 +616,7 @@ function buildAnnualBarsOption({
           symbol: ["none", "none"],
           label: { show: false },
           lineStyle: { color: palette.zero, type: "solid", width: 1 },
-          data: [{ yAxis: 0 }, ...referenceLines(references, palette)],
+          data: [{ yAxis: 0 }, ...referenceLines(references, palette, fontSize)],
         },
       },
       {
@@ -652,49 +627,11 @@ function buildAnnualBarsOption({
         showSymbol: false,
         connectNulls: false,
         z: 3,
-        lineStyle: { color: palette.context, width: 2, cap: "round", join: "round" },
+        lineStyle: { color: palette.context, width: 2.6, cap: "round", join: "round" },
         itemStyle: { color: palette.context },
         emphasis: { disabled: true },
         tooltip: { show: false },
       },
-      ...(estimate
-        ? [
-            {
-              id: "estimate-range",
-              type: "custom" as const,
-              silent: true,
-              z: 4,
-              tooltip: { show: false },
-              data: [[years[lastIndex], estimate.low, estimate.high]],
-              renderItem: (_params: unknown, api: any) => {
-                const low = api.coord([api.value(0), api.value(1)]) as [number, number];
-                const high = api.coord([api.value(0), api.value(2)]) as [number, number];
-                const cap = Math.max(3, Math.min(8, (api.size([1, 0]) as [number, number])[0] * 0.3));
-                const style = { stroke: palette.tooltipText, lineWidth: 1.5 };
-                return {
-                  type: "group",
-                  children: [
-                    { type: "line", shape: { x1: low[0], y1: low[1], x2: high[0], y2: high[1] }, style },
-                    { type: "line", shape: { x1: low[0] - cap, y1: low[1], x2: low[0] + cap, y2: low[1] }, style },
-                    { type: "line", shape: { x1: high[0] - cap, y1: high[1], x2: high[0] + cap, y2: high[1] }, style },
-                    {
-                      type: "text",
-                      x: high[0],
-                      y: high[1] - 6,
-                      style: {
-                        text: `${formatNumber(values[lastIndex], decimals, true)}${labels.partial ? ` ${labels.partial}` : ""}`,
-                        fill: palette.tooltipText,
-                        font: "600 12px sans-serif",
-                        align: "center",
-                        verticalAlign: "bottom",
-                      },
-                    },
-                  ],
-                };
-              },
-            },
-          ]
-        : []),
     ],
   } as EChartsOption;
 }

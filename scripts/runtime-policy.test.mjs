@@ -55,13 +55,16 @@ test("map panels load the same-origin published map before cross-origin fallback
   assert.doesNotMatch(appSource, /imageUrl: remoteImageUrls\[0\]/);
 });
 
-test("runtime fallback warnings are visible in the dashboard footer", async () => {
+test("runtime fallback warnings are visible on the Sources page", async () => {
   const appSource = await readProjectFile("src/app/App.tsx");
-  const styleSource = await readProjectFile("src/styles/app.css");
+  const pageSource = await readProjectFile("src/pages/SourcesPage.tsx");
 
   assert.match(appSource, /const footerWarnings = useMemo/);
-  assert.match(appSource, /<details className="footer-warnings">/);
-  assert.match(styleSource, /\.footer-warnings/);
+  // Warnings about one source go to its row, the rest to the page's notes.
+  assert.match(appSource, /warnings: footerWarnings\.filter\(\(warning\) => seriesOfWarning\(warning\) === entry\.key\)/);
+  assert.match(appSource, /notes=\{footerWarnings\.filter\(\(warning\) => !seriesOfWarning\(warning\)\)\}/);
+  assert.match(pageSource, /source\.warnings\.map/);
+  assert.match(pageSource, /<details className="ov-notes">/);
 });
 
 test("known year-specific labels and stale sea-level pins are absent", async () => {

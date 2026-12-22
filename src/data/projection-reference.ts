@@ -9,8 +9,6 @@ export interface LongRangeScenarioDefinition {
   labelHu: string;
   shortLabel: string;
   anchors: Array<[number, number]>;
-  colorLight: string;
-  colorDark: string;
 }
 
 export interface TippingPointDefinition {
@@ -60,8 +58,6 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
       [2095, 3.33],
       [2100, 3.46],
     ],
-    colorLight: "#b8392d",
-    colorDark: "#f28273",
   },
   {
     key: "medium",
@@ -86,8 +82,6 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
       [2095, 2.9],
       [2100, 2.99],
     ],
-    colorLight: "#d0764a",
-    colorDark: "#f2a77f",
   },
   {
     key: "mediumLow",
@@ -112,8 +106,6 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
       [2095, 2.24],
       [2100, 2.26],
     ],
-    colorLight: "#a8781f",
-    colorDark: "#e9b75f",
   },
   {
     key: "low",
@@ -138,8 +130,6 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
       [2095, 1.86],
       [2100, 1.85],
     ],
-    colorLight: "#25827d",
-    colorDark: "#89cfc2",
   },
   {
     key: "veryLow",
@@ -164,8 +154,6 @@ export const CMIP7_SCENARIOMIP_SCENARIOS: LongRangeScenarioDefinition[] = [
       [2095, 1.61],
       [2100, 1.59],
     ],
-    colorLight: "#26769c",
-    colorDark: "#7ab9dc",
   },
 ];
 

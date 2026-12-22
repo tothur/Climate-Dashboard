@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { HISTORY_MIX_KEYS, systemRowIsSettled, systemSolarComponentsAreCoherent, unallocatedPlantMW, validateNormalizedEnergyData } from "./energy/energy-schema.mjs";
+import { HISTORY_MIX_KEYS, SYSTEM_GAP_ROUNDING_MW, systemRowIsSettled, systemSolarComponentsAreCoherent, unallocatedPlantMW, validateNormalizedEnergyData } from "./energy/energy-schema.mjs";
 
 const data = JSON.parse(
   await readFile(new URL("../public/data/energy/hungary-latest.json", import.meta.url), "utf8"),
@@ -24,8 +24,29 @@ test("the published snapshot passes every declared quality check", () => {
 
 test("generation, import, and consumption retain the declared MAVIR system difference", () => {
   const gap = data.system.consumptionMW - data.system.generationMW - data.system.netImportMW;
-  assert.ok(Math.abs(gap - data.quality.systemGapMW) <= 1);
+  assert.ok(Math.abs(gap - data.quality.systemGapMW) <= SYSTEM_GAP_ROUNDING_MW);
   assert.ok(Math.abs(gap) <= Math.max(750, data.system.consumptionMW * 0.12));
+});
+
+test("rounding three readings to whole MW never rejects a good snapshot", () => {
+  // 6000.5 - 4000.49 - 1900.49 = 99.52, published as 6001 - 4000 - 1900 = 101.
+  const [load, generation, imports] = [6000.5, 4000.49, 1900.49];
+  const declared = Math.round((load - generation - imports) * 10) / 10;
+  const published = Math.round(load) - Math.round(generation) - Math.round(imports);
+  assert.ok(Math.abs(published - declared) > 1);
+  assert.ok(Math.abs(published - declared) <= SYSTEM_GAP_ROUNDING_MW);
+  const gap = data.system.consumptionMW - data.system.generationMW - data.system.netImportMW;
+  const withGap = (systemGapMW) => ({ ...data, quality: { ...data.quality, systemGapMW } });
+  assert.doesNotThrow(() => validateNormalizedEnergyData(withGap(gap - 1.5)));
+  assert.throws(() => validateNormalizedEnergyData(withGap(gap - 3)), /system gap/);
+});
+
+test("MAVIR's load forecast starts after the measurement and runs forward", () => {
+  assert.ok(data.loadForecast.length > 40);
+  assert.ok(Date.parse(data.loadForecast[0].time) > Date.parse(data.measuredAt));
+  const backwards = { ...data, loadForecast: [...data.loadForecast].reverse() };
+  assert.throws(() => validateNormalizedEnergyData(backwards), /not chronological/);
+  assert.doesNotThrow(() => validateNormalizedEnergyData({ ...data, loadForecast: undefined }));
 });
 
 test("MAVIR rows are settled by their documented internal identities, not by a false zero-balance assumption", () => {
@@ -102,6 +123,12 @@ test("partial daytime solar rows cannot masquerade as complete measurements", ()
     () => validateNormalizedEnergyData(partialDaytimeSnapshot),
     /Distributed PV components are missing/i,
   );
+});
+
+test("a winter afternoon row still waiting for small-scale solar is not complete", () => {
+  // 2026-12-22 14:25 row: 249 MW of industrial solar, 60 + 115 MW of small-scale solar fifteen minutes earlier.
+  assert.equal(systemSolarComponentsAreCoherent({ T: 248.7, U: 0, V: 0 }), false);
+  assert.equal(systemSolarComponentsAreCoherent({ T: 22.6, U: 0, V: 0 }), true);
 });
 
 test("a coherent pre-contract snapshot remains displayable during a rolling deployment", () => {

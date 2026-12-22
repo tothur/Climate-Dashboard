@@ -46,12 +46,14 @@ jobs:
         run: npm ci
 
       # Never blocks the climate deployment: if MAVIR or validation fails, the
-      # last committed energy snapshot is published unchanged.
+      # snapshot that is already on the site is published again (or, if that
+      # cannot be read either, the last committed one).
       - name: Refresh Hungarian energy snapshot
         continue-on-error: true
         timeout-minutes: 6
         env:
           ENTSOE_SECURITY_TOKEN: ${{ secrets.ENTSOE_SECURITY_TOKEN }}
+          ENERGY_PUBLISHED_URL: https://tothur.github.io/Climate-Dashboard/data/energy/hungary-latest.json
         run: npm run data:energy
 
       - name: Build app

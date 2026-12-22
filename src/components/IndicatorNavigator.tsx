@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /**
- * Page navigation for the Climate system and Projections pages: one table of
- * contents (topics → sections → charts, each chart with its latest value)
- * shown two ways:
- * - IndicatorRail: a sticky side rail on wide screens
- * - IndicatorLocator: a sticky "where am I" bar that opens a jump sheet on
- *   narrower screens
- * useIndicatorScrollSpy tracks which section and chart are in view for both.
+ * Page navigation for the Climate system page: one table of contents (topics → sections → charts, each chart
+ * with its latest value) shown two ways, both glass:
+ * - IndicatorRail: floats over the left of the page on wide screens
+ * - IndicatorLocator: a "where am I" pill that drops the same list down on narrower screens
+ * useIndicatorScrollSpy tracks which section and chart are in view for both. Styles: pages/system.css.
  */
 
 export interface IndicatorNavChart {
@@ -15,6 +13,8 @@ export interface IndicatorNavChart {
   id: string;
   title: string;
   value?: string;
+  /** The latest value is a record for the time of year. */
+  record?: boolean;
 }
 
 export interface IndicatorNavSection {
@@ -32,17 +32,17 @@ export interface IndicatorNavTopic {
   sections: IndicatorNavSection[];
 }
 
-interface NavCopy {
-  navLabel: string;
-  topicsLabel: string;
-  openSheet: string;
-  closeSheet: string;
-}
+const COPY = {
+  en: { navLabel: "Page contents", openSheet: "Topics and charts", recordKey: "Record for the time of year", records: (count: number) => `${count} at a record for the time of year` },
+  hu: { navLabel: "Az oldal tartalma", openSheet: "Témák és grafikonok", recordKey: "Rekord az évnek ebben a szakában", records: (count: number) => `${count} rekord az évnek ebben a szakában` },
+} as const;
 
-const COPY: Record<"en" | "hu", NavCopy> = {
-  en: { navLabel: "Page contents", topicsLabel: "Topics", openSheet: "Jump to a chart", closeSheet: "Close" },
-  hu: { navLabel: "Az oldal tartalma", topicsLabel: "Témák", openSheet: "Ugrás egy grafikonhoz", closeSheet: "Bezárás" },
-};
+/** The topic's readings at a record. An anomaly repeats the record of the series it comes from, so it does not count twice. */
+export function recordCharts(topic: IndicatorNavTopic | undefined): IndicatorNavChart[] {
+  const records = (topic?.sections ?? []).flatMap((section) => section.charts).filter((chart) => chart.record);
+  const ids = new Set(records.map((chart) => chart.id));
+  return records.filter((chart) => !(chart.id.endsWith("_anomaly") && ids.has(chart.id.replace(/_anomaly$/, ""))));
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -154,185 +154,159 @@ interface NavigatorProps {
   onJump: (topicKey: string, id: string) => void;
 }
 
-function TopicContents({
-  topic,
-  active,
-  ready,
-  onJump,
-}: {
-  topic: IndicatorNavTopic;
-  active: NavigatorProps["active"];
-  ready: boolean;
-  onJump: (id: string) => void;
-}) {
+/** Every topic, with the open one's sections and charts. A drop of glass marks the chart in view and slides along. */
+function TopicList({ topics, activeTopic, active, ready, language, onSelectTopic, onJump }: NavigatorProps) {
+  const copy = COPY[language];
+  const list = useRef<HTMLUListElement>(null);
+  const [drop, setDrop] = useState<{ top: number; height: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const measure = () => {
+      const current = element.querySelector<HTMLElement>("[aria-current]");
+      if (!current) return setDrop(null);
+      // Its place in the layout, which holds while the drop-down is still scaling into view.
+      const top = current.offsetTop;
+      setDrop((previous) => (previous?.top === top && previous.height === current.offsetHeight ? previous : { top, height: current.offsetHeight }));
+      // Keep it in sight when the list itself scrolls.
+      const box = element.parentElement;
+      if (box && box.scrollHeight > box.clientHeight) {
+        if (top < box.scrollTop + 60) box.scrollTop = top - 60;
+        else if (top + current.offsetHeight > box.scrollTop + box.clientHeight - 60) box.scrollTop = top + current.offsetHeight - box.clientHeight + 60;
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [active.chartId, activeTopic, topics, ready]);
+
+  const anyRecord = ready && topics.some((topic) => recordCharts(topic).length > 0);
   return (
     <>
-      {topic.sections.map((section) => (
-        <li key={section.id} className={`indicator-nav-section${active.sectionId === section.id ? " is-current" : ""}`}>
-          <button type="button" className="indicator-nav-section-title" onClick={() => onJump(section.id)}>
-            {section.title}
-          </button>
-          <ul>
-            {section.charts.map((chart) => (
-              <li key={chart.id}>
-                <button
-                  type="button"
-                  className={`indicator-nav-chart${active.chartId === chart.id ? " is-current" : ""}`}
-                  aria-current={active.chartId === chart.id ? "location" : undefined}
-                  title={chart.title}
-                  onClick={() => onJump(chart.id)}
-                >
-                  <span className="indicator-nav-chart-title">{chart.title}</span>
-                  {ready && chart.value ? <span className="indicator-nav-chart-value">{chart.value}</span> : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </>
-  );
-}
-
-export function IndicatorRail({ topics, activeTopic, active, ready, language, onSelectTopic, onJump }: NavigatorProps) {
-  const copy = COPY[language];
-  return (
-    <nav className="indicator-rail" aria-label={copy.navLabel}>
-      <ul className="indicator-nav-topics">
+      <ul className="ov-nav" ref={list}>
+        {drop ? <li className="ov-nav-drop" aria-hidden="true" style={{ height: drop.height, transform: `translateY(${drop.top}px)` }} /> : null}
         {topics.map((topic, index) => {
-          const isActive = topic.key === activeTopic;
-          const startsGroup = topic.group && topic.group !== topics[index - 1]?.group;
+          const open = topic.key === activeTopic;
+          const records = ready ? recordCharts(topic).length : 0;
           return (
-            <li
-              key={topic.key}
-              className={`indicator-nav-topic topic-${topic.key}${isActive ? " is-active" : ""}${startsGroup ? " starts-group" : ""}`}
-            >
-              {startsGroup ? <p className="indicator-nav-group">{topic.group}</p> : null}
-              <button type="button" className="indicator-nav-topic-button" aria-expanded={isActive} onClick={() => onSelectTopic(topic.key)}>
-                <span className="indicator-nav-topic-dot" aria-hidden="true" />
+            <li key={topic.key} className={open ? "is-open" : undefined}>
+              {topic.group && topic.group !== topics[index - 1]?.group ? <p className="ov-nav-group">{topic.group}</p> : null}
+              <button type="button" className="ov-nav-topic" aria-expanded={open} onClick={() => onSelectTopic(topic.key)}>
                 <span>{topic.label}</span>
-                <span className="indicator-nav-topic-count">{topic.sections.reduce((count, section) => count + section.charts.length, 0)}</span>
+                {records ? (
+                  <b title={copy.records(records)}>
+                    <span aria-hidden="true">{records}</span>
+                    <span className="visually-hidden">{copy.records(records)}</span>
+                  </b>
+                ) : null}
               </button>
-              {isActive ? (
-                <ul className="indicator-nav-sections">
-                  <TopicContents topic={topic} active={active} ready={ready} onJump={(id) => onJump(topic.key, id)} />
-                </ul>
-              ) : null}
+              {open
+                ? topic.sections.map((section) => (
+                    <div key={section.id}>
+                      {topic.sections.length > 1 ? (
+                        <button type="button" className={`ov-nav-section${active.sectionId === section.id ? " is-current" : ""}`} onClick={() => onJump(topic.key, section.id)}>
+                          {section.title}
+                        </button>
+                      ) : null}
+                      {section.charts.map((chart) => (
+                        <button
+                          key={chart.id}
+                          type="button"
+                          className="ov-nav-chart"
+                          aria-current={active.chartId === chart.id ? "location" : undefined}
+                          onClick={() => onJump(topic.key, chart.id)}
+                        >
+                          <span>{chart.title}</span>
+                          {ready && chart.value ? <b className={chart.record ? "is-record" : undefined}>{chart.value}</b> : null}
+                        </button>
+                      ))}
+                    </div>
+                  ))
+                : null}
             </li>
           );
         })}
       </ul>
-    </nav>
+      {anyRecord ? <p className="ov-nav-key">{copy.recordKey}</p> : null}
+    </>
   );
 }
 
-export function IndicatorLocator({ topics, activeTopic, active, ready, language, onJump }: NavigatorProps) {
+export function IndicatorRail(props: NavigatorProps) {
+  return (
+    <div className="ov-rail-track">
+      <nav className="ov-rail" aria-label={COPY[props.language].navLabel}>
+        <div className="ov-nav-scroll">
+          <TopicList {...props} />
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export function IndicatorLocator(props: NavigatorProps) {
+  const { topics, activeTopic, active, language, onSelectTopic, onJump } = props;
   const copy = COPY[language];
   const [open, setOpen] = useState(false);
-  const [sheetTopic, setSheetTopic] = useState(activeTopic);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const topic = topics.find((entry) => entry.key === activeTopic);
   const section = topic?.sections.find((entry) => entry.id === active.sectionId) ?? topic?.sections[0];
-  const shownTopic = topics.find((entry) => entry.key === sheetTopic) ?? topic;
-
-  useEffect(() => {
-    if (!open) return;
-    setSheetTopic(activeTopic);
-    // Lock page scroll on <html>: locking <body> would make it a scroll
-    // container and unstick the site header while the sheet is open.
-    const root = document.documentElement;
-    const previousOverflow = root.style.overflow;
-    root.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    window.requestAnimationFrame(() =>
-      sheetRef.current?.querySelector<HTMLElement>(".indicator-nav-chart.is-current, .indicator-nav-chart")?.focus({ preventScroll: true })
-    );
-    return () => {
-      root.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-    // Runs only when the sheet opens or closes; the sheet starts on the active topic.
-  }, [open]);
 
   const close = () => {
     setOpen(false);
     // preventScroll: focusing must not cancel the smooth scroll of a jump.
-    window.requestAnimationFrame(() => toggleRef.current?.focus({ preventScroll: true }));
+    toggle.current?.focus({ preventScroll: true });
+  };
+  const show = () => {
+    const box = root.current?.getBoundingClientRect();
+    if (box) {
+      // Low on the page there is no room to drop into: bring the pill to its place at the top first.
+      const inset = Number.parseFloat(getComputedStyle(root.current!).top) || 0;
+      if (window.innerHeight - box.bottom < 460 && box.top > inset) window.scrollBy({ top: box.top - inset, behavior: "instant" });
+      root.current!.style.setProperty("--sheet-top", `${root.current!.getBoundingClientRect().bottom + 8}px`);
+    }
+    setOpen(true);
   };
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
-    <div className={`indicator-locator topic-${activeTopic}`}>
-      <button
-        ref={toggleRef}
-        type="button"
-        className="indicator-locator-bar"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-label={copy.openSheet}
-        onClick={() => setOpen(true)}
-      >
-        <span className="indicator-nav-topic-dot" aria-hidden="true" />
-        <span className="indicator-locator-text">
-          <strong>{topic?.label}</strong>
-          {section ? (
-            <>
-              <span aria-hidden="true"> › </span>
-              {section.title}
-            </>
-          ) : null}
-        </span>
-        <span className="indicator-locator-chevron" aria-hidden="true" />
+    <div className={`ov-locator${open ? " is-open" : ""}`} ref={root}>
+      {open ? <div className="ov-locator-veil" onClick={close} aria-hidden="true" /> : null}
+      <button ref={toggle} type="button" className="ov-locator-pill" aria-expanded={open} aria-controls="ov-locator-sheet" onClick={open ? close : show}>
+        <span className="visually-hidden">{copy.openSheet}: </span>
+        <b>{topic?.label}</b>
+        {section && section.title !== topic?.label ? <span>{section.title}</span> : null}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
       {open ? (
-        <>
-          <div className="indicator-sheet-backdrop" onClick={close} aria-hidden="true" />
-          <div ref={sheetRef} className="indicator-sheet" role="dialog" aria-modal="true" aria-label={copy.navLabel}>
-            <div className="indicator-sheet-header">
-              {/* A single-topic page (Projections) has no topics to switch between: the sheet is titled instead. */}
-              {topics.length === 1 ? (
-                <p className={`indicator-sheet-title topic-${topics[0].key}`}>
-                  <span className="indicator-nav-topic-dot" aria-hidden="true" />
-                  {topics[0].label}
-                </p>
-              ) : (
-              <div className="indicator-sheet-topics" role="group" aria-label={copy.topicsLabel}>
-                {topics.map((entry, index) => (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    className={`topic-${entry.key}${entry.group && entry.group !== topics[index - 1]?.group && index > 0 ? " starts-group" : ""}`}
-                    aria-pressed={entry.key === shownTopic?.key}
-                    onClick={() => setSheetTopic(entry.key)}
-                  >
-                    {entry.label}
-                  </button>
-                ))}
-              </div>
-              )}
-              <button type="button" className="indicator-sheet-close" aria-label={copy.closeSheet} onClick={close}>
-                <span aria-hidden="true">×</span>
-              </button>
-            </div>
-            {shownTopic ? (
-              <ul className="indicator-nav-sections">
-                <TopicContents
-                  topic={shownTopic}
-                  active={shownTopic.key === activeTopic ? active : { sectionId: null, chartId: null }}
-                  ready={ready}
-                  onJump={(id) => {
-                    close();
-                    // Scroll once the sheet has closed and the page scroll lock is lifted.
-                    window.requestAnimationFrame(() => onJump(shownTopic.key, id));
-                  }}
-                />
-              </ul>
-            ) : null}
+        <nav id="ov-locator-sheet" className="ov-locator-sheet" aria-label={copy.navLabel}>
+          <div className="ov-nav-scroll">
+            <TopicList
+              {...props}
+              onSelectTopic={(key) => {
+                close();
+                onSelectTopic(key);
+              }}
+              onJump={(key, id) => {
+                close();
+                onJump(key, id);
+              }}
+            />
           </div>
-        </>
+        </nav>
       ) : null}
     </div>
   );

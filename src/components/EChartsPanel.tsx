@@ -12,30 +12,26 @@ type FreshnessTone = "fresh" | "warning" | "stale";
 
 interface EChartsPanelProps {
   title: string;
-  subtitle?: string;
-  /** Replaces the subtitle line with custom content, e.g. a dated status line. */
-  meta?: ReactNode;
-  /** Content between the header and the chart, e.g. a headline value and chart controls. */
+  /** Where the data comes from; closes the card. */
+  source?: string;
+  /** Content between the title and the chart: the latest reading and the chart's controls. */
   intro?: ReactNode;
-  className?: string;
   /** Element id, so page navigation can jump to this card. */
   anchorId?: string;
-  showExpand?: boolean;
   option: EChartsOption;
   expandLabel?: string;
   collapseLabel?: string;
+  /** Shown only for data that is late. */
   freshnessLabel?: string;
   freshnessTone?: FreshnessTone;
 }
 
+/** A chart card. The page's other parts are in pages/system.css. */
 export function EChartsPanel({
   title,
-  subtitle,
-  meta,
+  source,
   intro,
-  className,
   anchorId,
-  showExpand = true,
   option,
   expandLabel,
   collapseLabel,
@@ -43,14 +39,26 @@ export function EChartsPanel({
   freshnessTone = "fresh",
 }: EChartsPanelProps) {
   const panelRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<EChartsType | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFallbackExpanded, setIsFallbackExpanded] = useState(false);
+  const [seen, setSeen] = useState(false);
 
   const expandText = expandLabel ?? "Full screen";
   const collapseText = collapseLabel ?? "Exit full screen";
   const expanded = isFullscreen || isFallbackExpanded;
+
+  // Charts wipe in once, left to right, the first time they are on screen (as on the Overview).
+  // The frame is watched, not the chart: a chart that is still clipped never counts as on screen.
+  useEffect(() => {
+    const node = frameRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && setSeen(true), { threshold: 0.15 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const node = containerRef.current;
@@ -152,35 +160,29 @@ export function EChartsPanel({
     <article
       id={anchorId}
       data-toc-anchor={anchorId ? "" : undefined}
-      className={["panel", className, isFallbackExpanded ? "panel-expanded" : ""].filter(Boolean).join(" ")}
+      className={`ov-card${isFallbackExpanded ? " is-expanded" : ""}`}
       ref={panelRef}
     >
-      <header className="panel-header">
-        <div className="panel-header-main">
-          <h2>{title}</h2>
-          {meta ?? (subtitle ? <p>{subtitle}</p> : null)}
-        </div>
-        {showExpand ? (
-          <div className="panel-header-actions">
-            <PanelExpandButton
-              expanded={expanded}
-              expandLabel={expandText}
-              collapseLabel={collapseText}
-              onToggle={() => {
-                void toggleExpanded();
-              }}
-            />
-          </div>
-        ) : null}
+      <header>
+        <h3>{title}</h3>
+        <PanelExpandButton
+          expanded={expanded}
+          expandLabel={expandText}
+          collapseLabel={collapseText}
+          onToggle={() => {
+            void toggleExpanded();
+          }}
+        />
       </header>
       {intro}
-      <div className="panel-chart-wrap">
-        <div className="panel-chart" ref={containerRef} />
+      <div className={`ov-card-chart${seen ? " is-seen" : ""}`} ref={frameRef}>
+        <div ref={containerRef} />
       </div>
-      {freshnessLabel ? (
-        <div className="panel-chart-footer">
-          <span className={`panel-freshness-chip ${freshnessTone}`}>{freshnessLabel}</span>
-        </div>
+      {source || freshnessTone !== "fresh" ? (
+        <footer className="ov-stamp">
+          {source}
+          {freshnessLabel && freshnessTone !== "fresh" ? <em className={`is-${freshnessTone}`}>{freshnessLabel}</em> : null}
+        </footer>
       ) : null}
     </article>
   );

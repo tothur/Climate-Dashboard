@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 // Pixel layout shared by all Climate Reanalyzer "Today's Weather" world maps (1100 px wide):
 // title band on top, the globe, then a colour bar with its tick labels underneath.
 const SOURCE_WIDTH = 1100;
-const MAP_ROWS: [number, number] = [61, 728];
+export const MAP_ROWS: [number, number] = [61, 728];
 const BAR_COLUMNS: [number, number] = [11, 1090];
 const BAR_ROWS: [number, number] = [752, 768];
 const LABEL_ROWS: [number, number] = [774, 792];
@@ -13,7 +13,7 @@ const BLANK_BANDS: Array<[number, number]> = [
 ];
 const NEAR_WHITE = 238;
 
-interface ProcessedMap {
+export interface ProcessedMap {
   mapUrl: string;
   barUrl: string;
   labelsUrl: string;
@@ -208,12 +208,8 @@ interface ClimateMapImageProps {
   loading?: boolean;
 }
 
-/**
- * Renders a Climate Reanalyzer world map without its baked-in title band and page background, so it sits
- * directly on the card in light and dark themes. Falls back to the original image for cross-origin sources
- * or an unexpected layout, and to the next URL when an image fails to load.
- */
-export function ClimateMapImage({ imageUrls, alt, noImageLabel, scaleStartLabel, scaleEndLabel, scaleTicks, loading = false }: ClimateMapImageProps) {
+/** The first of `imageUrls` that loads, cropped and cleared. `processed` is undefined while loading and null when only the original image can be shown. */
+export function useClimateMap(imageUrls: string[], loading = false) {
   const candidates = (loading ? [] : imageUrls).filter((url, index, list) => url.trim().length > 0 && list.indexOf(url) === index);
   const candidateKey = candidates.join("|");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -244,9 +240,59 @@ export function ClimateMapImage({ imageUrls, alt, noImageLabel, scaleStartLabel,
     };
   }, [activeUrl]);
 
-  if (!loading && (!activeUrl || failed)) return <div className="climate-map-empty">{noImageLabel}</div>;
+  return {
+    url: activeUrl,
+    processed: loading ? undefined : processed,
+    unavailable: !loading && (!activeUrl || failed),
+    onImageError: () => {
+      if (activeIndex + 1 < candidates.length) setActiveIndex(activeIndex + 1);
+      else setFailed(true);
+    },
+  };
+}
 
-  if (loading || processed === undefined) {
+/** The map's own colour bar, with its tick values as text when they match the image. */
+export function ClimateMapScale({
+  processed,
+  scaleTicks,
+  scaleStartLabel,
+  scaleEndLabel,
+}: Pick<ClimateMapImageProps, "scaleTicks" | "scaleStartLabel" | "scaleEndLabel"> & { processed: ProcessedMap }) {
+  return (
+    <div className="climate-map-scale" aria-hidden="true">
+      <img className="climate-map-scale-bar" src={processed.barUrl} alt="" />
+      {scaleTicks && scaleTicks.length === processed.labelCenters.length ? (
+        <div className="climate-map-scale-ticks">
+          {scaleTicks.map((tick, index) => (
+            <span key={`${tick}-${index}`} style={{ left: `${processed.labelCenters[index]}%` }}>
+              {tick.replace(/^-/, "−")}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <img className="climate-map-scale-labels" src={processed.labelsUrl} alt="" />
+      )}
+      {scaleStartLabel || scaleEndLabel ? (
+        <div className="climate-map-scale-notes">
+          <span>{scaleStartLabel}</span>
+          <span>{scaleEndLabel}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Renders a Climate Reanalyzer world map without its baked-in title band and page background, so it sits
+ * directly on the card in light and dark themes. Falls back to the original image for cross-origin sources
+ * or an unexpected layout, and to the next URL when an image fails to load.
+ */
+export function ClimateMapImage({ imageUrls, alt, noImageLabel, scaleStartLabel, scaleEndLabel, scaleTicks, loading = false }: ClimateMapImageProps) {
+  const map = useClimateMap(imageUrls, loading);
+
+  if (map.unavailable) return <div className="climate-map-empty">{noImageLabel}</div>;
+
+  if (map.processed === undefined) {
     return (
       <figure className="climate-map is-loading" aria-busy="true">
         <div className="climate-map-placeholder" />
@@ -254,46 +300,18 @@ export function ClimateMapImage({ imageUrls, alt, noImageLabel, scaleStartLabel,
     );
   }
 
-  if (processed) {
+  if (map.processed) {
     return (
       <figure className="climate-map">
-        <img className="climate-map-image" src={processed.mapUrl} alt={alt} />
-        <div className="climate-map-scale" aria-hidden="true">
-          <img className="climate-map-scale-bar" src={processed.barUrl} alt="" />
-          {scaleTicks && scaleTicks.length === processed.labelCenters.length ? (
-            <div className="climate-map-scale-ticks">
-              {scaleTicks.map((tick, index) => (
-                <span key={`${tick}-${index}`} style={{ left: `${processed.labelCenters[index]}%` }}>
-                  {tick.replace(/^-/, "−")}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <img className="climate-map-scale-labels" src={processed.labelsUrl} alt="" />
-          )}
-          {scaleStartLabel || scaleEndLabel ? (
-            <div className="climate-map-scale-notes">
-              <span>{scaleStartLabel}</span>
-              <span>{scaleEndLabel}</span>
-            </div>
-          ) : null}
-        </div>
+        <img className="climate-map-image" src={map.processed.mapUrl} alt={alt} />
+        <ClimateMapScale processed={map.processed} scaleTicks={scaleTicks} scaleStartLabel={scaleStartLabel} scaleEndLabel={scaleEndLabel} />
       </figure>
     );
   }
 
   return (
     <figure className="climate-map climate-map-original">
-      <img
-        className="climate-map-original-image"
-        src={activeUrl}
-        alt={alt}
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (activeIndex + 1 < candidates.length) setActiveIndex(activeIndex + 1);
-          else setFailed(true);
-        }}
-      />
+      <img className="climate-map-original-image" src={map.url} alt={alt} referrerPolicy="no-referrer" onError={map.onImageError} />
     </figure>
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { formatChancePercent } from "../domain/format";
+import { CardIntro, type CardFact } from "./CardIntro";
 import type { Language } from "../domain/model";
 import { buildTrendContextOption, trendContextPalette, type TrendContextData, type TrendContextRange } from "../charts/trendContext";
 import { divergingColors, type ChartDomain } from "../theme/domainColors";
@@ -17,8 +17,6 @@ type FreshnessTone = "fresh" | "warning" | "stale";
  *   365-day mean over the faint daily values, against the 1.5 °C and 2 °C levels
  * - warming-annual: annual global warming above pre-industrial, the current
  *   year drawn as provisional (year to date)
- * - warming-estimate: the same record with the current year replaced by its
- *   projected annual mean and likely range (Projections page)
  * - concentration: a greenhouse gas, its 12-month mean over the measurements,
  *   compared with the pre-industrial level
  * - aggi: NOAA's Annual Greenhouse Gas Index (1990 = 1)
@@ -33,7 +31,6 @@ export type TrendContextVariant =
   | "annual"
   | "warming-daily"
   | "warming-annual"
-  | "warming-estimate"
   | "concentration"
   | "aggi"
   | "solar"
@@ -82,25 +79,6 @@ interface TrendContextPanelProps {
     coolLabel: string;
     phase: { text: string; tone: "warm" | "cool" | "neutral" };
     thresholds?: Array<{ value: number; label: string }>;
-  };
-  /**
-   * Warming-estimate only: the current year's projected annual mean (the
-   * latest point), its 15th–85th percentile range, the chances behind it and
-   * the year-to-date mean it starts from.
-   */
-  estimate?: {
-    low: number;
-    high: number;
-    yearToDate: number | null;
-    probabilityAbove: number;
-    probabilityRecord: number;
-    analogCount: number;
-    signal?: string | null;
-    /**
-     * The record race in plain arithmetic, shown instead of the analog record
-     * chance: what the rest of the year must average to beat the record.
-     */
-    recordRace?: { requiredAverage: number; remainingDays: number; verdict: "likely" | "close" | "unlikely" } | null;
   };
   freshnessLabel?: string;
   freshnessTone?: FreshnessTone;
@@ -174,17 +152,6 @@ const COPY = {
     lowestSince: (date: string) => `Lowest since ${date}`,
     highestOnRecord: "Highest on record",
     lowestOnRecord: "Lowest on record",
-    projectedMean: "projected annual mean",
-    estimateShort: "est.",
-    estimateKey: (year: number) => `${year} estimate, 15th–85th percentile range`,
-    likelyRange: (range: string) => `Likely range ${range} (15th–85th percentile)`,
-    chanceAbove: (pct: string, level: string) => `${pct} chance of a year above ${level}`,
-    chanceRecord: (pct: string, year: number, value: string) => `${pct} chance of beating the record (${year}, ${value})`,
-    recordRace: (year: number, value: string, days: number, needed: string, verdict: "likely" | "close" | "unlikely") =>
-      `Record (${year}, ${value}) needs ${needed} over the last ${days} days: ${verdict === "likely" ? "likely at the current pace" : verdict === "unlikely" ? "unlikely at the current pace" : "too close to call"}`,
-    soFarThisYear: (value: string) => `So far this year: ${value}`,
-    analogs: (count: number) => `From ${count} weighted analog years`,
-    estimateTooltip: (range: string, ytd: string | null) => `Likely range ${range}${ytd ? ` · so far ${ytd}` : ""}`,
   },
   hu: {
     all: "Teljes",
@@ -246,17 +213,6 @@ const COPY = {
     lowestSince: (date: string) => `${date} óta a legalacsonyabb`,
     highestOnRecord: "Rekordmagas",
     lowestOnRecord: "Rekordalacsony",
-    projectedMean: "várható éves átlag",
-    estimateShort: "becsl.",
-    estimateKey: (year: number) => `${year}: becslés, 15–85. percentilis tartomány`,
-    likelyRange: (range: string) => `Valószínű tartomány: ${range} (15–85. percentilis)`,
-    chanceAbove: (pct: string, level: string) => `${pct} esély, hogy az év ${level} feletti lesz`,
-    chanceRecord: (pct: string, year: number, value: string) => `${pct} esély új rekordra (${year}: ${value})`,
-    recordRace: (year: number, value: string, days: number, needed: string, verdict: "likely" | "close" | "unlikely") =>
-      `Rekord (${year}: ${value}): az utolsó ${days} nap átlagának ${needed} kell; ${verdict === "likely" ? "a mostani ütemben valószínű" : verdict === "unlikely" ? "a mostani ütemben nem valószínű" : "szoros verseny"}`,
-    soFarThisYear: (value: string) => `Eddig az idén: ${value}`,
-    analogs: (count: number) => `${count} súlyozott analóg év alapján`,
-    estimateTooltip: (range: string, ytd: string | null) => `Valószínű tartomány: ${range}${ytd ? ` · eddig ${ytd}` : ""}`,
   },
 } as const;
 
@@ -308,7 +264,6 @@ export function TrendContextPanel({
   partialLatest = false,
   preindustrial,
   index,
-  estimate,
   freshnessLabel,
   freshnessTone,
   expandLabel,
@@ -326,10 +281,7 @@ export function TrendContextPanel({
     return signed ? `+${formatted}` : formatted;
   };
   const seaLevelMm = (gigatonnes: number) => formatNumber(gigatonnes / GT_PER_MM_SEA_LEVEL, 1);
-  const signedValueOf = (value: number) => `${formatNumber(value, decimals, value > 0)} ${unit}`;
-  const warming = variant === "warming-daily" || variant === "warming-annual" || variant === "warming-estimate";
-  const isEstimate = variant === "warming-estimate" && estimate != null;
-  const formatRange = (low: number, high: number) => `${formatNumber(low, decimals, low > 0)}–${formatNumber(high, decimals)} ${unit}`;
+  const warming = variant === "warming-daily" || variant === "warming-annual";
   const levelLabel = (level: number) => `${formatNumber(level, Number.isInteger(level) ? 0 : 1)} °C`;
   const references = warming
     ? WARMING_LEVELS.map((level) => ({ value: level, label: levelLabel(level) }))
@@ -356,13 +308,12 @@ export function TrendContextPanel({
         zeroArea: variant === "imbalance",
         // Forcing charts state their rates in chips; a straight fit through an
         // accelerating (gases) or cyclic (solar) record would mislead.
-        showTrend: isLine && !warming && variant !== "concentration" && variant !== "aggi" && variant !== "solar",
+        showTrend: isLine && !warming && variant !== "concentration" && variant !== "aggi" && variant !== "solar" && variant !== "index",
         showRaw: meanOverRaw,
         showSymbols: variant === "aggi",
         divergingRaw: variant === "index" ? { invert: index?.invert ?? false } : undefined,
         references,
-        partialLatest: (variant === "warming-annual" && partialLatest) || isEstimate,
-        estimate: isEstimate ? { low: estimate.low, high: estimate.high } : undefined,
+        partialLatest: variant === "warming-annual" && partialLatest,
         signed: warming || variant === "index",
         positiveIsWarm: warming,
         formatNumber,
@@ -382,14 +333,8 @@ export function TrendContextPanel({
                   ? copy.solarMean
                   : copy.trendSince(startYear),
           runningMean: copy.runningMean,
-          partial: isEstimate ? copy.estimateShort : copy.partial,
+          partial: copy.partial,
           tooltipExtra: (time, value) => {
-            if (isEstimate && time === data.latest.time) {
-              return copy.estimateTooltip(
-                formatRange(estimate.low, estimate.high),
-                estimate.yearToDate == null ? null : signedValueOf(estimate.yearToDate)
-              );
-            }
             if (variant === "warming-daily") {
               const raw = data.raw?.get(time);
               return raw == null ? null : copy.dailyValue(`${formatNumber(raw, decimals, raw > 0)} ${unit}`);
@@ -409,7 +354,7 @@ export function TrendContextPanel({
         },
       }),
     // formatNumber, copy and the tooltip text derive from language.
-    [data, range, unit, axisUnit, decimals, compact, dark, domain, variant, isLine, language, startYear, partialLatest, meanOverRaw, index?.invert, index?.thresholds, estimate]
+    [data, range, unit, axisUnit, decimals, compact, dark, domain, variant, isLine, language, startYear, partialLatest, meanOverRaw, index?.invert, index?.thresholds]
   );
 
   const latest = data.latest;
@@ -429,8 +374,6 @@ export function TrendContextPanel({
         return `${fullDateFormats[language].format(rawDate)} · ${copy.dailyValue2} · ${copy.vsReference(referenceLabel)}`;
       case "warming-annual":
         return `${latestYear}${partialLatest ? ` · ${copy.yearToDate}` : ""} · ${copy.vsReference(referenceLabel)}`;
-      case "warming-estimate":
-        return `${latestYear} · ${copy.projectedMean} · ${copy.vsReference(referenceLabel)}`;
       case "index":
         return `${monthYearFormats[language].format(rawDate)} · ${copy.monthlyValueLabel}`;
       case "concentration":
@@ -449,7 +392,7 @@ export function TrendContextPanel({
   })();
 
   const rateUnit = copy.perYear(unit);
-  const chips: Array<{ text: string; alert?: boolean }> = [];
+  const chips: CardFact[] = [];
   if (variant === "rise") {
     chips.push({ text: copy.sinceStart(`${formatNumber(latest.value - data.first.value, decimals, true)} ${unit}`, startYear), alert: true });
     if (data.recentRatePerYear != null && data.fullRatePerYear != null) {
@@ -522,34 +465,11 @@ export function TrendContextPanel({
     // How far back to find a value at least this extreme on the same side.
     const previous = raw.slice(0, -1);
     const match = [...previous].reverse().find(([, value]) => (positive ? value >= latestValue : value <= latestValue));
-    chips.push({
-      text: match
-        ? (positive ? copy.highestSince : copy.lowestSince)(shortMonthYearFormats[language].format(new Date(match[0])))
-        : positive
-          ? copy.highestOnRecord
-          : copy.lowestOnRecord,
-    });
-  } else if (isEstimate) {
-    const complete = data.points.slice(0, -1);
-    const record = complete.reduce<[number, number] | null>((best, point) => (!best || point[1] > best[1] ? point : best), null);
-    const percent = (value: number) => formatChancePercent(value, language);
-    chips.push({ text: copy.likelyRange(formatRange(estimate.low, estimate.high)) });
-    chips.push({ text: copy.chanceAbove(percent(estimate.probabilityAbove), levelLabel(WARMING_LEVELS[0])), alert: estimate.probabilityAbove >= 0.5 });
-    if (record && estimate.recordRace) {
-      const race = estimate.recordRace;
-      chips.push({
-        text: copy.recordRace(new Date(record[0]).getUTCFullYear(), signedValue(record[1]), race.remainingDays, signedValue(race.requiredAverage), race.verdict),
-        alert: race.verdict !== "unlikely",
-      });
-    } else if (record) {
-      chips.push({
-        text: copy.chanceRecord(percent(estimate.probabilityRecord), new Date(record[0]).getUTCFullYear(), signedValue(record[1])),
-        alert: estimate.probabilityRecord >= 0.5,
-      });
+    // Only worth saying from a year back: "highest since last month" says nothing.
+    if (!match) chips.push({ text: positive ? copy.highestOnRecord : copy.lowestOnRecord });
+    else if (raw[raw.length - 1][0] - match[0] > 360 * 86_400_000) {
+      chips.push({ text: (positive ? copy.highestSince : copy.lowestSince)(shortMonthYearFormats[language].format(new Date(match[0]))) });
     }
-    if (estimate.yearToDate != null) chips.push({ text: copy.soFarThisYear(signedValue(estimate.yearToDate)) });
-    chips.push({ text: copy.analogs(estimate.analogCount) });
-    if (estimate.signal) chips.push({ text: estimate.signal });
   } else if (variant === "warming-annual") {
     // Rank complete years only; a year in progress isn't comparable yet.
     const complete = (partialLatest ? data.points.slice(0, -1) : data.points).map(([time, value]) => ({ year: new Date(time).getUTCFullYear(), value }));
@@ -576,7 +496,7 @@ export function TrendContextPanel({
     chips.push({ text: copy.cumulative(`${formatNumber(annual.cumulative, decimals, true)} ${unit}`, startYear) });
   }
 
-  const swatch = (style: CSSProperties) => <i style={style} aria-hidden="true" />;
+  const swatch = (style: CSSProperties) => <i className={style.height === 3 ? "is-line" : undefined} style={style} aria-hidden="true" />;
   const dashedSwatch = swatch({ background: `repeating-linear-gradient(90deg, ${palette.trend} 0 5px, transparent 5px 8px)`, height: 2 });
   const rawSwatch = swatch({ background: palette.signalArea, boxShadow: `inset 0 0 0 1px ${palette.signal}`, height: 3 });
   // The hollow ring on the chart marks the latest measurement the headline reports.
@@ -609,17 +529,6 @@ export function TrendContextPanel({
             { key: "index", icon: swatch({ background: palette.signal, height: 3 }), label: copy.aggiIndex },
             { key: "ref", icon: dashedSwatch, label: copy.aggiReference },
           ]
-    : isEstimate
-      ? [
-          { key: "year", icon: swatch({ background: palette.loss }), label: copy.annualMean },
-          {
-            key: "estimate",
-            icon: swatch({ background: palette.signalArea, boxShadow: `inset 0 0 0 1.5px ${palette.loss}` }),
-            label: copy.estimateKey(latestYear),
-          },
-          { key: "mean", icon: swatch({ background: palette.context, height: 3 }), label: copy.runningMean },
-          { key: "levels", icon: dashedSwatch, label: copy.warmingLevels },
-        ]
     : variant === "warming-annual"
       ? [
           { key: "year", icon: swatch({ background: palette.loss }), label: copy.annualMean },
@@ -646,60 +555,41 @@ export function TrendContextPanel({
         { key: "mean", icon: swatch({ background: palette.context, height: 3 }), label: copy.runningMean },
       ];
 
-  // Alert chips take the topic colour, like the line (glacier bars report losses, so they stay red).
-  const chipAccent =
-    variant === "annual" || warming || variant === "index" ? "var(--domain-temperature)" : `var(--domain-${domain})`;
+  const signedHeadline = variant === "annual" || variant === "imbalance" || variant === "index" || warming;
   const intro = (
-    <div className="daily-context-intro" style={{ "--chip-accent": chipAccent } as CSSProperties}>
-      <div className="daily-context-headline">
-        <p className="daily-context-kicker">{ready ? kicker : " "}</p>
-        <p className="daily-context-value">
-          {ready ? (
-            <>
-              {formatNumber(headlineValue, decimals, (variant === "annual" || variant === "imbalance" || variant === "index" || warming) && headlineValue > 0)}
-              <small>{unit}</small>
-            </>
-          ) : (
-            <span className="value-loading-skeleton daily-context-value-loading" aria-hidden="true" />
-          )}
-        </p>
-        {ready && chips.length ? (
-          <div className="daily-context-chips">
-            {chips.map((chip) => (
-              <span key={chip.text} className={`daily-context-chip ${chip.alert ? "is-alert" : ""}`}>
-                {chip.text}
-              </span>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <div className="daily-context-controls">
-        {isLine || isEstimate ? (
-          <div className="daily-context-range" role="group" aria-label={copy.rangeGroup}>
-            {(["all", "recent"] as const).map((value) => (
-              <button key={value} type="button" aria-pressed={range === value} onClick={() => setRange(value)}>
-                {value === "all" ? copy.all : copy.recent}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <div className="daily-context-legend">
-          {legend.map((item) => (
-            <span key={item.key} className="daily-context-normal-key trend-context-key">
-              {item.icon}
-              {item.label}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
+    <CardIntro
+      ready={ready}
+      kicker={kicker}
+      value={formatNumber(headlineValue, decimals, signedHeadline && headlineValue > 0)}
+      unit={unit}
+      facts={chips}
+      range={
+        isLine
+          ? {
+              label: copy.rangeGroup,
+              value: range,
+              options: [
+                { value: "all", label: copy.all },
+                { value: "recent", label: copy.recent },
+              ],
+              onChange: setRange,
+            }
+          : undefined
+      }
+    >
+      {legend.map((item) => (
+        <span key={item.key}>
+          {item.icon}
+          {item.label}
+        </span>
+      ))}
+    </CardIntro>
   );
 
   return (
     <EChartsPanel
-      className="daily-context-panel trend-context-panel"
       title={title}
-      subtitle={subtitle}
+      source={subtitle}
       anchorId={anchorId}
       intro={intro}
       option={option}

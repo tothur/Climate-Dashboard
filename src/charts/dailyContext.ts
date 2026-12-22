@@ -1,10 +1,13 @@
 import type { EChartsOption } from "echarts";
 import type { DailyPoint } from "../domain/model";
 import { domainColorAlpha } from "../theme/domainColors";
+import { CHART_FONT, chartInk, glassTooltip, TOOLTIP_MUTED } from "./chartStyle";
 
 /**
  * Daily "context" chart: the current year against the 1991–2020 normal range,
- * the most recent full years, and the record for each calendar day.
+ * the most recent full years, and the record for each calendar day. As
+ * everywhere on the site, pale ground is measured and the edge is today: the
+ * rest of the year lies on dark ground, with what is normal for it.
  *
  * Days are placed on a 366-day axis (a leap reference year), so Feb 29 has its
  * own slot and every other date lines up across years. Monthly series use the
@@ -237,44 +240,27 @@ export interface DailyContextOptionArgs {
 }
 
 export function dailyContextPalette(dark: boolean) {
-  return dark
-    ? {
-        current: "#f08a8a",
-        past: ["#4f5655", "#7d8784", "#a9b4b0"],
-        band: "rgba(145, 183, 228, 0.17)",
-        bandAhead: "rgba(145, 183, 228, 0.08)",
-        axisLabel: "#a5b4b0",
-        grid: "rgba(148, 163, 184, 0.14)",
-        today: "rgba(165, 180, 176, 0.55)",
-        zero: "rgba(238, 243, 239, 0.42)",
-        surface: "#141e1e",
-        tooltipBg: "rgba(20, 30, 30, 0.96)",
-        tooltipBorder: "rgba(148, 163, 184, 0.40)",
-        tooltipText: "#eef3ef",
-        tooltipMuted: "#a5b4b0",
-      }
-    : {
-        current: "#c55353",
-        past: ["#cbc9c0", "#9c9a92", "#66655f"],
-        band: "rgba(79, 134, 191, 0.15)",
-        bandAhead: "rgba(79, 134, 191, 0.07)",
-        axisLabel: "#59665f",
-        grid: "rgba(25, 39, 34, 0.08)",
-        today: "rgba(89, 102, 95, 0.5)",
-        zero: "rgba(25, 39, 34, 0.38)",
-        surface: "#ffffff",
-        tooltipBg: "rgba(255, 255, 255, 0.98)",
-        tooltipBorder: "rgba(25, 39, 34, 0.16)",
-        tooltipText: "#192722",
-        tooltipMuted: "#59665f",
-      };
+  const { ink, ink2, grid, zero, surface, hot } = chartInk(dark);
+  return {
+    ink, ink2, grid, zero, surface,
+    current: hot,
+    past: dark ? ["#7b79b8", "#a3a2d6", "#d9d9f6"] : ["#8d8bcb", "#5b588f", "#17153a"],
+    band: dark ? "#4c4a86" : "#cdd1ec",
+    // On the dark ground after today.
+    pastAhead: ["#6f6cb0", "#9a98d4", "#dcdcf8"],
+    bandAhead: "rgba(141, 139, 203, 0.38)",
+    night: dark ? "#0c0a20" : "#17153a",
+    dusk: dark ? ["#25234f", "#1c1a40", "#141230"] : ["#c3c4e6", "#8d8bcb", "#4d499b"],
+    nightInk: "#c9c8ec",
+    nightHot: "#ff7a55",
+  };
 }
 
-/** Oldest past year gets the lightest grey, the most recent the darkest. */
+const rampStep = (ramp: string[], index: number, count: number) => ramp[Math.max(0, Math.min(ramp.length - 1, ramp.length - count + index))];
+
+/** The oldest past year is the palest, the most recent the strongest. */
 export function pastYearColor(index: number, count: number, dark: boolean): string {
-  const ramp = dailyContextPalette(dark).past;
-  const offset = ramp.length - count;
-  return ramp[Math.max(0, Math.min(ramp.length - 1, offset + index))];
+  return rampStep(dailyContextPalette(dark).past, index, count);
 }
 
 function niceStep(span: number): number {
@@ -359,12 +345,12 @@ export function buildDailyContextOption({
 
   const ticks = xAxisTicks(range, xMin, xMax, compact);
   const tickLabel = (axisDay: number) => {
-    return range === "year" ? monthLabels[axisDayMonthDay(axisDay).month] ?? "" : formatDay(axisDay);
+    return range === "year" ? (monthLabels[axisDayMonthDay(axisDay).month] ?? "").replace(/\.$/, "") : formatDay(axisDay);
   };
   const lastPoint = data.current[data.current.length - 1];
   // Shade the current year's departure from zero with the shared diverging
   // pair: warm (temperature red) above, cool (ocean blue) below.
-  const shadeAlpha = dark ? 0.26 : 0.18;
+  const shadeAlpha = dark ? 0.3 : 0.2;
   const anomalyShading = anomaly
     ? [
         { color: domainColorAlpha("temperature", dark, shadeAlpha), clamp: (value: number) => Math.max(value, 0) },
@@ -408,7 +394,7 @@ export function buildDailyContextOption({
     lines.sort((a, b) => (data.direction === "high" ? b.value - a.value : a.value - b.value));
     const normal = data.normal.get(axisDay);
     const rank = data.ranks.get(axisDay);
-    const muted = (text: string) => `<span style="color:${palette.tooltipMuted};font-weight:400">${text}</span>`;
+    const muted = (text: string) => `<span style="color:${TOOLTIP_MUTED};font-weight:400">${text}</span>`;
     const body = lines
       .map(
         (line) =>
@@ -426,28 +412,19 @@ export function buildDailyContextOption({
   };
 
   const monthly = data.cadence === "monthly";
-  const gridLeft = compact ? 48 : 52;
-  const gridRight = compact ? 42 : 52;
+  const gridLeft = compact ? 46 : 56;
+  const gridRight = compact ? 48 : 60;
+  const fontSize = compact ? 12 : 13;
 
   return {
     animation: false,
+    textStyle: { fontFamily: CHART_FONT },
     aria: { enabled: true },
     grid: [
-      { left: gridLeft, right: gridRight, top: 22, bottom: 50 },
-      { left: gridLeft, right: gridRight, height: 6, bottom: 12 },
+      { left: gridLeft, right: gridRight, top: 30, bottom: 56 },
+      { left: gridLeft, right: gridRight, height: 8, bottom: 12 },
     ],
-    tooltip: {
-      trigger: "axis",
-      confine: true,
-      axisPointer: { type: "line", lineStyle: { color: palette.today, width: 1 } },
-      backgroundColor: palette.tooltipBg,
-      borderColor: palette.tooltipBorder,
-      borderWidth: 1,
-      padding: [8, 10],
-      textStyle: { color: palette.tooltipText, fontSize: 12, lineHeight: 18 },
-      extraCssText: "box-shadow: 0 10px 24px rgba(2, 6, 23, 0.16); border-radius: 8px;",
-      formatter: tooltipFormatter,
-    },
+    tooltip: { ...glassTooltip(palette.zero), formatter: tooltipFormatter },
     xAxis: [
       {
         type: "value",
@@ -457,11 +434,12 @@ export function buildDailyContextOption({
         axisTick: { show: false },
         splitLine: { show: false },
         axisLabel: {
-          color: palette.axisLabel,
-          fontSize: 11,
+          color: palette.ink2,
+          fontSize,
           customValues: ticks,
           formatter: (value: number) => tickLabel(Math.round(value)),
           hideOverlap: true,
+          padding: [0, 3],
         },
       },
       { type: "value", gridIndex: 1, min: xMin, max: xMax, show: false },
@@ -474,11 +452,11 @@ export function buildDailyContextOption({
         interval: step,
         name: axisUnit ?? unit,
         nameLocation: "end",
-        nameGap: 10,
-        nameTextStyle: { color: palette.axisLabel, fontSize: 11, align: "right", padding: [0, 6, 0, 0] },
+        nameGap: 14,
+        nameTextStyle: { color: palette.ink2, fontSize, align: "right", padding: [0, 6, 0, 0] },
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: (value: number) => formatNumber(value, tickDecimals) },
+        axisLabel: { color: palette.ink2, fontSize, formatter: (value: number) => formatNumber(value, tickDecimals) },
         splitLine: { lineStyle: { color: palette.grid, width: 1 } },
       },
       {
@@ -490,14 +468,36 @@ export function buildDailyContextOption({
         axisTick: { show: false },
         axisLabel: { show: false },
         splitLine: { show: false },
-        name: labels.record,
+        name: data.recordDays.length ? labels.record : "",
         nameLocation: "middle",
         nameRotate: 0,
-        nameGap: 8,
-        nameTextStyle: { color: palette.axisLabel, fontSize: 11, align: "right" },
+        nameGap: compact ? 4 : 8,
+        nameTextStyle: { color: palette.ink2, fontSize, align: "right" },
       },
     ],
     series: [
+      // From today to the card's edge: dark ground, as on the other pages.
+      {
+        name: "ahead",
+        type: "custom",
+        silent: true,
+        clip: false,
+        z: -1,
+        tooltip: { show: false },
+        data: [[latestAxisDay, yMin]],
+        renderItem: (params, api) => {
+          const box = params.coordSys as unknown as { y: number; height: number };
+          const edge = api.coord([latestAxisDay, yMin])[0];
+          return {
+            type: "group",
+            children: [...palette.dusk, palette.night].map((fill, index) => ({
+              type: "rect" as const,
+              shape: { x: edge + index * (compact ? 3 : 4), y: 0, width: Math.max(0, api.getWidth() - edge - index * (compact ? 3 : 4)), height: box.y + box.height, r: [0, 18, 18, 0] },
+              style: { fill },
+            })),
+          };
+        },
+      },
       {
         name: labels.normalRange,
         type: "custom",
@@ -516,28 +516,29 @@ export function buildDailyContextOption({
         }),
       },
       ...anomalyShading,
-      ...visiblePastYears.map((entry) => ({
-        name: String(entry.year),
-        type: "line" as const,
-        data: entry.points,
-        showSymbol: monthly,
-        symbol: "circle",
-        symbolSize: 4,
-        triggerLineEvent: true,
-        z: 2,
-        lineStyle: { color: pastColors.get(entry.year), width: 1.4 },
-        itemStyle: { color: pastColors.get(entry.year) },
-        endLabel: {
-          show: true,
-          formatter: String(entry.year),
-          color: palette.axisLabel,
-          fontSize: 11,
-          distance: 6,
-        },
-        labelLayout: { moveOverlap: "shiftY" as const },
-        emphasis: { focus: "series" as const, lineStyle: { width: 2.2 } },
-        blur: { lineStyle: { opacity: 0.25 }, endLabel: { opacity: 0.35 } },
-      })),
+      ...visiblePastYears.flatMap((entry) => {
+        const index = data.pastYears.indexOf(entry);
+        const line = (ahead: boolean) => {
+          const color = ahead ? rampStep(palette.pastAhead, index, data.pastYears.length) : pastColors.get(entry.year);
+          return {
+            name: String(entry.year),
+            type: "line" as const,
+            data: entry.points.filter(([axisDay]) => (ahead ? axisDay >= latestAxisDay : axisDay <= latestAxisDay)),
+            showSymbol: monthly,
+            symbol: "circle",
+            symbolSize: 4,
+            triggerLineEvent: true,
+            z: 2,
+            lineStyle: { color, width: 1.4, join: "round" as const },
+            itemStyle: { color },
+            endLabel: { show: ahead, formatter: String(entry.year), color: palette.nightInk, fontSize: fontSize - 1, distance: 8 },
+            labelLayout: { moveOverlap: "shiftY" as const },
+            emphasis: { focus: "series" as const, lineStyle: { width: 2.4 } },
+            blur: { lineStyle: { opacity: 0.25 }, endLabel: { opacity: 0.35 } },
+          };
+        };
+        return [line(false), line(true)];
+      }),
       {
         name: String(data.currentYear),
         type: "line",
@@ -547,26 +548,26 @@ export function buildDailyContextOption({
         symbolSize: 6,
         triggerLineEvent: true,
         z: 4,
-        lineStyle: { color: palette.current, width: 2.6, cap: "round", join: "round" },
+        lineStyle: { color: palette.current, width: 3, cap: "round", join: "round" },
         itemStyle: { color: palette.current },
-        emphasis: { focus: "series", lineStyle: { width: 2.8 } },
+        emphasis: { focus: "series", lineStyle: { width: 3 } },
         // The current year stays prominent while a past year is focused.
         blur: { lineStyle: { opacity: 1 }, endLabel: { opacity: 1 } },
         endLabel: {
           show: true,
           formatter: String(data.currentYear),
-          color: palette.tooltipText,
-          fontSize: 12,
-          fontWeight: 600,
-          distance: 9,
+          color: palette.nightHot,
+          fontSize: fontSize + 1,
+          fontWeight: 650,
+          distance: 14,
         },
         labelLayout: { moveOverlap: "shiftY" },
         markPoint: lastPoint
           ? {
               silent: true,
               symbol: "circle",
-              symbolSize: 10,
-              itemStyle: { color: palette.current, borderColor: palette.surface, borderWidth: 2 },
+              symbolSize: 12,
+              itemStyle: { color: palette.current, borderColor: "#fff", borderWidth: 2 },
               label: { show: false },
               data: [{ coord: lastPoint }],
             }
@@ -575,14 +576,13 @@ export function buildDailyContextOption({
           silent: true,
           symbol: ["none", "none"],
           label: { show: false },
-          lineStyle: { color: palette.today, type: [2, 3], width: 1 },
           data: [
-            ...(data.latest ? [{ xAxis: latestAxisDay }] : []),
             ...(anomaly ? [{ yAxis: 0, lineStyle: { color: palette.zero, type: "solid" as const, width: 1 } }] : []),
             ...thresholds.map((threshold) => ({
               yAxis: threshold.value,
-              lineStyle: { color: palette.today, type: [5, 4], width: 1 },
-              label: { show: true, formatter: threshold.label, position: "insideStartTop" as const, color: palette.axisLabel, fontSize: 11 },
+              lineStyle: { color: palette.zero, type: [5, 4], width: 1 },
+              // Named in the card's key; on the chart the label would sit among the lines.
+              label: { show: false },
             })),
           ],
         },

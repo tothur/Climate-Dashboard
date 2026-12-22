@@ -1,0 +1,152 @@
+/*
+ * Maps and Sources, and what every page but the Overview uses. They share the Overview's ground, type and controls
+ * (overview.css); this file holds only what is theirs.
+ */
+
+.observatory:is([data-view="maps"], [data-view="sources"]) { --lag: #e0632f; --late: #a81a12; }
+[data-theme="dark"] .observatory:is([data-view="maps"], [data-view="sources"]) { --lag: #ffb48c; --late: #ff5a48; }
+
+.observatory .ov .ov-page-lede { max-width: 44ch; margin-top: 18px; font-size: clamp(17px, 1.25vw, 21px); line-height: 1.45; text-wrap: pretty; }
+.observatory .ov .ov-credit { max-width: 92ch; padding: 22px var(--margin) 0; }
+.observatory .ov .ov-credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.observatory .ov .ov-page-footer { display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 22px var(--margin) 28px; color: var(--ink-2); font-size: 14px; }
+
+/* ---------- maps ---------- */
+.observatory .ov .ov-maps {
+  min-height: calc(100svh - 24px); display: flex; flex-direction: column; padding-top: 84px;
+
+  /* The map leaves its corners free: title and switch sit in them. */
+  & :is(.ov-pane-title, .ov-switch) { position: absolute; top: 96px; z-index: 2; margin: 0; }
+  & .ov-pane-title { left: var(--margin); padding: 0; font-size: clamp(38px, 4vw, 72px); }
+  & .ov-switch { right: var(--margin); }
+  & .ov-switch button { padding-inline: 18px; white-space: nowrap; }
+  & .ov-switch button:disabled { opacity: .45; cursor: default; }
+
+  & :is(.ov-maps-stage, .ov-maps-single) { width: min(100% - 2 * var(--margin), max(560px, (100svh - 268px) * 1.649)); margin: 0 auto; }
+  & .ov-maps-stage { position: relative; aspect-ratio: 1100 / 667; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+  & .ov-maps-stage img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* The globe takes the flat map's height, and its own box ends at the globe's edge. */
+  & .ov-maps-stage.is-globe { width: min(100% - 2 * var(--margin), max(340px, 100svh - 268px)); aspect-ratio: 1; cursor: default; touch-action: auto; }
+  & .is-globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .4s; }
+  & .is-globe canvas.is-ready { opacity: 1; }
+  & .is-globe canvas.is-waiting { opacity: .35; }
+  & .is-globe canvas.is-off { cursor: default; }
+  & .is-globe canvas.is-held { cursor: grabbing; }
+  & .ov-maps-zoom { position: absolute; right: 0; bottom: 0; display: grid; gap: 4px; }
+  & .ov-maps-zoom button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--track); color: var(--ink); }
+  & .ov-maps-zoom button:disabled { opacity: .45; cursor: default; }
+  & .ov-maps-zoom svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+  & .ov-maps-scale { width: min(100% - 2 * var(--margin), 980px); margin: 0 auto; padding-top: 14px; }
+  & .ov-maps-scale h3 { font-size: 15px; }
+  & .climate-map-scale { margin-top: 8px; }
+  & .climate-map-scale-bar { width: 100%; margin-left: 0; height: 12px; border-radius: 0; }
+  & .climate-map-scale-ticks { margin-inline: calc(11 / 1079 * -100%); }
+  & .climate-map-scale-ticks span { color: var(--ink-2); font-size: 13px; }
+
+  & .ov-maps-caption { display: flex; flex-wrap: wrap; gap: 2px 28px; padding: 18px var(--margin) 0; }
+  & .ov-maps-caption b { color: var(--ink); font-weight: 650; }
+  & .ov-maps-caption a { color: var(--ink); text-underline-offset: .25em; }
+  /* Room for the dock, which floats over the end of the page. */
+  & .ov-maps-caption:last-child { padding-bottom: 28px; }
+  & .ov-page-footer { padding-top: 8px; padding-bottom: 96px; }
+}
+/* The site's navigation lies over the first map only. */
+.observatory .ov .ov-maps + .ov-maps { padding-top: 56px; & :is(.ov-pane-title, .ov-switch) { top: 56px; } }
+
+/* The untouched source image has no free corners, so it starts below the title. */
+.observatory .ov .ov-maps:has(.climate-map-original) { padding-top: 226px; }
+.observatory .ov .ov-maps .ov-maps-single:has(.climate-map-original) { width: min(100% - 2 * var(--margin), max(520px, (100svh - 330px) * 1.385)); }
+
+/* ---------- sources ---------- */
+.observatory .ov .ov-sources-top {
+  padding: 120px var(--margin) 48px;
+
+  & h1 { font-size: clamp(18px, 1.5vw, 26px); }
+  & .ov-pane-title { max-width: 21ch; padding: 14px 0 34px; font-size: clamp(34px, 5vw, 84px); line-height: 1.04; text-wrap: balance; }
+  & .ov-sources-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 52ch)); gap: 20px clamp(28px, 5vw, 90px); color: var(--ink-2); }
+  & .ov-sources-facts b { color: var(--ink); font-weight: 650; }
+}
+.observatory .ov .ov-sources {
+  padding: 44px var(--margin) 40px;
+
+  & ul { margin: 0; padding: 0; list-style: none; }
+  & h2 { font-size: clamp(26px, 2.4vw, 40px); }
+  & h4 { margin: 0; font-size: 17px; font-weight: 620; line-height: 1.3; }
+  & h4 a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  & h4 a:hover { text-decoration-thickness: 2px; }
+  & > div > h3 { margin-top: 40px; padding-bottom: 12px; font-size: 20px; }
+  & :is(header, .ov-source) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px clamp(24px, 3vw, 56px); }
+  & header { align-items: end; padding-bottom: 14px; }
+  & header > div { grid-column: 1 / 3; }
+  & .ov-zones { display: flex; font-size: 14px; font-weight: 600; }
+  & .ov-source { padding: 18px 0 16px; border-top: 1px solid var(--rule); }
+  & .ov-source-note { margin-top: 6px; font-size: 14px; line-height: 1.4; }
+  & .ov-source-charts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 16px; font-size: 14px; }
+  & .ov-source-charts span { width: 100%; color: var(--ink-2); }
+  & .ov-source-charts .ov-link { min-height: 28px; font-size: 14px; font-weight: 550; line-height: 1.35; }
+  & .ov-source-age p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 14px; color: var(--ink-2); }
+  & .ov-source-age b { color: var(--ink); font-size: 17px; font-weight: 650; line-height: 1.3; }
+
+  & .ov-age { --fill: var(--ink); position: relative; height: 34px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+  & .is-warning .ov-age { --fill: var(--lag); }
+  & .is-stale .ov-age { --fill: var(--late); }
+  & .is-stale .ov-source-age b { color: var(--late); }
+  & .ov-age::before { content: ""; position: absolute; inset: 0 0 auto; height: 10px; border-radius: 9px; background: var(--track); }
+  & .ov-age i { position: absolute; left: 0; top: 0; width: max(10px, var(--age)); height: 10px; border-radius: 9px; background: var(--fill); }
+  & .ov-age span { position: absolute; top: 0; padding: 14px 0 0 6px; line-height: 18px; white-space: nowrap; border-left: 1.5px solid var(--ink-2); height: 32px; }
+
+  & .ov-search { display: block; max-width: 420px; margin: 18px 0 8px; }
+  & .ov-search span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+  & .ov-search input { width: 100%; height: 46px; padding: 0 20px; border: 0; border-radius: 99px; background: var(--track); color: var(--ink); font: inherit; }
+  & .ov-search input::placeholder { color: var(--ink-2); opacity: 1; }
+
+  & .ov-notes { margin-top: 24px; font-size: 14px; color: var(--ink-2); }
+  & .ov-notes summary { min-height: 32px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  & .ov-notes li { padding: 4px 0; }
+}
+.observatory .ov .ov-methods {
+  padding: 44px 0 0;
+
+  & h2 { padding: 0 var(--margin); font-size: clamp(26px, 2.4vw, 40px); }
+  & > div { display: grid; grid-template-columns: repeat(2, minmax(0, 62ch)); gap: 32px clamp(28px, 5vw, 90px); padding: 26px var(--margin) 34px; }
+  & h3 { margin-bottom: 8px; font-size: 18px; }
+  & article p { color: var(--ink-2); }
+}
+
+/* ---------- narrower windows ---------- */
+@media (max-width: 1250px), (max-aspect-ratio: 3 / 2) {
+  .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) {
+    padding-top: 140px;
+
+    & :is(.ov-pane-title, .ov-switch) { position: static; }
+    & .ov-maps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 var(--margin) 20px; }
+  }
+  .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) + .ov-maps { padding-top: 44px; }
+}
+@media (min-width: 1251px) and (max-aspect-ratio: 3 / 2) {
+  .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) { padding-top: 96px; }
+}
+@media (max-width: 1250px) {
+  .observatory .ov .ov-sources-top { padding-top: 160px; }
+}
+@media (max-width: 900px) {
+  .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) { min-height: 0; padding-top: 26px; }
+  .observatory .ov .ov-maps + .ov-maps { padding-top: 32px; }
+  .observatory .ov .ov-maps :is(.ov-maps-stage, .ov-maps-single, .ov-maps-single:has(.climate-map-original)) { width: calc(100% - 24px); }
+  .observatory .ov .ov-maps .ov-maps-stage.is-globe { width: min(100% - 24px, 100svh - 120px); }
+  .observatory .ov .ov-sources-top { padding-top: 28px; padding-bottom: 34px; }
+  .observatory .ov .ov-sources {
+    & :is(header, .ov-source) { grid-template-columns: minmax(0, 1fr); }
+    & header > div { grid-column: auto; }
+  }
+}
+@media (max-width: 680px) {
+  .observatory .ov .ov-maps {
+    & .ov-maps-zoom button { width: 36px; height: 36px; }
+    & .ov-switch button { padding-inline: 14px; }
+    & .ov-maps-caption { flex-direction: column; }
+  }
+  .observatory .ov :is(.ov-sources-top .ov-sources-facts, .ov-methods > div) { grid-template-columns: 1fr; }
+}

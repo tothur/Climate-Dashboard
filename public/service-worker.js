@@ -1,10 +1,10 @@
-const CACHE_NAME = "climate-dashboard-v3";
+const CACHE_NAME = "climate-dashboard-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./earthicon.svg",
-  "./earthicon.png",
+  "./app-icon.svg",
+  "./favicon.svg",
   "./favicon-32.png",
   "./pwa-192.png",
   "./pwa-512.png",
