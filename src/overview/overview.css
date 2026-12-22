@@ -176,9 +176,11 @@
 .observatory .ov .ov-vital {
   position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; min-width: 0; padding: 22px 0 0; border-radius: 28px; overflow: hidden;
   background: var(--lift); transition: background .25s;
-  --line: var(--dusk-3);
+  --line: var(--accent);
 
   &.is-warm { --line: var(--hot); }
+  &.is-ice { --line: var(--domain-ice); }
+  &.is-gas { --line: var(--domain-forcing); }
   & > * { margin-inline: 22px; }
   & h3 { padding-right: 30px; font-size: 16px; font-weight: 600; }
   & .ov-number { margin: 18px 22px 8px; font-size: clamp(32px, 3.1vw, 56px); line-height: 1; }
@@ -198,7 +200,6 @@
   & button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
   & > :is(h3, p) { position: relative; z-index: 1; pointer-events: none; }
 }
-[data-theme="dark"] .observatory .ov .ov-vital { --line: #a3a2d6; &.is-warm { --line: var(--hot); } }
 @media (hover: hover) {
   .observatory .ov .ov-vital:hover { background: var(--raised); }
   .observatory .ov .ov-vital:hover button svg { transform: translate(2px, -2px); }

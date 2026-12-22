@@ -4,8 +4,13 @@ import type { OverviewCopy } from "./copy";
 import { sameDayRank, type OverviewFormat, type OverviewReading } from "./model";
 import { Stamp } from "./Stamp";
 
-/** Temperatures are drawn warm, as everywhere on the page; the rest in its violet. */
-const WARM = new Set(["global_surface_temperature_anomaly", "global_sea_surface_temperature_anomaly"]);
+/** Temperatures are drawn warm, as everywhere on the page; ice and greenhouse gases in their colours from the Climate system page. */
+const TINTS: Partial<Record<OverviewReading["metric"]["key"], string>> = {
+  global_surface_temperature_anomaly: "is-warm",
+  global_sea_surface_temperature_anomaly: "is-warm",
+  arctic_sea_ice_extent: "is-ice",
+  atmospheric_co2: "is-gas",
+};
 
 interface VitalsProps {
   vitals: OverviewReading[];
@@ -49,7 +54,7 @@ function Vital({ reading, ready, copy, format, readout, onOpen }: Pick<VitalsPro
     return rank <= 5 && total >= 20 ? { text: copy.dayRank(rank, format.day(latest.date), low), record: rank === 1 } : null;
   }, [metric, ready, copy, format]);
   return (
-    <article className={`ov-vital${WARM.has(metric.key) ? " is-warm" : ""}`}>
+    <article className={`ov-vital ${TINTS[metric.key] ?? ""}`}>
       <h3>{reading.title}</h3>
       <p className="ov-number">
         {ready ? reading.value : "–"}
