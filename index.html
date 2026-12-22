@@ -14,9 +14,34 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script>
+      // Start on the small core file, and on the Overview's globe map it names, before the app itself has
+      // loaded: they are the first things on screen. src/data/runtime-source.ts takes over the request and
+      // src/overview/climateMapGrid.ts the image, whose address must match buildMapAssetUrl in src/app/App.tsx.
+      window.__climateCore = fetch("./data/climate-core.json", { cache: "no-cache" })
+        .then(function (response) {
+          return response.ok ? response.json() : null;
+        })
+        .then(function (core) {
+          var map = core && core.maps && core.maps.global_2m_temperature_anomaly;
+          if (map && map.path && /^(#overview)?$/.test(window.location.hash)) {
+            var image = new Image();
+            image.fetchPriority = "high";
+            window.__climateMap = image;
+            image.src = "./" + map.path + "?v=" + encodeURIComponent(core.generatedAtIso);
+          }
+          return core;
+        })
+        .catch(function () {
+          return null;
+        });
+    </script>
+    <!-- Apple devices use their own font, so the page never waits for these. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=Inter+Tight:wght@600..800&family=JetBrains+Mono:wght@500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
     />
     <title>Climate Dashboard</title>
     <meta

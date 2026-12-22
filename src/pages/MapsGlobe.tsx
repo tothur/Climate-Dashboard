@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import coastlineUrl from "../overview/coastline.bin?url";
-import { coastlineSegments, createGlobe, MAX_ZOOM, type GlobeHandle, type GlobeMap, type GlobePick } from "../overview/globeRenderer";
+import type { MapReading } from "../overview/climateMapGrid";
+import { coastlineSegments, createGlobe, MAX_ZOOM, type GlobeHandle, type GlobePick } from "../overview/globeRenderer";
 import { hideTip } from "../overview/tooltip";
 import type { MapsCopy } from "./copy";
 
 interface MapsGlobeProps {
   /** Null while the map is being read; the globe then keeps what it shows. */
-  map: GlobeMap | null;
+  map: MapReading | null;
   label: string;
   copy: MapsCopy;
   onPick: (pick: GlobePick | null, x: number, y: number) => void;

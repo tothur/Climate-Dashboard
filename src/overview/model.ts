@@ -52,6 +52,8 @@ export interface OverviewYearEnd {
 }
 
 export interface OverviewData {
+  /** Parts that can already be shown while the long series are still loading. */
+  early: { headline: boolean; summary: boolean; maps: boolean };
   headline: OverviewReading | null;
   isRecord: boolean;
   summary: {

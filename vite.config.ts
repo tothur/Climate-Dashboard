@@ -61,7 +61,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
-          if (id.includes("/echarts/")) return "vendor-echarts";
+          // echarts draws through zrender; the two load together, and only for the Climate system page.
+          if (/\/(echarts|zrender|tslib)\//.test(id)) return "vendor-echarts";
           if (id.includes("/react/") || id.includes("/react-dom/")) return "vendor-react";
           if (id.includes("/zod/")) return "vendor-zod";
           return "vendor";

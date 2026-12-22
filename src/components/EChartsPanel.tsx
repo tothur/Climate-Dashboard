@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EChartsOption } from "echarts";
-import { init, use, type EChartsType } from "echarts/core";
-import { LineChart, BarChart, ScatterChart, CustomChart, GaugeChart } from "echarts/charts";
-import { GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, AriaComponent, MarkLineComponent, MarkAreaComponent, MarkPointComponent } from "echarts/components";
-import { CanvasRenderer } from "echarts/renderers";
+import type { EChartsType } from "echarts/core";
+import { loadChartEngine } from "../charts/engine";
 import { PanelExpandButton } from "./PanelExpandButton";
-
-use([LineChart, BarChart, ScatterChart, CustomChart, GaugeChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, AriaComponent, MarkLineComponent, MarkAreaComponent, MarkPointComponent, CanvasRenderer]);
 
 type FreshnessTone = "fresh" | "warning" | "stale";
 
@@ -19,6 +15,8 @@ interface EChartsPanelProps {
   /** Element id, so page navigation can jump to this card. */
   anchorId?: string;
   option: EChartsOption;
+  /** False until the data has arrived; the frame then stays empty. */
+  ready: boolean;
   expandLabel?: string;
   collapseLabel?: string;
   /** Shown only for data that is late. */
@@ -33,6 +31,7 @@ export function EChartsPanel({
   intro,
   anchorId,
   option,
+  ready,
   expandLabel,
   collapseLabel,
   freshnessLabel,
@@ -45,6 +44,7 @@ export function EChartsPanel({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFallbackExpanded, setIsFallbackExpanded] = useState(false);
   const [seen, setSeen] = useState(false);
+  const [engine, setEngine] = useState<Awaited<ReturnType<typeof loadChartEngine>> | null>(null);
 
   const expandText = expandLabel ?? "Full screen";
   const collapseText = collapseLabel ?? "Exit full screen";
@@ -61,11 +61,22 @@ export function EChartsPanel({
   }, []);
 
   useEffect(() => {
+    let active = true;
+    loadChartEngine().then(
+      (loaded) => active && setEngine(loaded),
+      (error) => console.warn("Charts unavailable", error)
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const node = containerRef.current;
-    if (!node) return;
+    if (!node || !engine || !ready) return;
 
     if (!chartRef.current) {
-      chartRef.current = init(node, undefined, { renderer: "canvas" });
+      chartRef.current = engine.init(node, undefined, { renderer: "canvas" });
     }
 
     chartRef.current.setOption(option, { notMerge: true, lazyUpdate: true });
@@ -88,7 +99,7 @@ export function EChartsPanel({
       }
       window.removeEventListener("resize", resize);
     };
-  }, [option]);
+  }, [option, engine, ready]);
 
   useEffect(() => {
     return () => {
@@ -175,7 +186,7 @@ export function EChartsPanel({
         />
       </header>
       {intro}
-      <div className={`ov-card-chart${seen ? " is-seen" : ""}`} ref={frameRef}>
+      <div className={`ov-card-chart${seen && engine && ready ? " is-seen" : ""}`} ref={frameRef}>
         <div ref={containerRef} />
       </div>
       {source || freshnessTone !== "fresh" ? (

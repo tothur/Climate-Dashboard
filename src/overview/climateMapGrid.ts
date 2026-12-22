@@ -35,6 +35,12 @@ const FILL_PASSES = 14;
 /** Interleaved [bar position, land share] per cell; row 0 is the north, column 0 starts at 180° W. */
 export type ClimateMapGrid = Float32Array;
 
+/** A map in its published colours: grid positions count the steps of `colors` (0xRRGGBB). */
+export interface MapReading {
+  grid: ClimateMapGrid;
+  colors: number[];
+}
+
 export interface PixelSource {
   data: ArrayLike<number>;
   width: number;
@@ -111,12 +117,14 @@ function outlineHalfWidths(rows: number): Float32Array {
   return widths;
 }
 
+/** The colour bar's cells, from cold to warm. */
+const barColors = (source: PixelSource): number[] =>
+  Array.from({ length: SCALE_CELLS }, (_, cell) => colorAt(source, Math.floor(BAR_LEFT + ((cell + 0.5) * BAR_WIDTH) / SCALE_CELLS), BAR_ROW));
+
 function readScale(source: PixelSource): Map<number, number> {
   const seen = new Map<number, number>();
   const repeated = new Set<number>();
-  for (let cell = 0; cell < SCALE_CELLS; cell += 1) {
-    const offset = (BAR_ROW * source.width + Math.floor(BAR_LEFT + ((cell + 0.5) * BAR_WIDTH) / SCALE_CELLS)) * 4;
-    const color = (source.data[offset] << 16) | (source.data[offset + 1] << 8) | source.data[offset + 2];
+  for (const [cell, color] of barColors(source).entries()) {
     const centreCell = cell === SCALE_CENTRE - 1 || cell === SCALE_CENTRE;
     if (centreCell !== (color === WHITE)) throw new Error("Unexpected map colour bar");
     if (centreCell) continue;
@@ -211,6 +219,8 @@ export function buildClimateMapGrid(source: PixelSource): ClimateMapGrid {
   );
 }
 
+export const buildAnomalyMap = (source: PixelSource): MapReading => ({ grid: buildClimateMapGrid(source), colors: barColors(source) });
+
 function projectPlanes({ value, land, known }: MapPlanes, width: number, rows: number): ClimateMapGrid {
   // Line work, and a rim past the outline, take the mean of their known
   // neighbours. Land on the ocean maps has no value, so values also grow a few
@@ -296,12 +306,14 @@ function smoothRow(grid: Float32Array, j: number, lat: number): void {
 
 /** The pixels of a same-origin map image. */
 export async function loadMapPixels(url: string): Promise<PixelSource> {
+  // index.html may already have asked for this one.
+  const early = (window as { __climateMap?: HTMLImageElement }).__climateMap;
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const element = new Image();
-    element.decoding = "async";
+    const element = early?.src === new URL(url, window.location.href).href ? early : new Image();
+    if (element.complete && element.naturalWidth) return resolve(element);
     element.onload = () => resolve(element);
     element.onerror = () => reject(new Error(`Could not load ${url}`));
-    element.src = url;
+    if (element !== early || element.complete) element.src = url;
   });
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;
@@ -310,17 +322,4 @@ export async function loadMapPixels(url: string): Promise<PixelSource> {
   if (!context) throw new Error("Canvas unavailable");
   context.drawImage(image, 0, 0);
   return context.getImageData(0, 0, canvas.width, canvas.height);
-}
-
-const cache = new Map<string, Promise<ClimateMapGrid>>();
-
-/** Loads and reads a same-origin map image; rejects when it cannot be read as a grid. */
-export function loadClimateMapGrid(url: string): Promise<ClimateMapGrid> {
-  let pending = cache.get(url);
-  if (!pending) {
-    pending = loadMapPixels(url).then(buildClimateMapGrid);
-    pending.catch(() => cache.delete(url));
-    cache.set(url, pending);
-  }
-  return pending;
 }

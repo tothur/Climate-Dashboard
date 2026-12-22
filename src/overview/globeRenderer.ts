@@ -7,7 +7,7 @@
  * The Maps page shows one in its published colours and can zoom within the
  * globe's circle (setMap).
  */
-import { GRID_HEIGHT, GRID_WIDTH, LAND_COLOR, SCALE_CENTRE, type ClimateMapGrid } from "./climateMapGrid";
+import { GRID_HEIGHT, GRID_WIDTH, LAND_COLOR, SCALE_CENTRE, type ClimateMapGrid, type MapReading } from "./climateMapGrid";
 import { BAND_COLORS, BAND_EDGES } from "./mapScale";
 import { clamp } from "./geometry";
 
@@ -119,12 +119,6 @@ export interface GlobePick {
   lat: number;
 }
 
-/** A map in its published colours: grid positions count the steps of `colors` (0xRRGGBB). */
-export interface GlobeMap {
-  grid: ClimateMapGrid;
-  colors: number[];
-}
-
 export interface GlobeOptions {
   canvas: HTMLCanvasElement;
   /** The element whose box places and sizes the globe within the canvas. */
@@ -139,7 +133,7 @@ export interface GlobeOptions {
 export interface GlobeHandle {
   setGrid: (grid: ClimateMapGrid) => void;
   /** The map to show (with `published`). */
-  setMap: (map: GlobeMap) => void;
+  setMap: (map: MapReading) => void;
   zoomBy: (factor: number) => void;
   setCoastline: (segments: Float32Array) => void;
   setRegion: (region: GlobeRegion | null) => void;
@@ -174,7 +168,7 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
   let band: number | null = null;
   let shownBand = 0;
   let bandAmount = 0;
-  let drag: { x: number; y: number; t: number; travel: number } | null = null;
+  let drag: { id: number; x: number; y: number; t: number; travel: number } | null = null;
   let velocity = [0, 0];
   // On the Maps page people read places, which should hold still.
   let spinning = !calm && !published;
@@ -363,7 +357,7 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
   };
 
   // ---- pointer and keys
-  const pick = (event: MouseEvent): { lon: number; lat: number } | null => {
+  const pick = (event: Pick<MouseEvent, "clientX" | "clientY">): { lon: number; lat: number } | null => {
     const box = canvas.getBoundingClientRect();
     const x = (event.clientX - box.left - disc.x) / radius();
     const y = -(event.clientY - box.top - disc.y) / radius();
@@ -390,8 +384,6 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     // The place under the pointer moves away.
     onHover(null, 0, 0);
     goal.zoom = clamp(zoom, 0, Math.log(MAX_ZOOM));
-    // Once zoomed in, a finger moves the globe in every direction instead of scrolling the page.
-    canvas.style.touchAction = goal.zoom > 0.01 ? "none" : "";
     published.onZoom(Math.exp(goal.zoom));
   };
   const spread = () => {
@@ -413,7 +405,8 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
       }
       if (touches.size > 2) return;
     }
-    drag = { x: event.clientX, y: event.clientY, t: event.timeStamp, travel: 0 };
+    if (drag && drag.id !== event.pointerId) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, travel: 0 };
     spinning = false;
     velocity = [0, 0];
     canvas.setPointerCapture(event.pointerId);
@@ -432,6 +425,7 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
       canvas.classList.toggle("is-off", !read(event));
       return;
     }
+    if (event.pointerId !== drag.id) return;
     const travel = drag.travel + Math.abs(event.clientX - drag.x) + Math.abs(event.clientY - drag.y);
     if (travel > TAP_PX || !published) onHover(null, 0, 0);
     const dx = -(event.clientX - drag.x) / radius();
@@ -440,12 +434,12 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     goal.lon += dx;
     goal.lat = limitLat(goal.lat + dy);
     velocity = [0.6 * velocity[0] + (0.4 * dx) / dt, 0.6 * velocity[1] + (0.4 * dy) / dt];
-    drag = { x: event.clientX, y: event.clientY, t: event.timeStamp, travel };
+    drag = { id: drag.id, x: event.clientX, y: event.clientY, t: event.timeStamp, travel };
     dirty = true;
   };
   const onUp = (event: PointerEvent) => {
     touches.delete(event.pointerId);
-    if (!drag) return;
+    if (drag?.id !== event.pointerId) return;
     if (event.timeStamp - drag.t > 90 || calm) velocity = [0, 0];
     drag = null;
     canvas.classList.remove("is-held");
@@ -453,6 +447,14 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
   const onLeave = (event: PointerEvent) => {
     // On the Maps page a tapped value stays until the next touch, as on the flat map.
     if (!published || event.pointerType === "mouse") onHover(null, 0, 0);
+  };
+  // A finger that lands on the globe moves the globe and never the page; anywhere else on the canvas it scrolls as usual.
+  let holding = false;
+  const onTouchStart = (event: TouchEvent) => {
+    holding = [...event.touches].some((touch) => pick(touch) != null);
+  };
+  const onTouchMove = (event: TouchEvent) => {
+    if (holding && event.cancelable) event.preventDefault();
   };
   const onDouble = (event: MouseEvent) => {
     const at = pick(event);
@@ -504,6 +506,8 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     ["pointerup", onUp as EventListener],
     ["pointercancel", onUp as EventListener],
     ["pointerleave", onLeave as EventListener],
+    ["touchstart", onTouchStart as EventListener],
+    ["touchmove", onTouchMove as EventListener],
     ["keydown", onKey as EventListener],
     ["webglcontextlost", onLost],
     ["webglcontextrestored", onRestored],

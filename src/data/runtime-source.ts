@@ -561,6 +561,14 @@ function readGeneratedAiSummary(payload: unknown): AiSummary | null {
   };
 }
 
+/** Many series cover the same days: each date is written out once, and shared. */
+const isoDates = new Map<number, string>();
+function isoDateAt(time: number): string {
+  let date = isoDates.get(time);
+  if (!date) isoDates.set(time, (date = new Date(time).toISOString().slice(0, 10)));
+  return date;
+}
+
 function decodeChunkSeriesPoints(encoded: unknown): DailyPoint[] | null {
   if (!isRecord(encoded)) return null;
 
@@ -574,7 +582,7 @@ function decodeChunkSeriesPoints(encoded: unknown): DailyPoint[] | null {
       if (value == null) continue;
       const numeric = toFiniteNumber(value);
       if (numeric == null) continue;
-      points.push({ date: new Date(startTime + index * DAY_MS).toISOString().slice(0, 10), value: numeric });
+      points.push({ date: isoDateAt(startTime + index * DAY_MS), value: numeric });
     }
     return points;
   }
@@ -599,10 +607,51 @@ function isSafeChunkPath(path: string): boolean {
   return /^[\w./-]+$/.test(path) && !path.includes("..") && !path.startsWith("/");
 }
 
+let corePayload: Promise<Record<string, unknown> | null> | null = null;
+
+/** The dataset's small core file, which index.html already asked for while the app was loading. */
+function fetchCorePayload(): Promise<Record<string, unknown> | null> {
+  corePayload ??= (async () => {
+    const early = typeof window === "undefined" ? null : (window as { __climateCore?: Promise<unknown> }).__climateCore;
+    const waited = early ? await Promise.race([early, new Promise<null>((resolve) => setTimeout(resolve, 8_000, null))]) : null;
+    const core = waited ?? (await fetchJson(LOCAL_CORE_DATA_URL));
+    return isRecord(core) && core.formatVersion === CHUNKED_DATASET_FORMAT_VERSION ? core : null;
+  })();
+  return corePayload;
+}
+
+/** What the core file says before any series has loaded. */
+export interface RuntimeCore {
+  generatedAtIso: string;
+  maps: ClimateMapAssets | undefined;
+  ensoOutlook: EnsoOutlook | null;
+  aiSummary: AiSummary | null;
+  /** The latest global temperature anomaly, only while it is fresh enough for the dataset itself to be used. */
+  headline: DailyPoint | null;
+}
+
+export async function loadRuntimeCore(): Promise<RuntimeCore | null> {
+  const core = await fetchCorePayload();
+  if (!core || typeof core.generatedAtIso !== "string" || !Number.isFinite(Date.parse(core.generatedAtIso))) return null;
+  const key = "daily_global_mean_temperature_anomaly";
+  const entry = isRecord(core.summary) ? core.summary[key] : null;
+  const time = isRecord(entry) && typeof entry.latestDate === "string" ? parseIsoDateToUtc(entry.latestDate) : null;
+  const fresh = time != null && utcMidnightNow() - time <= LOCAL_GENERATED_SERIES_MAX_AGE_DAYS[key] * DAY_MS;
+  return {
+    generatedAtIso: core.generatedAtIso,
+    maps: readGeneratedMaps(core),
+    ensoOutlook: readGeneratedEnsoOutlook(core),
+    aiSummary: readGeneratedAiSummary(core),
+    headline:
+      fresh && isRecord(entry) && typeof entry.latestValue === "number" && Number.isFinite(entry.latestValue)
+        ? { date: String(entry.latestDate), value: entry.latestValue }
+        : null,
+  };
+}
+
 async function fetchChunkedGeneratedPayload(): Promise<unknown | null> {
-  const core = await fetchJson(LOCAL_CORE_DATA_URL);
-  if (!isRecord(core)) return null;
-  if (core.formatVersion !== CHUNKED_DATASET_FORMAT_VERSION) return null;
+  const core = await fetchCorePayload();
+  if (!core) return null;
   if (!Array.isArray(core.seriesChunks) || core.seriesChunks.length === 0) return null;
 
   const chunkPayloads = await Promise.all(

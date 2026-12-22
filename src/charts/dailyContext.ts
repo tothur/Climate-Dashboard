@@ -1,13 +1,13 @@
 import type { EChartsOption } from "echarts";
 import type { DailyPoint } from "../domain/model";
 import { domainColorAlpha } from "../theme/domainColors";
-import { CHART_FONT, chartInk, glassTooltip, TOOLTIP_MUTED } from "./chartStyle";
+import { CHART_FONT, chartInk, glassTooltip, labelHalo, TOOLTIP_MUTED } from "./chartStyle";
 
 /**
  * Daily "context" chart: the current year against the 1991–2020 normal range,
- * the most recent full years, and the record for each calendar day. As
- * everywhere on the site, pale ground is measured and the edge is today: the
- * rest of the year lies on dark ground, with what is normal for it.
+ * the most recent full years, and the record for each calendar day. The past
+ * years run through the whole year on one ground: unlike elsewhere on the site
+ * nothing here is projected, so nothing changes at today's date.
  *
  * Days are placed on a 366-day axis (a leap reference year), so Feb 29 has its
  * own slot and every other date lines up across years. Monthly series use the
@@ -55,7 +55,16 @@ export interface DailyContextData {
   baselineLabel: string;
 }
 
+const axisDays = new Map<string, number | null>();
+
+/** The place of a date on the 366-day axis. Every series asks for the same dates, so each is worked out once. */
 export function axisDayFromIsoDate(date: string): number | null {
+  let axisDay = axisDays.get(date);
+  if (axisDay === undefined) axisDays.set(date, (axisDay = readAxisDay(date)));
+  return axisDay;
+}
+
+function readAxisDay(date: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return null;
   const month = Number(match[2]);
@@ -246,21 +255,13 @@ export function dailyContextPalette(dark: boolean) {
     current: hot,
     past: dark ? ["#7b79b8", "#a3a2d6", "#d9d9f6"] : ["#8d8bcb", "#5b588f", "#17153a"],
     band: dark ? "#4c4a86" : "#cdd1ec",
-    // On the dark ground after today.
-    pastAhead: ["#6f6cb0", "#9a98d4", "#dcdcf8"],
-    bandAhead: "rgba(141, 139, 203, 0.38)",
-    night: dark ? "#0c0a20" : "#17153a",
-    dusk: dark ? ["#25234f", "#1c1a40", "#141230"] : ["#c3c4e6", "#8d8bcb", "#4d499b"],
-    nightInk: "#c9c8ec",
-    nightHot: "#ff7a55",
   };
 }
 
-const rampStep = (ramp: string[], index: number, count: number) => ramp[Math.max(0, Math.min(ramp.length - 1, ramp.length - count + index))];
-
 /** The oldest past year is the palest, the most recent the strongest. */
 export function pastYearColor(index: number, count: number, dark: boolean): string {
-  return rampStep(dailyContextPalette(dark).past, index, count);
+  const { past } = dailyContextPalette(dark);
+  return past[Math.max(0, Math.min(past.length - 1, past.length - count + index))];
 }
 
 function niceStep(span: number): number {
@@ -299,6 +300,25 @@ function xAxisTicks(range: DailyContextRange, xMin: number, xMax: number, compac
   return ticks;
 }
 
+/** Moves labels at these heights just far enough apart to be read, keeping their order. */
+export function spreadApart(heights: number[], gap: number): number[] {
+  const order = heights.map((_, index) => index).sort((a, b) => heights[a] - heights[b]);
+  // Labels that touch move as one block, centred on where they would like to be.
+  const blocks: Array<{ members: number[]; top: number }> = [];
+  for (const index of order) {
+    let block = { members: [index], top: heights[index] };
+    for (let above = blocks[blocks.length - 1]; above && above.top + above.members.length * gap > block.top; above = blocks[blocks.length - 1]) {
+      blocks.pop();
+      const members = [...above.members, ...block.members];
+      block = { members, top: members.reduce((sum, member, place) => sum + heights[member] - place * gap, 0) / members.length };
+    }
+    blocks.push(block);
+  }
+  const result = [...heights];
+  for (const { members, top } of blocks) members.forEach((member, place) => (result[member] = top + place * gap));
+  return result;
+}
+
 export function buildDailyContextOption({
   data,
   range,
@@ -319,7 +339,6 @@ export function buildDailyContextOption({
   const formatNumber = (value: number, digits: number) => (anomaly && value > 0 ? "+" : "") + formatUnsigned(value, digits);
   const [xMin, xMax] = dailyContextXRange(data, range);
   const inView = (axisDay: number) => axisDay >= xMin && axisDay <= xMax;
-  const latestAxisDay = data.latest?.axisDay ?? AXIS_DAYS;
   const visiblePastYears = data.pastYears.filter((entry) => !hiddenYears.has(entry.year));
   const pastColors = new Map(data.pastYears.map((entry, index) => [entry.year, pastYearColor(index, data.pastYears.length, dark)]));
 
@@ -338,10 +357,6 @@ export function buildDailyContextOption({
   const tickDecimals = stepDecimals(step);
 
   const bandDays = Array.from(data.normal.keys()).sort((a, b) => a - b);
-  const bandSegments = [
-    { days: bandDays.filter((axisDay) => axisDay <= latestAxisDay), fill: palette.band },
-    { days: bandDays.filter((axisDay) => axisDay >= latestAxisDay), fill: palette.bandAhead },
-  ].filter((segment) => segment.days.length > 1);
 
   const ticks = xAxisTicks(range, xMin, xMax, compact);
   const tickLabel = (axisDay: number) => {
@@ -412,6 +427,10 @@ export function buildDailyContextOption({
   };
 
   const monthly = data.cadence === "monthly";
+  const yearEnds = visiblePastYears.flatMap(({ year, points }) => {
+    const end = points.filter(([axisDay]) => axisDay >= xMin && axisDay <= xMax).pop();
+    return end ? [{ year, end }] : [];
+  });
   const gridLeft = compact ? 46 : 56;
   const gridRight = compact ? 48 : 60;
   const fontSize = compact ? 12 : 13;
@@ -476,28 +495,6 @@ export function buildDailyContextOption({
       },
     ],
     series: [
-      // From today to the card's edge: dark ground, as on the other pages.
-      {
-        name: "ahead",
-        type: "custom",
-        silent: true,
-        clip: false,
-        z: -1,
-        tooltip: { show: false },
-        data: [[latestAxisDay, yMin]],
-        renderItem: (params, api) => {
-          const box = params.coordSys as unknown as { y: number; height: number };
-          const edge = api.coord([latestAxisDay, yMin])[0];
-          return {
-            type: "group",
-            children: [...palette.dusk, palette.night].map((fill, index) => ({
-              type: "rect" as const,
-              shape: { x: edge + index * (compact ? 3 : 4), y: 0, width: Math.max(0, api.getWidth() - edge - index * (compact ? 3 : 4)), height: box.y + box.height, r: [0, 18, 18, 0] },
-              style: { fill },
-            })),
-          };
-        },
-      },
       {
         name: labels.normalRange,
         type: "custom",
@@ -506,39 +503,53 @@ export function buildDailyContextOption({
         z: 1,
         tooltip: { show: false },
         data: [[xMin, yMin]],
-        renderItem: (_params, api) => ({
-          type: "group",
-          children: bandSegments.map((segment) => {
-            const upper = segment.days.map((axisDay) => api.coord([axisDay, data.normal.get(axisDay)!.high]));
-            const lower = segment.days.map((axisDay) => api.coord([axisDay, data.normal.get(axisDay)!.low])).reverse();
-            return { type: "polygon" as const, shape: { points: [...upper, ...lower] }, style: { fill: segment.fill } };
-          }),
-        }),
+        renderItem: (_params, api) => {
+          const upper = bandDays.map((axisDay) => api.coord([axisDay, data.normal.get(axisDay)!.high]));
+          const lower = bandDays.map((axisDay) => api.coord([axisDay, data.normal.get(axisDay)!.low])).reverse();
+          return { type: "polygon", shape: { points: [...upper, ...lower] }, style: { fill: palette.band } };
+        },
       },
       ...anomalyShading,
-      ...visiblePastYears.flatMap((entry) => {
-        const index = data.pastYears.indexOf(entry);
-        const line = (ahead: boolean) => {
-          const color = ahead ? rampStep(palette.pastAhead, index, data.pastYears.length) : pastColors.get(entry.year);
-          return {
-            name: String(entry.year),
-            type: "line" as const,
-            data: entry.points.filter(([axisDay]) => (ahead ? axisDay >= latestAxisDay : axisDay <= latestAxisDay)),
-            showSymbol: monthly,
-            symbol: "circle",
-            symbolSize: 4,
-            triggerLineEvent: true,
-            z: 2,
-            lineStyle: { color, width: 1.4, join: "round" as const },
-            itemStyle: { color },
-            endLabel: { show: ahead, formatter: String(entry.year), color: palette.nightInk, fontSize: fontSize - 1, distance: 8 },
-            labelLayout: { moveOverlap: "shiftY" as const },
-            emphasis: { focus: "series" as const, lineStyle: { width: 2.4 } },
-            blur: { lineStyle: { opacity: 0.25 }, endLabel: { opacity: 0.35 } },
-          };
+      ...visiblePastYears.map((entry) => {
+        const color = pastColors.get(entry.year);
+        return {
+          name: String(entry.year),
+          type: "line" as const,
+          data: entry.points,
+          showSymbol: monthly,
+          symbol: "circle",
+          symbolSize: 4,
+          triggerLineEvent: true,
+          z: 2,
+          lineStyle: { color, width: 1.4, join: "round" as const },
+          itemStyle: { color },
+          emphasis: { focus: "series" as const, lineStyle: { width: 2.4 } },
+          blur: { lineStyle: { opacity: 0.25 } },
         };
-        return [line(false), line(true)];
       }),
+      {
+        // The past years' names where their lines end. ECharts' own end labels overlap when the lines end close together.
+        name: "years",
+        type: "custom",
+        silent: true,
+        z: 3,
+        tooltip: { show: false },
+        data: yearEnds.length ? [yearEnds[0].end] : [],
+        renderItem: (_params, api) => {
+          const places = yearEnds.map(({ end }) => api.coord(end));
+          const tops = spreadApart(places.map(([, y]) => y), fontSize);
+          return {
+            type: "group",
+            children: yearEnds.map(({ year }, index) => ({
+              type: "text",
+              x: places[index][0] + 8,
+              y: tops[index],
+              style: { text: String(year), fill: palette.ink2, font: `${fontSize - 1}px ${CHART_FONT}`, verticalAlign: "middle" },
+              blur: { style: { opacity: 1 } },
+            })),
+          };
+        },
+      },
       {
         name: String(data.currentYear),
         type: "line",
@@ -552,23 +563,24 @@ export function buildDailyContextOption({
         itemStyle: { color: palette.current },
         emphasis: { focus: "series", lineStyle: { width: 3 } },
         // The current year stays prominent while a past year is focused.
-        blur: { lineStyle: { opacity: 1 }, endLabel: { opacity: 1 } },
-        endLabel: {
-          show: true,
-          formatter: String(data.currentYear),
-          color: palette.nightHot,
-          fontSize: fontSize + 1,
-          fontWeight: 650,
-          distance: 14,
-        },
-        labelLayout: { moveOverlap: "shiftY" },
+        blur: { lineStyle: { opacity: 1 } },
         markPoint: lastPoint
           ? {
               silent: true,
               symbol: "circle",
               symbolSize: 12,
               itemStyle: { color: palette.current, borderColor: "#fff", borderWidth: 2 },
-              label: { show: false },
+              // On the side where records are, which the past years leave free. Late in the year it ends at the dot: their labels follow the edge.
+              label: {
+                ...labelHalo(palette.surface),
+                show: true,
+                formatter: String(data.currentYear),
+                position: data.direction === "high" ? "top" : "bottom",
+                ...(xMax - lastPoint[0] < (xMax - xMin) * 0.1 ? { align: "right" as const, offset: [8, 0] } : {}),
+                color: palette.current,
+                fontSize: fontSize + 1,
+                fontWeight: 650,
+              },
               data: [{ coord: lastPoint }],
             }
           : undefined,

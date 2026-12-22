@@ -287,6 +287,7 @@ export function DailyContextPanel({
       anchorId={anchorId}
       intro={intro}
       option={option}
+      ready={ready}
       expandLabel={expandLabel}
       collapseLabel={collapseLabel}
       freshnessLabel={freshnessLabel}

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { ClimateMapImage, ClimateMapScale, MAP_ROWS, useClimateMap } from "../components/ClimateMapImage";
 import type { Language } from "../domain/model";
-import { gridAt, LAND_COLOR, mapPosition } from "../overview/climateMapGrid";
+import { gridAt, LAND_COLOR, mapPosition, type MapReading } from "../overview/climateMapGrid";
 import { overviewCopy } from "../overview/copy";
-import type { GlobeMap } from "../overview/globeRenderer";
-import type { MapLayer } from "../overview/mapScale";
-import { loadTemperatureGrid, temperatureAt } from "../overview/mapTemperature";
+import { loadMap } from "../overview/mapReader";
+import { bandAt, bandLabel, type MapLayer } from "../overview/mapScale";
+import { temperatureAt } from "../overview/mapTemperature";
 import { overviewFormat, type OverviewMap } from "../overview/model";
 import { SectionDock } from "../overview/SectionDock";
 import { Stamp } from "../overview/Stamp";
@@ -19,17 +19,25 @@ import "./pages.css";
 const SOURCE_PAGE = "https://climatereanalyzer.org/wx/todays-weather/";
 const MAP_WIDTH = 1100;
 const MAP_HEIGHT = MAP_ROWS[1] - MAP_ROWS[0];
-const LAYERS = ["air", "ocean"] as const;
+
+/** The page's maps: for each layer the temperature, then how far it is from normal. */
+export type MapPaneKey = "air" | "airAnomaly" | "ocean" | "oceanAnomaly";
+const PANES: Array<{ key: MapPaneKey; layer: MapLayer; anomaly: boolean }> = [
+  { key: "air", layer: "air", anomaly: false },
+  { key: "airAnomaly", layer: "air", anomaly: true },
+  { key: "ocean", layer: "ocean", anomaly: false },
+  { key: "oceanAnomaly", layer: "ocean", anomaly: true },
+];
 
 /** Where each map is on the page. */
-export const MAP_PANES: Record<MapLayer, string> = { air: "ov-map-air", ocean: "ov-map-ocean" };
-const SECTIONS = LAYERS.map((layer) => MAP_PANES[layer]);
+export const MAP_PANES: Record<MapPaneKey, string> = { air: "ov-map-air", airAnomaly: "ov-map-air-anomaly", ocean: "ov-map-ocean", oceanAnomaly: "ov-map-ocean-anomaly" };
+const SECTIONS = PANES.map(({ key }) => MAP_PANES[key]);
 
 interface MapsPageProps {
-  maps: Record<MapLayer, OverviewMap | null>;
+  maps: Record<MapPaneKey, OverviewMap | null>;
   /** Which maps are on a globe instead of flat. */
-  globes: Record<MapLayer, boolean>;
-  onGlobes: (globes: Record<MapLayer, boolean>) => void;
+  globes: Record<MapPaneKey, boolean>;
+  onGlobes: (globes: Record<MapPaneKey, boolean>) => void;
   language: Language;
   dark: boolean;
   ready: boolean;
@@ -41,17 +49,17 @@ interface MapsPageProps {
 }
 
 const swatch = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
-const colorOf = ({ colors }: GlobeMap, position: number) => swatch(colors[Math.min(colors.length - 1, Math.max(0, Math.floor(position)))]);
+const colorOf = ({ colors }: MapReading, position: number) => swatch(colors[Math.min(colors.length - 1, Math.max(0, Math.floor(position)))]);
 
 /** The temperatures behind a map: null while they are being read, "failed" when they cannot be. */
-function useMapValues(layer: MapLayer, url: string): GlobeMap | "failed" | null {
-  const [values, setValues] = useState<GlobeMap | "failed" | null>(null);
+function useMapValues(kind: MapLayer | "anomaly", url: string): MapReading | "failed" | null {
+  const [values, setValues] = useState<MapReading | "failed" | null>(null);
   useEffect(() => {
     let active = true;
     hideTip();
     setValues(null);
     if (url) {
-      loadTemperatureGrid(url, layer).then(
+      loadMap(url, kind).then(
         (map) => active && setValues(map),
         (error) => {
           console.warn("Map values unavailable", error);
@@ -62,8 +70,20 @@ function useMapValues(layer: MapLayer, url: string): GlobeMap | "failed" | null 
     return () => {
       active = false;
     };
-  }, [layer, url]);
+  }, [kind, url]);
   return values;
+}
+
+/** True once an element is within a screen of being seen: four maps at once are a lot of work for a phone. */
+function useNear(target: RefObject<HTMLElement>): boolean {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!target.current) return;
+    const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && setNear(true), { rootMargin: "100% 0px" });
+    observer.observe(target.current);
+    return () => observer.disconnect();
+  }, []);
+  return near;
 }
 
 export function MapsPage({ maps, globes, onGlobes, language, dark, ready, formatDate, mapUnavailable, showDock, footer }: MapsPageProps) {
@@ -72,28 +92,32 @@ export function MapsPage({ maps, globes, onGlobes, language, dark, ready, format
   return (
     <div className="ov">
       <h1 className="visually-hidden">{copy.title}</h1>
-      {LAYERS.map((layer) => (
+      {PANES.map(({ key, layer, anomaly }, index) => (
         <MapPane
-          key={layer}
+          key={key}
+          id={MAP_PANES[key]}
           layer={layer}
-          map={maps[layer]}
-          globe={globes[layer]}
-          onGlobe={(globe) => onGlobes({ ...globes, [layer]: globe })}
+          anomaly={anomaly}
+          map={maps[key]}
+          globe={globes[key]}
+          onGlobe={(globe) => onGlobes({ ...globes, [key]: globe })}
           language={language}
           ready={ready}
           formatDate={formatDate}
           mapUnavailable={mapUnavailable}
-          footer={layer === "ocean" ? footer : null}
+          footer={index === PANES.length - 1 ? footer : null}
         />
       ))}
-      {showDock ? <SectionDock labels={LAYERS.map((layer) => words[layer])} targets={SECTIONS} label={words.dockLabel} dark={dark} /> : null}
+      {showDock ? <SectionDock labels={copy.dock} targets={SECTIONS} label={words.dockLabel} dark={dark} /> : null}
       <TooltipLayer />
     </div>
   );
 }
 
 interface MapPaneProps extends Pick<MapsPageProps, "language" | "ready" | "formatDate" | "mapUnavailable"> {
+  id: string;
   layer: MapLayer;
+  anomaly: boolean;
   map: OverviewMap | null;
   globe: boolean;
   onGlobe: (globe: boolean) => void;
@@ -101,18 +125,21 @@ interface MapPaneProps extends Pick<MapsPageProps, "language" | "ready" | "forma
   footer: PageFooterProps | null;
 }
 
-/** One temperature map, flat or on a globe. */
-function MapPane({ layer, map, globe, onGlobe, language, ready, formatDate, mapUnavailable, footer }: MapPaneProps) {
+/** One map, flat or on a globe. */
+function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, formatDate, mapUnavailable, footer }: MapPaneProps) {
   const copy = mapsCopy(language);
   const words = overviewCopy(language);
   const format = useMemo(() => overviewFormat(language, formatDate), [language]);
-  const { url, processed, unavailable } = useClimateMap(map?.urls ?? [], !ready);
-  const read = useMapValues(layer, processed ? url : "");
+  const pane = useRef<HTMLElement>(null);
+  const near = useNear(pane);
+  const { url, processed, unavailable } = useClimateMap(map?.urls ?? [], !ready || !near);
+  const read = useMapValues(anomaly ? "anomaly" : layer, processed ? url : "");
+  const quantity = anomaly ? words.anomaly : copy.temperature;
   const values = read === "failed" ? null : read;
   const stage = useRef<HTMLDivElement>(null);
 
   const [noWebGl, setNoWebGl] = useState(false);
-  const globeFailed = noWebGl || (ready && (unavailable || processed === null || read === "failed"));
+  const globeFailed = noWebGl || (ready && near && (unavailable || processed === null || read === "failed"));
   const onGlobeNow = globe && !globeFailed;
 
   /** The temperature at a place, in a tooltip at the pointer. */
@@ -121,8 +148,9 @@ function MapPane({ layer, map, globe, onGlobe, language, ready, formatDate, mapU
     const place = `${format.number(Math.abs(lat), 0)}° ${lat < 0 ? words.compass.s : words.compass.n}, ${format.number(Math.abs(lon), 0)}° ${lon < 0 ? words.compass.w : words.compass.e}`;
     const [position, land] = gridAt(values.grid, lon, lat);
     if (land > 0.5) return showTip(x, y, { title: words.land, swatch: swatch(LAND_COLOR), note: place });
-    const value = `${copy.about} ${format.number(temperatureAt(layer, position), 0)} °C`;
-    showTip(x, y, { title: place, rows: [{ color: colorOf(values, position), label: copy.temperature, value }] });
+    // The anomaly bar's steps are uneven, so a place is within a band rather than at a value.
+    const value = anomaly ? bandLabel(layer, bandAt(position), words, format.number) : `${copy.about} ${format.number(temperatureAt(layer, position), 0)} °C`;
+    showTip(x, y, { title: place, rows: [{ color: colorOf(values, position), label: quantity, value }] });
   };
   const readFlat = (event: PointerEvent<HTMLDivElement>) => {
     const box = stage.current?.getBoundingClientRect();
@@ -136,10 +164,16 @@ function MapPane({ layer, map, globe, onGlobe, language, ready, formatDate, mapU
   };
 
   return (
-    <section className="ov-pane ov-maps" id={MAP_PANES[layer]}>
+    <section className="ov-pane ov-maps" id={id} ref={pane}>
       <div className="ov-maps-head">
-        <h2 className="ov-pane-title">{words[layer]}</h2>
-        <div className="ov-switch" role="group" aria-label={`${copy.shapeLabel}: ${words[layer]}`}>
+        <h2 className="ov-pane-title">
+          {words[layer]}
+          <small>
+            {quantity}
+            {anomaly && map?.baseline ? ` ${map.baseline}` : null}
+          </small>
+        </h2>
+        <div className="ov-switch" role="group" aria-label={`${copy.shapeLabel}: ${words[layer]}, ${quantity}`}>
           {[false, true].map((option) => (
             <button
               type="button"
@@ -183,14 +217,14 @@ function MapPane({ layer, map, globe, onGlobe, language, ready, formatDate, mapU
             alt={map?.alt ?? ""}
             noImageLabel={mapUnavailable}
             scaleTicks={map?.scaleTicks}
-            loading={!ready || processed === undefined}
+            loading={!ready || !near || processed === undefined}
           />
         </div>
       )}
 
       {processed ? (
         <div className="ov-maps-scale">
-          <h3>{copy.temperature}, °C</h3>
+          <h3>{quantity}, °C</h3>
           <ClimateMapScale processed={processed} scaleTicks={map?.scaleTicks} />
         </div>
       ) : null}

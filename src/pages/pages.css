@@ -12,12 +12,13 @@
 .observatory .ov .ov-page-footer { display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 22px var(--margin) 28px; color: var(--ink-2); font-size: 14px; }
 
 /* ---------- maps ---------- */
-.observatory .ov .ov-maps {
+.observatory .ov .ov-maps { scroll-margin-top: var(--ov-scroll-inset, 0px);
   min-height: calc(100svh - 24px); display: flex; flex-direction: column; padding-top: 84px;
 
   /* The map leaves its corners free: title and switch sit in them. */
   & :is(.ov-pane-title, .ov-switch) { position: absolute; top: 96px; z-index: 2; margin: 0; }
   & .ov-pane-title { left: var(--margin); padding: 0; font-size: clamp(38px, 4vw, 72px); }
+  & .ov-pane-title small { display: block; max-width: 11em; margin-top: .6em; color: var(--ink-2); font-size: 17px; font-stretch: normal; font-variation-settings: normal; font-weight: 550; line-height: 1.35; letter-spacing: 0; }
   & .ov-switch { right: var(--margin); }
   & .ov-switch button { padding-inline: 18px; white-space: nowrap; }
   & .ov-switch button:disabled { opacity: .45; cursor: default; }
@@ -28,7 +29,8 @@
 
   /* The globe takes the flat map's height, and its own box ends at the globe's edge. */
   & .ov-maps-stage.is-globe { width: min(100% - 2 * var(--margin), max(340px, 100svh - 268px)); aspect-ratio: 1; cursor: default; touch-action: auto; }
-  & .is-globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .4s; }
+  /* A finger on the globe turns it in every direction and never scrolls the page (see globeRenderer). */
+  & .is-globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; touch-action: none; cursor: grab; opacity: 0; transition: opacity .4s; }
   & .is-globe canvas.is-ready { opacity: 1; }
   & .is-globe canvas.is-waiting { opacity: .35; }
   & .is-globe canvas.is-off { cursor: default; }
@@ -121,6 +123,7 @@
     padding-top: 140px;
 
     & :is(.ov-pane-title, .ov-switch) { position: static; }
+    & .ov-pane-title { flex: 1 1 0; }
     & .ov-maps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 var(--margin) 20px; }
   }
   .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) + .ov-maps { padding-top: 44px; }

@@ -3,8 +3,9 @@ import { ClimateMapImage } from "../components/ClimateMapImage";
 import { Sparkline } from "../components/Sparkline";
 import type { ClimateMetricKey } from "../domain/model";
 import coastlineUrl from "./coastline.bin?url";
-import { gridAt, loadClimateMapGrid, type ClimateMapGrid } from "./climateMapGrid";
+import { gridAt, type ClimateMapGrid } from "./climateMapGrid";
 import { coastlineSegments, createGlobe, type GlobeHandle, type GlobePick, type GlobeRegion } from "./globeRenderer";
+import { loadMap } from "./mapReader";
 import { bandAt, BAND_COLORS, BAND_VALUES, bandLabel, LEGEND_TICKS, type MapLayer } from "./mapScale";
 import type { OverviewCopy } from "./copy";
 import type { OverviewData, OverviewFormat } from "./model";
@@ -90,16 +91,17 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
   }, []);
 
   const map = data.maps[layer] ?? null;
-  const mapUrl = ready ? map?.urls[0] ?? null : null;
+  const { early } = data;
+  const mapUrl = early.maps ? map?.urls[0] ?? null : null;
   useEffect(() => {
-    if (!globeRef.current || !ready) return;
+    if (!globeRef.current || !early.maps) return;
     if (!mapUrl) {
       setStatus("failed");
       return;
     }
     let active = true;
-    loadClimateMapGrid(mapUrl)
-      .then((grid) => {
+    loadMap(mapUrl, "anomaly")
+      .then(({ grid }) => {
         if (!active || !globeRef.current) return;
         gridRef.current = grid;
         globeRef.current.setGrid(grid);
@@ -113,7 +115,7 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
     return () => {
       active = false;
     };
-  }, [mapUrl, ready]);
+  }, [mapUrl, early.maps]);
 
   const failed = status === "failed";
   const select = (id: string, region: GlobeRegion | null, nextLayer: MapLayer) => {
@@ -145,7 +147,7 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
             scaleStartLabel="°C"
             scaleEndLabel={map.baseline ?? undefined}
             scaleTicks={map.scaleTicks}
-            loading={!ready}
+            loading={!early.maps}
           />
         ) : null}
       </div>
@@ -153,7 +155,7 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
       <div className="ov-intro">
         <h1>{titles.hero}</h1>
         <p className="ov-figure">
-          {ready && headline ? (
+          {early.headline && headline ? (
             <>
               {headline.value}
               <small>{headline.unit}</small>
@@ -164,14 +166,14 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
         </p>
         <p className="ov-meta">
           {titles.baseline}
-          {ready && headline ? (
+          {early.headline && headline ? (
             <>
               <br />
               <Stamp stamp={headline.stamp} />
-              {headline.delta ? (
+              {headline.delta || !ready ? (
                 <>
                   <br />
-                  {headline.delta}
+                  {headline.delta ?? "\u00a0"}
                 </>
               ) : null}
               {data.isRecord ? (
@@ -187,7 +189,7 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
 
       <div className="ov-summary">
         <h2>{summary.title}</h2>
-        {ready
+        {early.summary
           ? summary.items.map((item) => {
               const target = summaryTarget(item.key, item.icon);
               return (
@@ -198,7 +200,7 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
               );
             })
           : null}
-        {ready && summary.stamp ? (
+        {early.summary && summary.stamp ? (
           <p className="ov-meta">
             <Stamp stamp={summary.stamp} />
             {summary.source ? `, ${copy.via[summary.source]}` : null}

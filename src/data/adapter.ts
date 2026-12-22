@@ -586,6 +586,25 @@ const METRIC_METADATA: Record<ClimateMetricKey, ClimateMetricMetadata> = {
  * already in order, so the sort is skipped when it isn't needed.
  */
 export function normalizePoints(points: DailyPoint[]): DailyPoint[] {
+  if (normalized.has(points)) return points;
+  const result = isNormal(points) ? points : rebuildPoints(points);
+  normalized.add(result);
+  return result;
+}
+
+/** Series that are known to be in order. A series passes through here several times on its way to a chart, and is never changed. */
+const normalized = new WeakSet<DailyPoint[]>();
+
+function isNormal(points: DailyPoint[]): boolean {
+  let previous = "";
+  for (const { date, value } of points) {
+    if (typeof date !== "string" || typeof value !== "number" || !Number.isFinite(value) || !(date > previous) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    previous = date;
+  }
+  return true;
+}
+
+function rebuildPoints(points: DailyPoint[]): DailyPoint[] {
   const bucket = new Map<string, number>();
   for (const point of points) {
     const date = String(point.date ?? "").trim();
@@ -625,17 +644,30 @@ function buildSeriesForKey(key: ClimateMetricKey, points: DailyPoint[]): Climate
 }
 
 function mergeSeriesWithBundled(input: Partial<ClimateSeriesBundle>): ClimateSeriesBundle {
-  const bundled = createBundledClimateSeries();
-  const merged = { ...bundled };
-
+  const merged: Partial<ClimateSeriesBundle> = {};
   for (const key of CLIMATE_METRIC_KEYS) {
-    const candidate = input[key];
-    if (!candidate || !candidate.length) continue;
-    const normalized = normalizePoints(candidate);
-    if (normalized.length) merged[key] = normalized;
+    const points = normalizePoints(input[key] ?? []);
+    if (points.length) merged[key] = points;
   }
+  // The bundled sample takes a while to make up, so only when something is missing.
+  const complete = CLIMATE_METRIC_KEYS.every((key) => merged[key]);
+  return (complete ? merged : { ...createBundledClimateSeries(), ...merged }) as ClimateSeriesBundle;
+}
 
-  return merged;
+/** What the page is laid out with until the data arrives: every series, with next to nothing in it. No value of it is ever shown. */
+export function createPlaceholderDataSource(): DashboardDataSource {
+  const today = new Date();
+  const points = [2, 1, 0].map((years) => ({ date: new Date(Date.UTC(today.getUTCFullYear() - years, today.getUTCMonth(), today.getUTCDate())).toISOString().slice(0, 10), value: 0 }));
+  return {
+    sourceMode: "bundled",
+    series: Object.fromEntries(CLIMATE_METRIC_KEYS.map((key) => [key, points])) as unknown as ClimateSeriesBundle,
+    warnings: [],
+    updatedAtIso: today.toISOString(),
+    ensoOutlook: BUNDLED_ENSO_OUTLOOK,
+    aiSummary: null,
+    maps: undefined,
+    mapWarnings: [],
+  };
 }
 
 export function createBundledDataSource(note?: string): DashboardDataSource {

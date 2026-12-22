@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildDashboardSnapshot, createBundledDataSource } from "../data/adapter";
+import { buildDashboardSnapshot, createBundledDataSource, createPlaceholderDataSource } from "../data/adapter";
 import type {
   ClimateMapKey,
   AiSummary,
@@ -14,7 +14,8 @@ import type {
   ClimateMetricSeries,
   DailyPoint,
 } from "../domain/model";
-import { loadRuntimeDataSource } from "../data/runtime-source";
+import { loadRuntimeCore, loadRuntimeDataSource, type RuntimeCore } from "../data/runtime-source";
+import { loadChartEngine } from "../charts/engine";
 import { signalTopic, type SignalTopic } from "../components/SignalIcon";
 import { type SparklineReadout } from "../components/Sparkline";
 import { DailyContextPanel } from "../components/DailyContextPanel";
@@ -33,7 +34,7 @@ import { STRINGS } from "./strings";
 import { Overview } from "../overview/Overview";
 import type { OverviewData, OverviewMap, OverviewReading, OverviewStamp } from "../overview/model";
 import type { MapLayer } from "../overview/mapScale";
-import { MAP_PANES, MapsPage } from "../pages/MapsPage";
+import { MAP_PANES, MapsPage, type MapPaneKey } from "../pages/MapsPage";
 import { groupByFeed, warningSeries, type SourceChart, type SourceEntry } from "../pages/sources";
 import { EnergyPage } from "../pages/EnergyPage";
 import { PageFooter } from "../pages/PageFooter";
@@ -67,8 +68,6 @@ const PROJECTION_RECENCY_SCALE_YEARS = 6;
 const LONG_RANGE_SCENARIO_START_YEAR = 2025;
 const LONG_RANGE_SCENARIO_END_YEAR = 2100;
 const PROJECTION_DELTA_SCALE = 0.18;
-const REFERENCE_LEAP_YEAR = 2024;
-const REFERENCE_LEAP_YEAR_START_UTC = Date.UTC(REFERENCE_LEAP_YEAR, 0, 1);
 const CLIMATOLOGY_BASELINE_START_YEAR = 1991;
 const CLIMATOLOGY_BASELINE_END_YEAR = 2020;
 const APP_ICON_URL = `${import.meta.env.BASE_URL}app-icon.svg`;
@@ -753,24 +752,17 @@ function sameCalendarDayStats(
   const latestPoint = latestFinitePoint(metric.points);
   if (!latestPoint) return null;
 
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(latestPoint.date);
-  if (!match) return null;
-  const latestYear = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const axisDay = axisDayFromMonthDay(month, day);
-  if (!Number.isFinite(latestYear) || axisDay == null) return null;
+  const monthDay = latestPoint.date.slice(4);
+  if (!/^-\d{2}-\d{2}$/.test(monthDay)) return null;
 
   const historicalValues: number[] = [];
   const baselineValues: number[] = [];
 
   for (const point of metric.points) {
-    const pointMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(point.date);
-    if (!pointMatch) continue;
-    const pointYear = Number(pointMatch[1]);
-    const pointAxisDay = axisDayFromMonthDay(Number(pointMatch[2]), Number(pointMatch[3]));
+    if (!point.date.endsWith(monthDay)) continue;
+    const pointYear = Number(point.date.slice(0, 4));
     const value = Number(point.value);
-    if (!Number.isFinite(pointYear) || pointAxisDay !== axisDay || !Number.isFinite(value)) continue;
+    if (!Number.isFinite(pointYear) || !Number.isFinite(value)) continue;
 
     if (point.date < latestPoint.date) historicalValues.push(value);
     if (pointYear >= baselineStartYear && pointYear <= baselineEndYear) baselineValues.push(value);
@@ -1416,35 +1408,6 @@ function tippingPointCategory(tippingPoint: TippingPointDefinition, language: La
   return language === "hu" ? tippingPoint.categoryHu : tippingPoint.categoryEn;
 }
 
-function pickComparisonYears(points: DailyPoint[]): number[] {
-  const years = new Set<number>();
-  for (const point of points) {
-    const match = /^(\d{4})-\d{2}-\d{2}$/.exec(point.date);
-    if (!match) continue;
-    const year = Number(match[1]);
-    if (Number.isFinite(year)) years.add(year);
-  }
-  const currentYear = years.size ? Math.max(...Array.from(years)) : new Date().getUTCFullYear();
-  return [currentYear - 3, currentYear - 2, currentYear - 1, currentYear];
-}
-
-function pickCurrentAndPreviousYear(points: DailyPoint[]): number[] {
-  const years = new Set<number>();
-  for (const point of points) {
-    const match = /^(\d{4})-\d{2}-\d{2}$/.exec(point.date);
-    if (!match) continue;
-    const year = Number(match[1]);
-    if (Number.isFinite(year)) years.add(year);
-  }
-  const currentYear = years.size ? Math.max(...Array.from(years)) : new Date().getUTCFullYear();
-  return [currentYear - 1, currentYear];
-}
-
-function pickYearsForMetric(metricKey: ClimateMetricSeries["key"], points: DailyPoint[]): number[] {
-  if (TEMPERATURE_ANOMALY_KEYS.has(metricKey)) return pickCurrentAndPreviousYear(points);
-  return pickComparisonYears(points);
-}
-
 /**
  * Domain of a metric for single-series chart colours, matching the topic
  * accents on the Climate system page: temperature, oceans, ice and snow, and
@@ -1477,98 +1440,6 @@ function forcingGasLabel(metricKey: ClimateMetricSeries["key"]): string | null {
     default:
       return null;
   }
-}
-
-function axisDayFromMonthDay(month: number, day: number): number | null {
-  if (!Number.isFinite(month) || !Number.isFinite(day) || month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const refDate = new Date(Date.UTC(REFERENCE_LEAP_YEAR, month - 1, day));
-  if (refDate.getUTCMonth() !== month - 1 || refDate.getUTCDate() !== day) return null;
-  return Math.floor((refDate.getTime() - REFERENCE_LEAP_YEAR_START_UTC) / (24 * 60 * 60 * 1000)) + 1;
-}
-
-function buildMonthlyYearLines(points: DailyPoint[], years: readonly number[]): Array<{ year: number; points: Array<[number, number]> }> {
-  const buckets = new Map<number, Map<number, { sum: number; count: number }>>();
-  for (const year of years) buckets.set(year, new Map());
-
-  for (const point of points) {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(point.date);
-    if (!match) continue;
-    const year = Number(match[1]);
-    const month = Number(match[2]);
-    const day = Number(match[3]);
-    if (!Number.isFinite(year)) continue;
-    if (!buckets.has(year)) continue;
-    const value = Number(point.value);
-    if (!Number.isFinite(value)) continue;
-    const axisDay = axisDayFromMonthDay(month, day);
-    if (axisDay == null) continue;
-
-    const byDay = buckets.get(year);
-    if (!byDay) continue;
-    const bucket = byDay.get(axisDay) ?? { sum: 0, count: 0 };
-    bucket.sum += value;
-    bucket.count += 1;
-    byDay.set(axisDay, bucket);
-  }
-
-  return years.map((year) => {
-    const byDay = buckets.get(year) ?? new Map<number, { sum: number; count: number }>();
-    const entries = Array.from(byDay.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([axisDay, bucket]) => [axisDay, bucket.count > 0 ? bucket.sum / bucket.count : null] as const)
-      .filter((entry): entry is [number, number] => typeof entry[1] === "number" && Number.isFinite(entry[1]));
-
-    return {
-      year,
-      points: entries,
-    };
-  });
-}
-
-interface DailyClimatologyEnvelope {
-  mean: Array<[number, number]>;
-}
-
-function buildClimatologyEnvelope(
-  points: DailyPoint[],
-  baselineStartYear: number,
-  baselineEndYear: number
-): DailyClimatologyEnvelope | null {
-  const buckets = new Map<number, { sum: number; count: number }>();
-
-  for (const point of points) {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(point.date);
-    if (!match) continue;
-    const year = Number(match[1]);
-    if (!Number.isFinite(year) || year < baselineStartYear || year > baselineEndYear) continue;
-
-    const month = Number(match[2]);
-    const day = Number(match[3]);
-    const axisDay = axisDayFromMonthDay(month, day);
-    if (axisDay == null) continue;
-
-    const value = Number(point.value);
-    if (!Number.isFinite(value)) continue;
-
-    const bucket = buckets.get(axisDay) ?? { sum: 0, count: 0 };
-    bucket.sum += value;
-    bucket.count += 1;
-    buckets.set(axisDay, bucket);
-  }
-
-  if (!buckets.size) return null;
-
-  const mean: Array<[number, number]> = [];
-
-  for (const axisDay of Array.from(buckets.keys()).sort((a, b) => a - b)) {
-    const bucket = buckets.get(axisDay);
-    if (!bucket || bucket.count < 5) continue;
-    const meanValue = bucket.sum / bucket.count;
-    mean.push([axisDay, meanValue]);
-  }
-
-  if (!mean.length) return null;
-  return { mean };
 }
 
 function buildAnnualMeanSeries(points: DailyPoint[]): DailyPoint[] {
@@ -1866,9 +1737,11 @@ export function App() {
     return window.matchMedia("(max-width: 980px)").matches;
   });
   const [dataSource, setDataSource] = useState<DashboardDataSource>(() =>
-    createBundledDataSource("Loading live climate feeds; using bundled fallback in the meantime.")
+    createPlaceholderDataSource()
   );
   const [runtimeDataReady, setRuntimeDataReady] = useState(false);
+  /** The first, small part of the data: enough for the headline figure, the summary and the maps. */
+  const [runtimeCore, setRuntimeCore] = useState<RuntimeCore | null>(null);
   const [indicatorTopic, setIndicatorTopic] = useState<string>(() =>
     typeof window === "undefined" ? DEFAULT_CLIMATE_SYSTEM_TOPIC : dashboardRouteFromHash(window.location.hash).topic ?? DEFAULT_CLIMATE_SYSTEM_TOPIC
   );
@@ -2003,15 +1876,27 @@ export function App() {
 
   useEffect(() => {
     let active = true;
+    let complete = false;
 
+    loadRuntimeCore()
+      .then((core) => {
+        if (!active || complete || !core) return;
+        const { maps, aiSummary, ensoOutlook, generatedAtIso } = core;
+        setDataSource((current) => ({ ...current, maps, aiSummary, ensoOutlook, updatedAtIso: generatedAtIso }));
+        setRuntimeCore(core);
+      })
+      .catch(() => undefined);
     loadRuntimeDataSource()
       .then((nextSource) => {
         if (!active) return;
+        complete = true;
         setDataSource(nextSource);
         setRuntimeDataReady(true);
       })
       .catch(() => {
         if (!active) return;
+        complete = true;
+        setDataSource(createBundledDataSource("Live climate feeds were unavailable; using bundled fallback."));
         setRuntimeDataReady(true);
       });
 
@@ -2019,6 +1904,12 @@ export function App() {
       active = false;
     };
   }, []);
+
+  // The charts' library is not part of the first load. Fetched once the page is
+  // up, it is there before anyone opens a chart, also after a new deploy.
+  useEffect(() => {
+    if (runtimeDataReady) void loadChartEngine().catch(() => undefined);
+  }, [runtimeDataReady]);
 
   const snapshot = useMemo(() => buildDashboardSnapshot(dataSource), [dataSource]);
   const metricByKey = useMemo(
@@ -2094,26 +1985,18 @@ export function App() {
     () =>
       snapshot.indicators
         .filter((metric) => !MONTHLY_COMPARISON_EXCLUDED_KEYS.has(metric.key))
-        .map((metric) => {
-        const years = pickYearsForMetric(metric.key, metric.points);
-        const currentYear = years[years.length - 1];
-        const climatology =
-          TEMPERATURE_ANOMALY_KEYS.has(metric.key)
-            ? null
-            : buildClimatologyEnvelope(metric.points, CLIMATOLOGY_BASELINE_START_YEAR, CLIMATOLOGY_BASELINE_END_YEAR);
-        return {
-          metric,
-          currentYear,
-          lines: buildMonthlyYearLines(metric.points, years),
-          climatology,
-        };
-        }),
+        .map((metric) => ({ metric })),
     [snapshot.indicators]
   );
+  // The Climate system page's charts are worked out when it is first opened, so that they never hold up another page.
+  const chartsWanted = useRef(false);
+  if (activeView === "climate-system") chartsWanted.current = true;
+  const prepareCharts = chartsWanted.current;
   const dailyContextByKey = useMemo(() => {
     const contexts = new Map<string, DailyContextData>();
     for (const metric of snapshot.indicators) {
-      if (!DAILY_CONTEXT_KEYS.has(metric.key)) continue;
+      // The Overview draws Niño 3.4 as well.
+      if (!DAILY_CONTEXT_KEYS.has(metric.key) || !(prepareCharts || metric.key === NINO34_SST_ANOMALY_KEY)) continue;
       const context = buildDailyContextData(metric.points, {
         baselineStartYear: CLIMATOLOGY_BASELINE_START_YEAR,
         baselineEndYear: CLIMATOLOGY_BASELINE_END_YEAR,
@@ -2123,7 +2006,7 @@ export function App() {
       if (context) contexts.set(metric.key, context);
     }
     return contexts;
-  }, [snapshot.indicators]);
+  }, [snapshot.indicators, prepareCharts]);
   const oceanMetrics = useMemo(
     () =>
       snapshot.indicators
@@ -2160,8 +2043,8 @@ export function App() {
     [dailyGlobalMeanAnomalyMetric]
   );
   const dailyGlobalMeanAnomaly365DayPoints = useMemo(
-    () => (dailyGlobalMeanAnomalyMetric ? buildTrailingMeanSeries(dailyGlobalMeanAnomalyMetric.points, 365) : []),
-    [dailyGlobalMeanAnomalyMetric]
+    () => (prepareCharts && dailyGlobalMeanAnomalyMetric ? buildTrailingMeanSeries(dailyGlobalMeanAnomalyMetric.points, 365) : []),
+    [dailyGlobalMeanAnomalyMetric, prepareCharts]
   );
   const latestAnnualGlobalMeanAnomaly = useMemo(() => {
     if (!annualGlobalMeanAnomalyPoints.length) return null;
@@ -2223,6 +2106,7 @@ export function App() {
   // balances and the energy imbalance's 12-month mean (charts/trendContext.ts).
   const trendContextByKey = useMemo(() => {
     const contexts = new Map<string, { data: TrendContextData; variant: TrendContextVariant }>();
+    if (!prepareCharts) return contexts;
     for (const metric of snapshot.indicators) {
       let variant: TrendContextVariant | null = null;
       if (OCEAN_KEYS.has(metric.key)) variant = "rise";
@@ -2237,11 +2121,12 @@ export function App() {
       if (data) contexts.set(earthEnergyImbalanceMetric.key, { data, variant: "imbalance" });
     }
     return contexts;
-  }, [snapshot.indicators, earthEnergyImbalanceMetric, earthEnergyImbalanceTrendPoints]);
+  }, [snapshot.indicators, earthEnergyImbalanceMetric, earthEnergyImbalanceTrendPoints, prepareCharts]);
   // Forcing: greenhouse gases as a 12-month mean over the measurements, the
   // AGGI as annual values, and solar input as an 11-year mean over months.
   const forcingContextByKey = useMemo(() => {
     const contexts = new Map<string, { data: TrendContextData; variant: TrendContextVariant }>();
+    if (!prepareCharts) return contexts;
     for (const metric of snapshot.forcing) {
       let context: { data: TrendContextData | null; variant: TrendContextVariant } | null = null;
       if (metric.key in PREINDUSTRIAL_LEVELS) {
@@ -2260,12 +2145,12 @@ export function App() {
       if (context?.data) contexts.set(metric.key, { data: context.data, variant: context.variant });
     }
     return contexts;
-  }, [snapshot.forcing]);
+  }, [snapshot.forcing, prepareCharts]);
   // Variability indices since 1950: monthly values shaded by sign under a
   // 12-month mean (charts/trendContext.ts, "index" form).
   const variabilityChartPanels = useMemo(
     () =>
-      variabilityMetrics.flatMap((metric) => {
+      (prepareCharts ? variabilityMetrics : []).flatMap((metric) => {
         const points = metric.points.filter((point) => point.date >= `${VARIABILITY_START_YEAR}-01-01`);
         const data = points.length ? buildTrendContextData(trailingMeanByDays(points, 365), { kind: "line", rawPoints: points }) : null;
         if (!data) return [];
@@ -2288,6 +2173,7 @@ export function App() {
       t.pnaIndexSubtitle,
       t.soiIndexSubtitle,
       variabilityMetrics,
+      prepareCharts,
     ]
   );
   const yearEndOutlook = useMemo(
@@ -2626,7 +2512,7 @@ export function App() {
     }
   };
   /** Which maps are shown as a globe. Kept here, so that it lasts while other pages are open. */
-  const [mapGlobes, setMapGlobes] = useState<Record<MapLayer, boolean>>({ air: false, ocean: false });
+  const [mapGlobes, setMapGlobes] = useState<Record<MapPaneKey, boolean>>({ air: false, airAnomaly: false, ocean: false, oceanAnomaly: false });
   /** What to scroll to on the page being opened. */
   const pendingTarget = useRef<string | null>(null);
   const openMaps = (layer: MapLayer) => {
@@ -3079,11 +2965,22 @@ export function App() {
   };
   const nino34Context = dailyContextByKey.get(NINO34_SST_ANOMALY_KEY);
   const summaryDateIso = extractIsoDate(dataSource.aiSummary?.generatedAtIso);
+  const mapsReady = runtimeDataReady || runtimeCore?.maps != null;
+  // Until the series arrive, the headline takes its value and date from the core file.
+  const headlineMetric =
+    !runtimeDataReady && runtimeCore?.headline && dailyGlobalMeanAnomalyMetric
+      ? { ...dailyGlobalMeanAnomalyMetric, points: [], latestValue: runtimeCore.headline.value, latestDate: runtimeCore.headline.date }
+      : dailyGlobalMeanAnomalyMetric;
   const overviewData: OverviewData = {
-    headline: dailyGlobalMeanAnomalyMetric
-      ? overviewReading(dailyGlobalMeanAnomalyMetric, "temperature", t.overviewDailyGlobalTemperatureAnomalyTitle, t.overviewPreindustrialSubtitle)
+    early: {
+      headline: runtimeDataReady || runtimeCore?.headline != null,
+      summary: runtimeDataReady || runtimeCore?.aiSummary != null,
+      maps: mapsReady,
+    },
+    headline: headlineMetric
+      ? overviewReading(headlineMetric, "temperature", t.overviewDailyGlobalTemperatureAnomalyTitle, t.overviewPreindustrialSubtitle)
       : null,
-    isRecord: dailyGlobalMeanAnomalyMetric != null && latestRecordHighPoint(dailyGlobalMeanAnomalyMetric) != null,
+    isRecord: runtimeDataReady && dailyGlobalMeanAnomalyMetric != null && latestRecordHighPoint(dailyGlobalMeanAnomalyMetric) != null,
     summary: {
       title: t.aiSummaryTitle,
       items: aiOverviewItems,
@@ -3654,13 +3551,18 @@ export function App() {
 
       {activeView === "maps" ? (
         <MapsPage
-          maps={{ air: overviewMap("map-2m-temperature") ?? null, ocean: overviewMap("map-sst") ?? null }}
+          maps={{
+            air: overviewMap("map-2m-temperature") ?? null,
+            airAnomaly: overviewMap("map-2m-temperature-anomaly") ?? null,
+            ocean: overviewMap("map-sst") ?? null,
+            oceanAnomaly: overviewMap("map-sst-anomaly") ?? null,
+          }}
           globes={mapGlobes}
           onGlobes={setMapGlobes}
           language={language}
           dark={resolvedTheme === "dark"}
           showDock={!formFactor}
-          ready={runtimeDataReady}
+          ready={mapsReady}
           formatDate={(iso) => formatDateLabel(iso, language)}
           mapUnavailable={t.mapUnavailable}
           footer={overviewData.footer}

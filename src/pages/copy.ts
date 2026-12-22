@@ -4,6 +4,7 @@ import type { MapLayer } from "../overview/mapScale";
 const MAPS = {
   en: {
     title: "Maps",
+    dock: ["Air", "Anomaly", "Ocean", "Anomaly"],
     temperature: "Temperature",
     about: "about",
     shapeLabel: "Shape of the map",
@@ -17,6 +18,7 @@ const MAPS = {
   },
   hu: {
     title: "Térképek",
+    dock: ["Levegő", "Anomália", "Óceán", "Anomália"],
     temperature: "Hőmérséklet",
     about: "kb.",
     shapeLabel: "A térkép formája",

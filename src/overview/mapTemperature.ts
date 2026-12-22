@@ -7,7 +7,7 @@
  * coastlines and borders for example, the grid fills in from the neighbours.
  */
 import type { MapLayer } from "./mapScale";
-import { colorAt, forEachGlobePixel, gridFromPixels, LAND, LAND_COLOR, loadMapPixels, NOTHING, VALUE, type ClimateMapGrid, type PixelSource } from "./climateMapGrid";
+import { colorAt, forEachGlobePixel, gridFromPixels, LAND, LAND_COLOR, NOTHING, VALUE, type MapReading, type PixelSource } from "./climateMapGrid";
 
 /** Where each published bar starts and ends, the °C its steps stand for, and how many steps off makes a reading stray. */
 const BARS: Record<MapLayer, { steps: number; first: number; size: number; left: number; right: number; stray: number }> = {
@@ -64,14 +64,8 @@ function readBar(source: PixelSource, layer: MapLayer) {
   return { steps, colors, fits };
 }
 
-export interface TemperatureGrid {
-  grid: ClimateMapGrid;
-  /** One colour per step of the bar; grid positions count these steps. */
-  colors: number[];
-}
-
 /** The whole map as a grid. Every pixel is read with its surroundings, the pixel itself weighing most. */
-export function buildTemperatureGrid(source: PixelSource, layer: MapLayer): TemperatureGrid {
+export function buildTemperatureGrid(source: PixelSource, layer: MapLayer): MapReading {
   const { steps, colors, fits } = readBar(source, layer);
   const { width } = source;
   const height = BAR_TOP;
@@ -148,31 +142,4 @@ export function buildTemperatureGrid(source: PixelSource, layer: MapLayer): Temp
     steps / 2
   );
   return { grid, colors };
-}
-
-const cache = new Map<string, Promise<TemperatureGrid>>();
-
-/** Loads and reads a same-origin temperature map, away from the main thread: it takes most of a second. */
-export function loadTemperatureGrid(url: string, layer: MapLayer): Promise<TemperatureGrid> {
-  let pending = cache.get(url);
-  if (!pending) {
-    pending = loadMapPixels(url).then((source) => readInWorker(source, layer).catch(() => buildTemperatureGrid(source, layer)));
-    pending.catch(() => cache.delete(url));
-    cache.set(url, pending);
-  }
-  return pending;
-}
-
-function readInWorker(source: PixelSource, layer: MapLayer): Promise<TemperatureGrid> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./mapTemperature.worker.ts", import.meta.url), { type: "module" });
-    const finish = (settle: () => void) => {
-      worker.terminate();
-      settle();
-    };
-    worker.onmessage = (event: MessageEvent<TemperatureGrid | null>) =>
-      finish(() => (event.data ? resolve(event.data) : reject(new Error("The map could not be read"))));
-    worker.onerror = () => finish(() => reject(new Error("Worker unavailable")));
-    worker.postMessage({ source: { data: source.data, width: source.width, height: source.height }, layer });
-  });
 }

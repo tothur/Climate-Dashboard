@@ -14,7 +14,7 @@ const moduleUrl = async (path, imports = {}) => {
 };
 const shared = { "../theme/domainColors": await moduleUrl("src/theme/domainColors.ts"), "./chartStyle": await moduleUrl("src/charts/chartStyle.ts") };
 const { buildTrendContextOption } = await import(await moduleUrl("src/charts/trendContext.ts", shared));
-const { buildDailyContextData, buildDailyContextOption } = await import(await moduleUrl("src/charts/dailyContext.ts", shared));
+const { buildDailyContextData, buildDailyContextOption, spreadApart } = await import(await moduleUrl("src/charts/dailyContext.ts", shared));
 
 const DAY = 86_400_000;
 const formatNumber = (value, decimals) => value.toFixed(decimals);
@@ -31,7 +31,13 @@ test("a long-term chart leaves room for daily values below zero", () => {
   assert.ok(option.yAxis.min <= Math.min(...rawSeries.map(([, value]) => value)), `axis starts at ${option.yAxis.min}`);
 });
 
-test("on a daily chart, what past years did after today is drawn apart, on the dark side", () => {
+test("the names of lines that end close together are moved apart, and the others stay where they are", () => {
+  assert.deepEqual(spreadApart([100, 104, 200], 12), [96, 108, 200]);
+  assert.deepEqual(spreadApart([104, 100, 103], 12), [115, 91, 103].map((y) => y - 2 / 3));
+  assert.deepEqual(spreadApart([10, 50], 12), [10, 50]);
+});
+
+test("on a daily chart, past years run through the whole year in one piece, with nothing marked at today", () => {
   const points = [];
   for (let time = Date.UTC(1991, 0, 1); time <= Date.UTC(2026, 5, 30); time += DAY) {
     const date = new Date(time);
@@ -42,10 +48,10 @@ test("on a daily chart, what past years did after today is drawn apart, on the d
     data, range: "year", hiddenYears: new Set([2024]), unit: "°C", decimals: 2, compact: false, dark: false, monthLabels: Array(12).fill("jan."),
     formatNumber, formatDay: String, labels: { normal: "", normalRange: "", record: "Record", recordForDate: "", rankForDate: () => "", annualRank: () => "" },
   });
-  const today = data.latest.axisDay;
   const parts = option.series.filter((series) => series.name === "2025");
-  assert.equal(parts.length, 2);
-  assert.ok(parts.some((part) => part.data.every(([day]) => day <= today)) && parts.some((part) => part.data.every(([day]) => day >= today)));
+  assert.equal(parts.length, 1);
+  assert.equal(parts[0].data.length, 365);
+  assert.equal(option.series.some((series) => series.name === "ahead"), false);
   assert.equal(option.series.filter((series) => series.name === "2024").length, 0, "a year switched off in the key is not drawn");
   assert.equal(option.xAxis[0].axisLabel.formatter(1), "jan", "no full stops on the axis");
 });
