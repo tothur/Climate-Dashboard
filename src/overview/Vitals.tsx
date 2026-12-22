@@ -4,13 +4,8 @@ import type { OverviewCopy } from "./copy";
 import { sameDayRank, type OverviewFormat, type OverviewReading } from "./model";
 import { Stamp } from "./Stamp";
 
-/** The ground of each figure's card, from the site's topic colours. */
-const TONES: Record<string, string> = {
-  global_surface_temperature_anomaly: "heat",
-  global_sea_surface_temperature_anomaly: "ocean",
-  arctic_sea_ice_extent: "ice",
-  atmospheric_co2: "carbon",
-};
+/** Temperatures are drawn warm, as everywhere on the page; the rest in its violet. */
+const WARM = new Set(["global_surface_temperature_anomaly", "global_sea_surface_temperature_anomaly"]);
 
 interface VitalsProps {
   vitals: OverviewReading[];
@@ -31,14 +26,11 @@ export function Vitals({ vitals, ready, copy, format, readout, onTopic }: Vitals
     return () => observer.disconnect();
   }, []);
   return (
-    <>
-      <div className={`ov-vitals${seen && ready ? " is-seen" : ""}`} ref={root}>
-        {vitals.map((reading) => (
-          <Vital key={reading.metric.key} reading={reading} ready={ready} copy={copy} format={format} readout={readout(reading)} onOpen={() => onTopic(reading.topic)} />
-        ))}
-      </div>
-      <p className="ov-meta ov-vitals-note">{copy.vitalsNote}</p>
-    </>
+    <div className={`ov-vitals${seen && ready ? " is-seen" : ""}`} ref={root}>
+      {vitals.map((reading) => (
+        <Vital key={reading.metric.key} reading={reading} ready={ready} copy={copy} format={format} readout={readout(reading)} onOpen={() => onTopic(reading.topic)} />
+      ))}
+    </div>
   );
 }
 
@@ -57,28 +49,18 @@ function Vital({ reading, ready, copy, format, readout, onOpen }: Pick<VitalsPro
     return rank <= 5 && total >= 20 ? { text: copy.dayRank(rank, format.day(latest.date), low), record: rank === 1 } : null;
   }, [metric, ready, copy, format]);
   return (
-    <article className={`ov-vital is-${TONES[metric.key] ?? "heat"}`}>
+    <article className={`ov-vital${WARM.has(metric.key) ? " is-warm" : ""}`}>
       <h3>{reading.title}</h3>
-      <p className="ov-meta">{reading.subtitle}</p>
       <p className="ov-number">
         {ready ? reading.value : "–"}
         <small> {reading.unit}</small>
       </p>
-      <p className="ov-vital-note">{note ? <span className={note.record ? "is-record" : undefined}>{note.text}</span> : null}</p>
+      <p className={`ov-vital-note${note?.record ? " is-record" : ""}`}>{note?.text}</p>
       <p className="ov-meta">
-        {ready ? (
-          <>
-            <Stamp stamp={reading.stamp} />
-            {reading.delta ? (
-              <>
-                <br />
-                {reading.delta}
-              </>
-            ) : null}
-          </>
-        ) : null}
+        {ready ? <Stamp stamp={reading.stamp} /> : null}
+        {reading.subtitle ? <span>{reading.subtitle}</span> : null}
       </p>
-      <div className="ov-vital-chart">{ready ? <Sparkline points={metric.points} readout={readout} strokeWidth={2.5} rich /> : null}</div>
+      <div className="ov-vital-chart">{ready ? <Sparkline points={metric.points} readout={readout} strokeWidth={2} rich /> : null}</div>
       <button type="button" onClick={onOpen} aria-label={`${copy.explore}: ${reading.title}`} title={copy.explore}>
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="M5.5 14.5l9-9M7.5 5.5h7v7" />

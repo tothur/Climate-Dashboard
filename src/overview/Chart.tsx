@@ -6,7 +6,7 @@ import { hideTip, showTip, type TipContent } from "./tooltip";
 export const CHART_WIDTH = 1440;
 /** As in the styles: below this, panes stack. */
 const NARROW = "(max-width: 960px)";
-const TWILIGHT_FILLS = ["var(--dusk-1)", "var(--dusk-2)", "var(--dusk-3)", "var(--night)"];
+export const TWILIGHT_FILLS = ["var(--dusk-1)", "var(--dusk-2)", "var(--dusk-3)", "var(--night)"];
 
 export interface Reading {
   /** Where the cursor line snaps to, when not the pointer itself. */
@@ -32,6 +32,22 @@ export function useNarrowWidth() {
     return () => observer.disconnect();
   }, []);
   return { root, narrow };
+}
+
+/** The width of the element a chart stands in, for charts that are always drawn one unit to a pixel. 0 until measured. */
+export function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const measure = () => setWidth(Math.round(element.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, width };
 }
 
 interface ChartProps {

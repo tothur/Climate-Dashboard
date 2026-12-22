@@ -1,19 +1,20 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, type CSSProperties } from "react";
 import type { SparklineReadout } from "../components/Sparkline";
 import type { Language } from "../domain/model";
 import { CHART_WIDTH, Terminator, useNarrowWidth } from "./Chart";
-import { CenturyChart, centuryEdge, SeasonChart, SEASON_EDGE, whatIfRange, YearChart, YearLineChart, yearMean, YEAR_EDGE } from "./charts";
+import { CenturyChart, centuryEdge, YearLineChart } from "./charts";
 import { overviewCopy } from "./copy";
+import { Enso } from "./Enso";
 import { Hero } from "./Hero";
 import { overviewFormat, type OverviewData, type OverviewReading } from "./model";
 import type { MapLayer } from "./mapScale";
 import { SectionDock } from "./SectionDock";
-import { Stamp } from "./Stamp";
 import { TooltipLayer } from "./tooltip";
 import { Vitals } from "./Vitals";
+import { Year } from "./Year";
 import "./overview.css";
 
-const SECTIONS = ["ov-today", "ov-signs", "ov-season", "ov-year", "ov-century"];
+const SECTIONS = ["ov-today", "ov-signs", "ov-enso", "ov-year", "ov-century"];
 const UNIT = "°C";
 
 interface OverviewProps {
@@ -48,7 +49,7 @@ export function Overview({ data, language, dark, ready, titles, formatDate, read
     return () => observer.disconnect();
   }, []);
 
-  const { headline, nino, enso, yearEnd, century } = data;
+  const { headline, yearEnd, century } = data;
   const footerEdge = century ? centuryEdge(century.pathways) / 14.4 : 49;
 
   return (
@@ -66,64 +67,13 @@ export function Overview({ data, language, dark, ready, titles, formatDate, read
         <Vitals vitals={data.vitals} ready={ready} copy={copy} format={format} readout={readout} onTopic={onTopic} />
       </section>
 
-      <section className="ov-pane ov-cross" id="ov-season" style={{ "--edge": `${(SEASON_EDGE / CHART_WIDTH) * 100}%` } as CSSProperties}>
-        <Terminator from={104} to={(SEASON_EDGE / CHART_WIDTH) * 100} depth={23} lead={0.6} />
-        <p className="ov-lede">{dark ? copy.ledeDark : copy.lede}</p>
-        <div className="ov-head">
-          <div className="ov-measured">
-            <h2>{copy.thisSeason}</h2>
-            {nino ? (
-              <>
-                <h3>{nino.reading.title}</h3>
-                <p className="ov-meta">
-                  {nino.reading.subtitle}, {ready ? <Stamp stamp={nino.reading.stamp} /> : null}
-                </p>
-                <p className="ov-number">
-                  {ready ? nino.reading.value : "–"}
-                  <small> {nino.reading.unit}</small>
-                </p>
-                {ready && nino.context.latestRank && nino.context.latest ? (
-                  <p className="ov-fact">
-                    <b>
-                      {nino.context.latestRank.rank === 1
-                        ? copy.warmestDay(format.day(nino.context.latest.date))
-                        : copy.rankDay(nino.context.latestRank.rank, nino.context.latestRank.total, format.day(nino.context.latest.date))}
-                    </b>{" "}
-                    {nino.note}.
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <p className="ov-fact">{copy.dataUnavailable}</p>
-            )}
-          </div>
-          <div className="ov-projected">
-            <h3>{enso.title}</h3>
-            <p className="ov-meta">{enso.source}</p>
-            <p className="ov-number">{ready ? enso.condition : "–"}</p>
-            {ready ? (
-              <p className="ov-fact">
-                {enso.strength ? <b>{copy.phase(enso.strength)}</b> : null} {enso.facts.join(" ")}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        {ready && nino ? <SeasonChart nino={nino} enso={enso} copy={copy} format={format} narrow={narrow} /> : null}
-        <div className="ov-exits">
-          <button type="button" className="ov-link" onClick={() => onTopic("enso")}>
-            {copy.exploreVariability}
-          </button>
-          <button type="button" className="ov-link" onClick={() => onTopic("enso")}>
-            {copy.exploreOutlook}
-          </button>
-        </div>
-      </section>
+      <Enso data={data} ready={ready} copy={copy} format={format} onTopic={onTopic} />
 
-      <YearSection data={data} ready={ready} copy={copy} format={format} narrow={narrow} onProjections={onProjections} />
+      <Year data={data} ready={ready} dark={dark} copy={copy} format={format} onProjections={onProjections} />
 
       {century ? (
         <section className="ov-pane ov-cross is-century" id="ov-century" style={{ "--edge": `${footerEdge}%` } as CSSProperties}>
-          <Terminator from={(YEAR_EDGE / CHART_WIDTH) * 100} to={footerEdge} depth={22} lead={-1} />
+          <Terminator from={104} to={footerEdge} depth={22} lead={0.6} />
           <div className="ov-head">
             <div className="ov-measured">
               <h2>{copy.thisCentury}</h2>
@@ -189,110 +139,4 @@ function pathwayFacts(scenarios: NonNullable<OverviewData["century"]>["pathways"
     );
   }
   return facts;
-}
-
-function YearSection({ data, ready, copy, format, narrow, onProjections }: { data: OverviewData; ready: boolean; copy: ReturnType<typeof overviewCopy>; format: ReturnType<typeof overviewFormat>; narrow: number | null; onProjections: () => void }) {
-  const { yearEnd, headline } = data;
-  const [chosen, setChosen] = useState<number | null>(null);
-  if (!yearEnd) {
-    return (
-      <section className="ov-pane" id="ov-year">
-        <h2 className="ov-pane-title">{copy.thisYear}</h2>
-        <p className="ov-empty">{ready ? copy.noEstimate : copy.loading}</p>
-      </section>
-    );
-  }
-  const degrees = (value: number) => `${format.number(value, 2, true)} ${UNIT}`;
-  const [low, high] = whatIfRange(yearEnd);
-  const pace = Math.round(yearEnd.latestMonthMean * 100) / 100;
-  const value = Math.min(high, Math.max(low, chosen ?? pace));
-  const mean = yearMean(yearEnd, value);
-  const gap = Math.round(mean * 100) - Math.round(yearEnd.recordValue * 100);
-  const need = Math.round(yearEnd.requiredAverage * 100) / 100;
-  const monthDate = `${yearEnd.year}-${String(yearEnd.latestMonth).padStart(2, "0")}-01`;
-  const monthList = yearEnd.months
-    .filter((month) => !month.needed)
-    .map((month) => `${format.month(`${yearEnd.year}-${String(month.month).padStart(2, "0")}-01`)} ${format.number(month.value)}`)
-    .join(", ");
-  return (
-    <section className="ov-pane ov-cross is-year" id="ov-year" style={{ "--edge": `${(YEAR_EDGE / CHART_WIDTH) * 100}%` } as CSSProperties}>
-      <Terminator from={(SEASON_EDGE / CHART_WIDTH) * 100} to={(YEAR_EDGE / CHART_WIDTH) * 100} depth={19} />
-      <div className="ov-head">
-        <div className="ov-measured">
-          <h2>{copy.thisYear}</h2>
-          <h3>{copy.monthByMonth(yearEnd.year)}</h3>
-          <p className="ov-meta">
-            {copy.yearMeta} {headline && ready ? headline.stamp.text : ""}
-          </p>
-          {ready ? <p className="ov-fact">{copy.beat(yearEnd.recordYear, yearEnd.remainingDays, degrees(yearEnd.requiredAverage))}</p> : null}
-        </div>
-        <div className="ov-projected">
-          <h3>{yearEnd.heading}</h3>
-          <div className="ov-pair">
-            <div>
-              <p className="ov-number is-projected">
-                {ready ? format.number(yearEnd.projected, 2, true) : "–"}
-                <small> {UNIT}</small>
-              </p>
-              <p>{copy.projected(yearEnd.year)}</p>
-            </div>
-            <div>
-              <p className="ov-number">
-                {ready ? format.number(yearEnd.recordValue, 2, true) : "–"}
-                <small> {UNIT}</small>
-              </p>
-              <p>{copy.record(yearEnd.recordYear)}</p>
-            </div>
-            <p>
-              <b>{ready ? yearEnd.chanceAboveOnePointFive : "–"}</b>
-              {copy.chance}
-            </p>
-            <p>
-              <b>{ready ? yearEnd.verdict : "–"}</b>
-              {copy.pace}
-            </p>
-          </div>
-        </div>
-      </div>
-      {ready ? (
-        <>
-          <YearChart data={yearEnd} unit={UNIT} whatIf={value} label={`${copy.monthByMonth(yearEnd.year)}: ${monthList}. ${copy.needed(degrees(yearEnd.requiredAverage))}.`} copy={copy} format={format} narrow={narrow} />
-          <div className="ov-what">
-            <label htmlFor="ov-what-if">
-              {copy.whatIf(yearEnd.remainingDays)} <output htmlFor="ov-what-if">{degrees(value)}</output>
-            </label>
-            <input
-              type="range"
-              id="ov-what-if"
-              min={low}
-              max={high}
-              step={0.01}
-              value={value}
-              aria-valuetext={degrees(value)}
-              style={{ "--fill": `${((value - low) / (high - low)) * 100}%` } as CSSProperties}
-              onChange={(event) => setChosen(Number(event.target.value))}
-            />
-            <div className="ov-presets">
-              <button type="button" onClick={() => setChosen(need)}>
-                {copy.neededButton}, {format.number(need)}
-              </button>
-              <button type="button" onClick={() => setChosen(pace)}>
-                {copy.paceButton(format.month(monthDate), yearEnd.latestMonthComplete)}, {format.number(pace)}
-              </button>
-            </div>
-            <p aria-live="polite">
-              {copy.endsAt(yearEnd.year)} <b>{degrees(mean)}</b>.{" "}
-              <span className={gap > 0 ? "is-hot" : ""}>{gap === 0 ? copy.level(yearEnd.recordYear) : gap > 0 ? copy.newRecord(yearEnd.recordYear) : copy.short(yearEnd.recordYear)}</span>
-            </p>
-          </div>
-        </>
-      ) : null}
-      <div className="ov-exits">
-        <span />
-        <button type="button" className="ov-link" onClick={onProjections}>
-          {copy.estimateLink}
-        </button>
-      </div>
-    </section>
-  );
 }

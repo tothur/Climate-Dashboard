@@ -2998,8 +2998,8 @@ export function App() {
     vitals: [
       ...vital("global_surface_temperature_anomaly", "temperature", t.overviewSurfaceAnomalyTitle, t.overviewClimatologySubtitle),
       ...vital("global_sea_surface_temperature_anomaly", "temperature", t.overviewSstAnomalyTitle, t.overviewClimatologySubtitle),
-      ...vital("arctic_sea_ice_extent", "ice", t.overviewArcticSeaIceTitle, language === "hu" ? "Abszolút kiterjedés" : "Absolute extent"),
-      ...vital("atmospheric_co2", "forcing", t.overviewCo2Title.replace("CO2", "CO₂"), t.overviewAtmosphericSubtitle),
+      ...vital("arctic_sea_ice_extent", "ice", t.overviewArcticSeaIceTitle, ""),
+      ...vital("atmospheric_co2", "forcing", t.overviewCo2Title.replace("CO2", "CO₂"), ""),
     ],
     nino:
       nino34AnomalyMetric && nino34Context
