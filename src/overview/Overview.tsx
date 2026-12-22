@@ -72,7 +72,7 @@ export function Overview({ data, language, dark, ready, titles, formatDate, read
 
       {century ? (
         <section className="ov-pane ov-cross is-century" id="ov-century" style={{ "--edge": `${footerEdge}%` } as CSSProperties}>
-          <Terminator from={104} to={footerEdge} depth={22} lead={0.6} />
+          <Terminator from={104} to={footerEdge} depth={27} lead={0.4} />
           <div className="ov-head">
             <div className="ov-measured">
               <h2>{copy.thisCentury}</h2>
@@ -87,17 +87,6 @@ export function Overview({ data, language, dark, ready, titles, formatDate, read
                   <p className="ov-fact">{copy.longTerm(century.longTerm.through)}</p>
                 </>
               ) : null}
-            </div>
-            <div className="ov-projected">
-              <h3>{copy.pathways}</h3>
-              {pathwayFacts(century.pathways.scenarios, copy, (value) => `${format.number(value, 2, true)}\u00a0${UNIT}`).map((fact, i) => (
-                <p className="ov-fact" key={fact}>
-                  {i === 0 ? <b>{fact}</b> : fact}
-                </p>
-              ))}
-              <button type="button" className="ov-link" onClick={onProjections}>
-                {copy.pathwaysLink}
-              </button>
             </div>
           </div>
           {ready ? (
@@ -124,18 +113,4 @@ export function Overview({ data, language, dark, ready, titles, formatDate, read
       <TooltipLayer />
     </div>
   );
-}
-
-function pathwayFacts(scenarios: NonNullable<OverviewData["century"]>["pathways"]["scenarios"], copy: ReturnType<typeof overviewCopy>, degrees: (value: number) => string): string[] {
-  const crossing = scenarios.filter((scenario) => scenario.crossing != null).sort((a, b) => a.crossing! - b.crossing!);
-  const entry = (scenario: (typeof scenarios)[number]) => `${scenario.crossing} (${scenario.label})`;
-  const facts = crossing.length > 1 ? [copy.crossing(entry(crossing[0]), entry(crossing[crossing.length - 1]))] : crossing.length ? [copy.crossingOne(entry(crossing[0]))] : [];
-  for (const scenario of scenarios.filter((candidate) => candidate.crossing == null)) {
-    facts.push(
-      scenario.peak.value - scenario.end >= 0.05
-        ? copy.peaks(scenario.label, degrees(scenario.peak.value), Math.floor(scenario.peak.year / 10) * 10, degrees(scenario.end))
-        : copy.below2(scenario.label, degrees(scenario.end))
-    );
-  }
-  return facts;
 }

@@ -155,9 +155,9 @@ interface CenturyFrame {
   stripes: [number, number];
   row: number;
 }
-const WIDE_CENTURY: CenturyFrame = { width: CHART_WIDTH, height: 640, left: 64, right: 1180, base: 500, rise: 460, axis: 524, stripes: [540, 56], row: 22 };
+const WIDE_CENTURY: CenturyFrame = { width: CHART_WIDTH, height: 516, left: 64, right: 1180, base: 402, rise: 382, axis: 426, stripes: [440, 44], row: 22 };
 /** The lines end in their values; a key under the chart names them. */
-const narrowCentury = (width: number): CenturyFrame => ({ width, height: 384, left: 34, right: width - 54, base: 292, rise: 268, axis: 314, stripes: [330, 40], row: 17 });
+const narrowCentury = (width: number): CenturyFrame => ({ width, height: 346, left: 34, right: width - 54, base: 260, rise: 240, axis: 282, stripes: [296, 36], row: 17 });
 
 export function centuryEdge(pathways: NonNullable<OverviewData["century"]>["pathways"], { left, right } = WIDE_CENTURY): number {
   const { firstYear, endYear, latest } = pathways;
@@ -245,7 +245,7 @@ export function CenturyChart({ data, projected, unit, copy, format, narrow }: Sh
           </text>
         ))
       ) : (
-        <text className="ov-axis" x={left} y={620}>
+        <text className="ov-axis" x={left} y={frame.stripes[0] + frame.stripes[1] + 22}>
           {copy.stripes}
         </text>
       )}
@@ -257,10 +257,10 @@ export function CenturyChart({ data, projected, unit, copy, format, narrow }: Sh
         </text>
       ) : meanLabel ? (
         <>
-          <text className="ov-strong" x={meanLabel[0] + 34} y={meanLabel[1] + 44}>
+          <text className="ov-strong" x={meanLabel[0] + 34} y={meanLabel[1] + 32}>
             {copy.average}
           </text>
-          <text className="ov-axis" x={meanLabel[0] + 34} y={meanLabel[1] + 64}>
+          <text className="ov-axis" x={meanLabel[0] + 34} y={meanLabel[1] + 51}>
             {copy.annualBehind}
           </text>
         </>
@@ -278,7 +278,7 @@ export function CenturyChart({ data, projected, unit, copy, format, narrow }: Sh
       {crossings.map((scenario) => (
         <circle key={scenario.key} cx={x(scenario.crossing!)} cy={y(2)} r={narrow ? 4.5 : 6} style={{ fill: "var(--night)" }} stroke={PATHWAY_COLORS[scenario.key]} strokeWidth={3} />
       ))}
-      {/* On a narrow page the text below names these years. */}
+      {/* A narrow page has no room for these years between the edge and the lines. */}
       {crossings.length && !narrow ? (
         <text className="ov-night is-strong" x={x(crossings[0].crossing!) - 4} y={y(2) - 18} textAnchor="end">
           {crossings[0].crossing}

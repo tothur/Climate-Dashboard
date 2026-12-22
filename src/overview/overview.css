@@ -305,10 +305,18 @@
   & .ov-exits { display: flex; justify-content: space-between; padding: 16px var(--margin) 0; }
   & .ov-exits .ov-link:last-child { color: var(--on-night); }
 }
-.observatory .ov .is-century .ov-measured { padding-top: 5.5vw; }
-.observatory .ov .is-century .ov-projected { padding-top: clamp(250px, 19vw, 360px); }
+.observatory .ov .is-century {
+  & .ov-head { padding-bottom: 18px; }
+  & .ov-measured { padding-top: 5.5vw; }
+  /* The ground beside the heading is still pale up here, so it may run past the edge. */
+  & .ov-measured h2 { margin-bottom: 20px; white-space: nowrap; }
+}
+/* The top of the chart is empty on the measured side and rises beside the text. */
+@media (min-width: 961px) {
+  .observatory .ov .is-century .ov-scroll { margin-top: -5vw; }
+}
 .observatory .ov #ov-century { border-radius: 36px 36px 0 0; }
-.observatory .ov .ov-footer { margin-top: -13px; padding: 15vw var(--margin) 96px; border-radius: 0 0 36px 36px; color: var(--on-night-2); font-size: 15px; }
+.observatory .ov .ov-footer { margin-top: -13px; padding: 9vw var(--margin) 96px; border-radius: 0 0 36px 36px; color: var(--on-night-2); font-size: 15px; }
 .observatory .ov .ov-footer > div { position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 40px; }
 
 /* ---------- readout ---------- */
@@ -412,7 +420,6 @@
     & li { display: flex; align-items: center; gap: 8px; }
     & i { width: 18px; height: 4px; border-radius: 4px; }
   }
-  .observatory .ov .is-century .ov-projected { padding-bottom: 24px; }
   .observatory .ov #ov-century { border-radius: 26px 26px 0 0; }
   .observatory .ov .ov-footer > div { justify-content: flex-start; }
   .observatory .ov .ov-footer { padding-top: 40px; background: var(--night); border-radius: 0 0 26px 26px; }
