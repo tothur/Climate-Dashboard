@@ -4,7 +4,7 @@ export const CHART_FONT = '"SF Pro", -apple-system, BlinkMacSystemFont, "Inter",
 /** Mirrors the page's own colours (overview.css), which a canvas cannot read. */
 export function chartInk(dark: boolean) {
   return dark
-    ? { ink: "#eeeefb", ink2: "#bdbce4", grid: "rgba(238, 238, 251, 0.13)", zero: "rgba(189, 188, 228, 0.6)", surface: "#3a3869", hot: "#ff7a55" }
+    ? { ink: "#eeeefb", ink2: "#c8c7ec", grid: "rgba(238, 238, 251, 0.13)", zero: "rgba(189, 188, 228, 0.6)", surface: "#3a3869", hot: "#ff7a55" }
     : { ink: "#17153a", ink2: "#4a4870", grid: "rgba(23, 21, 58, 0.11)", zero: "rgba(74, 72, 112, 0.6)", surface: "#f4f4f9", hot: "#d42a1e" };
 }
 

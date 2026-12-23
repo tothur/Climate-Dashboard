@@ -117,7 +117,7 @@ const COPY = {
     gainYear: (year: number) => `Mass gain in ${year}`,
     lossYears: (count: number, total: number) => `Losses in ${count} of the last ${total} years`,
     cumulative: (value: string, year: number) => `Cumulative since ${year}: ${value}`,
-    vsReference: (label: string) => `vs ${label}`,
+    vsReference: (label: string) => `vs. ${label}`,
     dailyValues: "Daily values",
     mean365: "365-day mean",
     warmingLevels: "1.5 °C and 2 °C levels",

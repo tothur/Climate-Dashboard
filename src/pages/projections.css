@@ -12,18 +12,18 @@
   /* Clear of the curve, which is a share of the pane's height. */
   & .ov-projected { padding-top: clamp(232px, 17.5vw, 330px); }
   & .ov-projected .ov-number { color: var(--hot-night); }
-  & .ov-projected h2 { font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
   & .ov-projected h3 { margin-top: 34px; }
   & .ov-chances { display: flex; gap: 6px clamp(20px, 5vw, 40px); margin: 20px 0 0; }
   & .ov-chances div { display: flex; flex-direction: column-reverse; }
   & .ov-chances dt { color: var(--on-night-2); font-size: 15px; }
-  & .ov-chances dd { margin: 0; font-size: clamp(24px, 2.1vw, 36px); font-weight: 620; letter-spacing: -.025em; }
+  & .ov-chances dd { margin: 0; font-size: clamp(22px, 1.95vw, 34px); font-weight: 620; letter-spacing: -.035em; }
   & .ov-exits { display: grid; grid-template-columns: var(--edge) 1fr; padding: 18px 0 40px; }
   & .ov-exits .ov-link { justify-self: start; margin-left: var(--margin); color: var(--ink); }
   & .ov-exits .ov-meta { max-width: 62ch; padding: 0 var(--margin) 0 clamp(56px, 7.4vw, 130px); color: var(--on-night-2); }
 }
 .observatory .ov .ov-chart {
   & .ov-likely { fill: var(--hot-night); opacity: .55; }
+  & .ov-year-dot { stroke: var(--ink-2); stroke-opacity: .4; stroke-width: 1; }
   & .ov-analog { fill: #55529a; stroke: rgb(255 255 255 / .35); }
   & .ov-analog.is-record { fill: #c9361d; }
   & .ov-analog-year { fill: #fff; font-size: 14px; font-weight: 600; pointer-events: none; }
@@ -101,7 +101,7 @@
   & .ov-ladder-top dl { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px clamp(28px, 4vw, 64px); margin: 0; }
   & .ov-ladder-top dl div { display: flex; flex-direction: column-reverse; }
   & .ov-ladder-top dt { max-width: 22ch; color: var(--on-night-2); font-size: 15px; line-height: 1.35; }
-  & .ov-ladder-top dd { margin: 0; font-size: clamp(38px, 4vw, 66px); font-weight: 620; line-height: 1.1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+  & .ov-ladder-top dd { margin: 0; font-size: clamp(34px, 3.5vw, 58px); font-weight: 620; line-height: 1.1; letter-spacing: -.035em; }
   & .ov-ladder-top .is-past dd { color: #ff7a55; }
   & .ov-ladder-top .is-inside dd { color: #ffcf9f; }
   & .ov-switch { margin: 0; background: rgb(255 255 255 / .1); }
@@ -156,6 +156,7 @@
   .observatory .ov .is-outlook .ov-measured h3 { padding-top: 36px; }
   .observatory .ov .is-pathways {
     padding-bottom: 0;
+    & .ov-measured { padding-top: 48px; }
 
     /* Choose first, then see: the controls come before the chart here. */
     & .ov-projected { order: 2; padding-bottom: 20px; }

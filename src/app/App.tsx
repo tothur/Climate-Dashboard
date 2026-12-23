@@ -593,7 +593,7 @@ function onDemand<Value>(make: (key: string) => Value | null) {
   };
 }
 
-const dateLabels = (locale: string) => new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" });
+const dateLabels = (locale: string) => new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 /** Making a formatter takes far longer than using one, so these are made once. */
 const DATE_LABELS: Record<Language, Intl.DateTimeFormat> = { en: dateLabels("en-US"), hu: dateLabels("hu-HU") };
 const numberFormats = new Map<string, Intl.NumberFormat>();
@@ -611,9 +611,10 @@ function formatDateTimeLabel(dateIso: string, language: Language): string {
   return new Intl.DateTimeFormat(language === "hu" ? "hu-HU" : "en-US", {
     year: "numeric",
     month: "short",
-    day: "2-digit",
+    day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
     timeZoneName: "short",
   }).format(date);
 }
@@ -669,12 +670,12 @@ function formatMapImageAlt(title: string, mapDateIso: string | null, language: L
 function formatAnnualAnomalyTopMeta(year: number, language: Language, isYtd: boolean, ytdLabel: string): string {
   const ytdSuffix = isYtd ? ` (${ytdLabel})` : "";
   if (language === "hu") return `${year}${ytdSuffix} · az 1850–1900-as átlaghoz képest`;
-  return `Year: ${year}${ytdSuffix} vs 1850-1900`;
+  return `Year: ${year}${ytdSuffix} vs. 1850–1900`;
 }
 
 function formatProjectionTopMeta(year: number, language: Language): string {
   if (language === "hu") return `${year} · becslés az 1850–1900-as átlaghoz képest`;
-  return `Year: ${year} projection vs 1850-1900`;
+  return `Year: ${year} projection vs. 1850–1900`;
 }
 
 function formatNumericValue(value: number | null | undefined, decimals: number, language: Language, unavailableText: string): string {
@@ -693,7 +694,8 @@ function formatMetricValue(metric: ClimateMetricSeries, language: Language, unav
 }
 
 function metricTitle(metric: ClimateMetricSeries, language: Language): string {
-  return language === "hu" ? metric.titleHu : metric.titleEn;
+  // The data names gases in plain letters (CO2), which the update script and its warnings rely on.
+  return (language === "hu" ? metric.titleHu : metric.titleEn).replace(/\b(CO|CH|N)([24])(O?)\b/g, (_, before: string, digit: string, after: string) => `${before}${digit === "2" ? "₂" : "₄"}${after}`);
 }
 
 function latestRecordHighPoint(metric: ClimateMetricSeries): DailyPoint | null {
@@ -1118,7 +1120,8 @@ const SOURCE_SHORT_NAMES_HU: Record<string, string> = {
 };
 
 function formatSourceShortName(shortName: string, language: Language): string {
-  return language === "hu" ? SOURCE_SHORT_NAMES_HU[shortName] ?? shortName : shortName;
+  const name = language === "hu" ? SOURCE_SHORT_NAMES_HU[shortName] ?? shortName : shortName;
+  return name.replace(/(\d{4})-(\d{4})/g, "$1–$2");
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -2336,7 +2339,7 @@ export function App() {
         scaleTicks: ["-32", "-24", "-18", "-14", "-10", "-6", "-3", "-1", "0", "1", "3", "6", "10", "14", "18", "24", "32"],
         caption: language === "hu" ? "2 méteres léghőmérséklet-anomália" : "2 m air temperature anomaly",
         product: "GFS",
-        baselineLabel: language === "hu" ? "az 1991–2020-as átlaghoz képest" : "vs 1991–2020",
+        baselineLabel: language === "hu" ? "az 1991–2020-as átlaghoz képest" : "vs. 1991–2020",
         imageUrl: surfaceAnomalyImageCandidates.imageUrl,
         fallbackImageUrls: surfaceAnomalyImageCandidates.fallbackImageUrls,
         imageAlt: formatMapImageAlt(t.map2mTemperatureAnomalyTitle, surfaceAnomalyMapDisplayDateIso, language),
@@ -2360,7 +2363,7 @@ export function App() {
         scaleTicks: ["-9", "-7", "-5", "-4", "-3", "-2", "-1", "-0.5", "0", "0.5", "1", "2", "3", "4", "5", "7", "9"],
         caption: language === "hu" ? "Tengerfelszíni hőmérsékleti anomália" : "Sea surface temperature anomaly",
         product: "OISST",
-        baselineLabel: language === "hu" ? "az 1991–2020-as átlaghoz képest" : "vs 1991–2020",
+        baselineLabel: language === "hu" ? "az 1991–2020-as átlaghoz képest" : "vs. 1991–2020",
         imageUrl: sstAnomalyImageCandidates.imageUrl,
         fallbackImageUrls: sstAnomalyImageCandidates.fallbackImageUrls,
         imageAlt: formatMapImageAlt(t.mapSstAnomalyTitle, sstAnomalyMapDisplayDateIso, language),
@@ -2673,7 +2676,7 @@ export function App() {
             },
             enso: {
               title: "El Niño–Southern Oscillation",
-              note: "ENSO is the largest source of year-to-year swings in global temperature. Daily Niño 3.4 sea surface temperature shows the latest ocean state, with its daily anomaly against the fixed 1991-2020 baseline below it (which also carries the warming of the whole tropical ocean), RONI the three-month anomaly relative to the tropical mean that NOAA CPC classifies ENSO with, and SOI the atmospheric response; the IRI outlook gives probabilities for the coming seasons.",
+              note: "ENSO is the largest source of year-to-year swings in global temperature. Daily Niño 3.4 sea surface temperature shows the latest ocean state, with its daily anomaly against the fixed 1991–2020 baseline below it (which also carries the warming of the whole tropical ocean), RONI the three-month anomaly relative to the tropical mean that NOAA CPC classifies ENSO with, and SOI the atmospheric response; the IRI outlook gives probabilities for the coming seasons.",
             },
             circulation: {
               title: "Atmospheric circulation modes",
@@ -3013,7 +3016,7 @@ export function App() {
       ...vital("global_surface_temperature_anomaly", "temperature", t.overviewSurfaceAnomalyTitle, t.overviewClimatologySubtitle),
       ...vital("global_sea_surface_temperature_anomaly", "temperature", t.overviewSstAnomalyTitle, t.overviewClimatologySubtitle),
       ...vital("arctic_sea_ice_extent", "ice", t.overviewArcticSeaIceTitle, ""),
-      ...vital("atmospheric_co2", "forcing", t.overviewCo2Title.replace("CO2", "CO₂"), ""),
+      ...vital("atmospheric_co2", "forcing", t.overviewCo2Title, ""),
     ],
     nino:
       nino34AnomalyMetric && nino34Context

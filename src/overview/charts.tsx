@@ -155,7 +155,7 @@ interface CenturyFrame {
   stripes: [number, number];
   row: number;
 }
-const WIDE_CENTURY: CenturyFrame = { width: CHART_WIDTH, height: 516, left: 64, right: 1180, base: 402, rise: 382, axis: 426, stripes: [440, 44], row: 22 };
+const WIDE_CENTURY: CenturyFrame = { width: CHART_WIDTH, height: 516, left: 82, right: 1180, base: 402, rise: 382, axis: 426, stripes: [440, 44], row: 22 };
 /** The lines end in their values; a key under the chart names them. */
 const narrowCentury = (width: number): CenturyFrame => ({ width, height: 346, left: 34, right: width - 54, base: 260, rise: 240, axis: 282, stripes: [296, 36], row: 17 });
 

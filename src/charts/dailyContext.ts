@@ -469,9 +469,17 @@ export function buildDailyContextOption({
     const end = points.filter(([axisDay]) => axisDay >= xMin && axisDay <= xMax).pop();
     return end ? [{ year, end }] : [];
   });
-  const gridLeft = compact ? 46 : 56;
+  // Room for the name of the record strip, which starts where the card's text does.
+  const gridLeft = compact ? 54 : 62;
   const gridRight = compact ? 48 : 60;
   const fontSize = compact ? 12 : 13;
+  // Record days in a row are drawn as one bar.
+  const recordRuns = data.recordDays.reduce<Array<[number, number]>>((runs, axisDay) => {
+    const last = runs[runs.length - 1];
+    if (last && !monthly && axisDay - last[1] <= 1) last[1] = axisDay;
+    else runs.push([axisDay, axisDay]);
+    return runs;
+  }, []);
 
   return {
     animation: false,
@@ -645,16 +653,17 @@ export function buildDailyContextOption({
         silent: true,
         clip: true,
         tooltip: { show: false },
-        data: data.recordDays.map((axisDay) => [axisDay, 0]),
+        data: recordRuns.map(([from, to]) => [from, 0, to]),
+        encode: { x: [0, 2], y: 1 },
         renderItem: (_params, api) => {
           // A daily record covers its day; a monthly one its month, minus a small gap.
           const halfSpan = monthly ? MID_MONTH_OFFSET_DAYS - 0.5 : 0.5;
           const start = api.coord([Number(api.value(0)) - halfSpan, 1]);
-          const end = api.coord([Number(api.value(0)) + halfSpan, 0]);
-          const width = Math.max(2, end[0] - start[0]);
+          const end = api.coord([Number(api.value(2)) + halfSpan, 0]);
+          const width = Math.max(3, end[0] - start[0]);
           return {
             type: "rect",
-            shape: { x: start[0], y: start[1], width, height: end[1] - start[1], r: 1 },
+            shape: { x: start[0], y: start[1], width, height: end[1] - start[1], r: Math.min(4, width / 2) },
             style: { fill: palette.current },
           };
         },

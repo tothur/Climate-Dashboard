@@ -257,7 +257,7 @@ export function Hero({ data, ready, copy, format, titles, onTopic, onMaps }: Her
             })}
             {BAND_VALUES[layer].map((value, i) =>
               LEGEND_TICKS[layer].includes(value) ? (
-                <span key={value} style={{ left: `${((i + 1) / steps) * 100}%` }} aria-hidden="true">
+                <span key={value} className={value < 0 ? "is-below" : undefined} style={{ left: `${((i + 1) / steps) * 100}%` }} aria-hidden="true">
                   {format.number(value, 0)}
                 </span>
               ) : null

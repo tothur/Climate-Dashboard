@@ -50,7 +50,7 @@ interface DayFrame {
   tickRoom: number;
   bandRoom: number;
 }
-const WIDE_DAY: DayFrame = { width: CHART_WIDTH, height: 500, left: 84, hour: 36.5, base: 452, rise: 420, every: 3, tickRoom: 62, bandRoom: 34 };
+const WIDE_DAY: DayFrame = { width: CHART_WIDTH, height: 500, left: 100, hour: 36, base: 452, rise: 420, every: 3, tickRoom: 62, bandRoom: 34 };
 const narrowDay = (width: number): DayFrame => ({
   width,
   height: 344,

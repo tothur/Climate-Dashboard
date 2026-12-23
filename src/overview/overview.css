@@ -20,15 +20,16 @@
 [data-theme="dark"] .observatory[data-view] {
   --day: #2c2a5e; --night: #0c0a20; --gap: #06050f;
   --dusk-1: #25234f; --dusk-2: #1c1a40; --dusk-3: #141230;
-  --ink: #eeeefb; --ink-2: #bdbce4; --hot: #ff7a55; --need: #ffb48c;
+  --ink: #eeeefb; --ink-2: #c8c7ec; --hot: #ff7a55; --need: #ffb48c;
   --heat-3: #ff8f6b; --heat-4: #ffb199;
   --past-1: #d9d9f6; --past-2: #a3a2d6; --past-3: #7b79b8; --band: #3d3b78;
   --rule: rgb(238 238 251 / .16); --lift: rgb(255 255 255 / .08); --raised: rgb(255 255 255 / .16); --track: rgb(255 255 255 / .1);
 }
 .observatory[data-view] .app-shell { max-width: none; padding: 12px; background: none; }
 
-.observatory[data-view] .preferences-control { border-color: transparent; background: var(--track); }
-.observatory[data-view] .preferences-control button { color: var(--ink-2); }
+/* The same pill as every other switch. */
+.observatory[data-view] .preferences-control { padding: 4px; border: 0; border-radius: 99px; background: var(--track); }
+.observatory[data-view] .preferences-control button { border-radius: 99px; color: var(--ink-2); }
 .observatory[data-view] .preferences-control .language-switch button[aria-pressed="true"] { background: var(--ink); color: var(--day); }
 
 /* The app header sits inside the first pane and leaves with it. */
@@ -45,7 +46,12 @@
 @media (max-width: 960px) {
   .observatory[data-view] { --ov-scroll-inset: 74px; }
   .observatory[data-view] .mobile-app-bar { background: var(--day); border-color: transparent; }
-  .observatory[data-view] .mobile-app-bar :is(strong, small, span) { color: var(--ink); font-family: inherit; }
+  .observatory[data-view] .mobile-app-bar :is(button, strong, small, span) { color: var(--ink); font-family: inherit; }
+  .observatory[data-view] .mobile-app-bar small { font-size: 12px; }
+  /* A finger needs more height than a mouse. */
+  .observatory .ov .ov-switch button { min-height: 40px; }
+  .observatory .ov .ov-link { position: relative; }
+  .observatory .ov .ov-link::after { content: ""; position: absolute; inset: -5px -4px; }
 }
 
 .observatory .ov {
@@ -62,19 +68,21 @@
   & small { font-weight: 500; letter-spacing: 0; }
 
   & .ov-pane { position: relative; background: var(--day); border-radius: 36px; overflow: clip; }
-  & :is(.ov-number, .ov-figure, .ov-pane-title, .ov-measured h2, .ov-enso-lead) {
+  /* Titles, and every figure that stands on its own, are set wide. */
+  & :is(.ov-number, .ov-figure, .ov-pane-title, .ov-measured h2, .ov-enso-lead, .ov-chances dd, .ov-ladder-top dd, .ov-units strong, .ov-flow-total) {
     font-stretch: 150%; font-variation-settings: "wdth" 140; font-variant-numeric: proportional-nums;
   }
   & :is(.ov-pane-title, .ov-measured h2) { font-size: clamp(min(38px, 8.6vw), 5.3vw, 92px); font-weight: 640; line-height: 1; letter-spacing: -.045em; }
   & .ov-pane-title { padding: clamp(48px, 6vw, 96px) var(--margin) 24px; }
   & .ov-meta { color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+  & :is(h2, h3) + .ov-meta { margin-top: 5px; }
   & .ov-empty { padding: 0 var(--margin) 80px; font-size: 18px; max-width: 48ch; }
   & .ov-link { font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; min-height: 32px; }
   & .ov-link:hover { text-decoration-thickness: 2px; }
   & .ov-switch { display: flex; margin: 14px 0; padding: 4px; border-radius: 99px; background: var(--track); }
   & .ov-switch button { flex: 1; padding: 7px 0; border-radius: 99px; color: var(--ink-2); font-size: 14px; font-weight: 600; text-align: center; }
   & .ov-switch button[aria-pressed="true"] { background: var(--ink); color: var(--day); }
-  & .ov-stamp em { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: #ffb48c; color: #17153a; font-style: normal; font-size: .86em; font-weight: 600; }
+  & .ov-stamp em { display: inline-block; margin: 0 8px; padding: 0 9px; border-radius: 99px; background: #ffb48c; color: #17153a; font-style: normal; font-size: 12.5px; font-weight: 650; line-height: 19px; }
   & .ov-stamp.is-stale em { background: #a81a12; color: #fff; }
   & .ov-spark { width: 100%; height: 30px; color: var(--ink); overflow: visible; }
 }
@@ -100,8 +108,8 @@
 
   & :is(.ov-summary, .ov-side) h2 { font-size: 18px; }
   & .ov-summary { left: var(--margin); bottom: 34px; width: clamp(240px, 20vw, 310px); }
-  & .ov-summary button { display: block; width: 100%; margin-top: 14px; border-radius: 14px; color: var(--ink-2); font-size: 14.5px; line-height: 1.42; }
-  & .ov-summary button b { display: block; color: var(--ink); font-size: 15.5px; font-weight: 650; }
+  & .ov-summary button { display: block; width: 100%; margin-top: 14px; border-radius: 14px; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+  & .ov-summary button b { display: block; color: var(--ink); font-size: 15px; font-weight: 650; }
   & .ov-summary .ov-meta { margin-top: 14px; }
   & :is(.ov-summary, .ov-regions) button { transition: background .2s, box-shadow .2s; }
   & :is(.ov-summary, .ov-regions) button:not(:disabled):hover { background: var(--lift); box-shadow: 0 0 0 8px var(--lift); }
@@ -113,6 +121,8 @@
   & .ov-legend button { flex: 1; height: 18px; background: var(--band-color); transition: transform .15s; }
   & .ov-legend button:is(:hover, :focus-visible) { transform: scaleY(1.5); }
   & .ov-legend span { position: absolute; top: 24px; transform: translateX(-50%); font-size: 13px; }
+  /* The digits stand under their step and the minus hangs, which also keeps −1 and 1 apart. */
+  & .ov-legend .is-below { transform: translateX(calc(-50% - .32em)); }
   & .ov-regions { display: grid; gap: 14px; margin-bottom: 14px; }
   & .ov-regions button { display: grid; grid-template-columns: 1fr 16% auto; gap: 12px; align-items: center; border-radius: 10px; font-size: 15px; line-height: 1.2; }
   & .ov-regions b { min-width: 4.4em; font-size: 20px; font-weight: 620; text-align: right; }
@@ -123,7 +133,7 @@
   & .ov-stage { left: 47%; top: 51%; width: min(43vw, calc(100svh - 215px), 820px); aspect-ratio: 1; transform: translate(-50%, -50%); }
   /* Without a globe the source map takes the lower left, and the summary moves beside the figure. */
   &.is-static .ov-figure { font-size: 9vw; }
-  &.is-static .ov-summary { left: 36%; right: var(--margin); top: 96px; bottom: auto; width: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; }
+  &.is-static .ov-summary { left: 36%; right: var(--margin); top: 96px; bottom: auto; width: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 32px; }
   &.is-static .ov-summary :is(h2, .ov-meta) { grid-column: 1 / -1; }
   &.is-static .ov-summary button { align-self: start; }
   &.is-static .ov-stage { display: grid; align-content: end; transform: none; left: var(--margin); top: auto; bottom: 92px; aspect-ratio: auto; width: min(62%, max(400px, calc((100svh - 470px) * 1.385))); }
@@ -185,7 +195,7 @@
   & h3 { padding-right: 30px; font-size: 16px; font-weight: 600; }
   & .ov-number { margin: 18px 22px 8px; font-size: clamp(32px, 3.1vw, 56px); line-height: 1; }
   & .ov-vital-note { min-height: 1.5em; font-size: 15px; font-weight: 600; }
-  & .ov-vital-note.is-record { color: var(--hot); }
+  & .ov-vital-note.is-record { color: var(--need); }
   & .ov-meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 14px; }
 
   & .ov-vital-chart { position: relative; z-index: 1; height: clamp(76px, 6.6vw, 110px); margin: 18px 0 0; color: var(--line); }
@@ -210,7 +220,7 @@
 }
 @keyframes ov-vital-draw { from { clip-path: inset(-60px 100% 0 0); } to { clip-path: inset(-60px -20px 0 0); } }
 .observatory .ov .ov-number { margin: 14px 0 8px; font-size: clamp(34px, 3.5vw, 58px); font-weight: 620; line-height: 1.1; letter-spacing: -.035em; white-space: nowrap; }
-.observatory .ov .ov-number small { font-size: .36em; }
+.observatory .ov .ov-number small { font-size: max(.36em, 13px); }
 
 /* ---------- El Niño and La Niña ---------- */
 /* On the page itself, so that the tooltips have them too. */
@@ -250,7 +260,7 @@
 
   & .ov-year-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px clamp(32px, 5vw, 90px); padding: 0 var(--margin); }
   & .ov-year-head .ov-pane-title { padding-inline: 0; }
-  & .ov-year-verdict { max-width: 24ch; font-size: clamp(21px, 2vw, 32px); font-weight: 550; line-height: 1.28; letter-spacing: -.01em; text-wrap: balance; }
+  & .ov-year-verdict { max-width: 24ch; font-size: clamp(21px, 2vw, 32px); font-weight: 600; line-height: 1.28; letter-spacing: -.01em; text-wrap: balance; }
   & .ov-year-figure .ov-number { margin: 0 0 0 -.045em; color: var(--hot); font-size: clamp(68px, 11vw, 184px); line-height: .92; letter-spacing: -.05em; }
   & .ov-year-figure .ov-number small { font-size: .24em; letter-spacing: 0; }
   & .ov-year-figure p + p { margin-top: 18px; font-size: 17px; font-weight: 600; }
@@ -275,7 +285,7 @@
   .observatory .ov .ov-year .ov-year-head { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
-  .observatory .ov .ov-year { & .ov-month-value { font-size: 12px; } & .ov-outcome .ov-month-value { font-size: 14px; } & .ov-outcome .ov-axis { font-size: 11px; } & .ov-year-figure .ov-number { font-size: 21vw; } }
+  .observatory .ov .ov-year { & .ov-month-value { font-size: 12px; } & .ov-outcome .ov-month-value { font-size: 14px; } & .ov-outcome .ov-axis { font-size: 12px; letter-spacing: -.01em; } & .ov-year-figure .ov-number { font-size: 21vw; } }
 }
 
 /* ---------- panes the edge crosses ---------- */
@@ -283,6 +293,7 @@
 .observatory .ov .ov-wave { display: none; }
 .observatory .ov .ov-cross {
   & > *:not(.ov-terminator) { position: relative; }
+  & .ov-projected h2 { font-size: 20px; }
   & .ov-head { display: grid; grid-template-columns: var(--edge) 1fr; padding-bottom: 28px; }
   & .ov-measured { padding: 0 40px 0 var(--margin); }
   & .ov-measured h2 { margin-bottom: 26px; }
@@ -347,7 +358,7 @@
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
   & .ov-dock-labels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--sections, 5), 1fr); }
-  & a { display: grid; place-content: center; grid-auto-flow: column; border-radius: 99px; color: var(--ink); font-size: 15px; font-weight: 590; text-decoration: none; white-space: pre; transform: scale(var(--zoom, 1)); }
+  & a { display: grid; place-content: center; grid-auto-flow: column; border-radius: 99px; color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; white-space: pre; transform: scale(var(--zoom, 1)); }
   & a[aria-current] { font-weight: 700; }
   & a i { font-style: normal; transition: color .18s; }
   & a i.is-white { color: #fff; }
@@ -428,7 +439,7 @@
     & .ov-side { grid-area: side; }
     & .ov-stage { grid-area: stage; align-self: start; justify-self: center; width: min(100%, 100svh - 130px); }
     & .ov-figure { font-size: 14.5vw; }
-    & .ov-summary { grid-area: summary; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+    & .ov-summary { grid-area: summary; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 24px; }
     & .ov-summary :is(h2, .ov-meta) { grid-column: 1 / -1; }
     & .ov-summary button { align-self: start; }
   }

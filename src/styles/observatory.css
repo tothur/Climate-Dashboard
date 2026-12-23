@@ -13,7 +13,7 @@
   --radius-card: 12px; --radius: 12px;
 }
 [data-theme="dark"] {
-  --bg: #06050f; --panel: #2c2a5e; --text: #eeeefb; --muted: #bdbce4;
+  --bg: #06050f; --panel: #2c2a5e; --text: #eeeefb; --muted: #c8c7ec;
   --accent: #c5c4ee; --border: rgb(238 238 251 / .16); --surface-border: var(--border);
   --domain-temperature: #ff7a55; --domain-ocean: #8fa6ff; --domain-ice: #5cc8d6; --domain-forcing: #ffb454;
   --overview-page-bg: var(--bg); --overview-paper: var(--panel); --overview-paper-soft: #3d3b78;

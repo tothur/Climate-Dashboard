@@ -26,7 +26,6 @@
   & .ov-late { max-width: 52ch; margin-top: 10px; }
   & .ov-measured h3 { margin-top: auto; padding-top: 48px; }
   & .ov-projected { padding-top: clamp(232px, 17.5vw, 330px); }
-  & .ov-projected h2 { font-size: 19px; font-weight: 650; }
   & .ov-projected .ov-number { color: var(--hot-night); font-size: clamp(40px, 4.4vw, 76px); }
   & .ov-projected h3 { margin-top: 34px; }
 }
@@ -54,8 +53,8 @@
   & .ov-flow-value { font-weight: 650; }
   & .is-difference text { fill: var(--ink-2); }
   & .ov-flow .ov-flow-used { font-weight: 600; }
-  & .ov-flow .ov-flow-total { font-size: 34px; font-weight: 640; letter-spacing: -.03em; }
-  &.is-fit { & .ov-band { stroke-width: .75; } & .ov-ahead { stroke-width: 2.2; stroke-dasharray: 6 4; } & .ov-ahead.is-estimate { stroke-width: 2; stroke-dasharray: 1 5; } & .ov-flow text { font-size: 12.5px; } & .ov-flow .ov-flow-total { font-size: 19px; } }
+  & .ov-flow .ov-flow-total { font-size: 30px; font-weight: 640; letter-spacing: -.035em; }
+  &.is-fit { & .ov-band { stroke-width: .75; } & .ov-ahead { stroke-width: 2.2; stroke-dasharray: 6 4; } & .ov-ahead.is-estimate { stroke-width: 2; stroke-dasharray: 1 5; } & .ov-flow text { font-size: 12.5px; } & .ov-flow .ov-flow-total { font-size: 17px; } }
 }
 [data-theme="dark"] .observatory .ov .ov-chart.is-power .ov-band-label:not(.is-import) { fill: #17153a; }
 
@@ -88,7 +87,7 @@
   & button { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 20px 0 16px; border-radius: 99px; background: var(--ink); color: var(--day); font-size: 15px; font-weight: 600; white-space: nowrap; }
   & button svg { width: 14px; height: 14px; fill: currentColor; }
   & button > span { display: grid; & > span { grid-area: 1 / 1; } & > [aria-hidden] { visibility: hidden; } }
-  & p { white-space: nowrap; min-width: 9.5em; color: var(--ink-2); font-size: 15px; font-weight: 550; text-align: right; }
+  & p { white-space: nowrap; min-width: 9.5em; color: var(--ink-2); font-size: 15px; text-align: right; }
   & p b { color: var(--ink); font-weight: 650; }
   & .is-live b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--hot); }
   & input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; touch-action: pan-y; }
@@ -117,10 +116,10 @@
     position: relative; display: grid; align-items: end; height: clamp(220px, 24vw, 400px); margin-bottom: 12px; padding: 16px; border-radius: 18px; overflow: hidden;
     background: linear-gradient(0deg, var(--power-nuclear) var(--fill), var(--track) var(--fill));
   }
-  & strong { color: #fff; font-size: clamp(22px, 2.3vw, 38px); font-weight: 640; line-height: 1; letter-spacing: -.03em; }
+  & strong { color: #fff; font-size: clamp(20px, 2.1vw, 36px); font-weight: 640; line-height: 1; letter-spacing: -.035em; }
   & li > b { display: block; font-weight: 650; }
   & li > span { color: var(--ink-2); font-size: 14px; }
-  & strong small { font-size: .5em; letter-spacing: 0; }
+  & strong small { font-size: max(.45em, 13px); letter-spacing: 0; }
   & .is-stopped div { background: none; box-shadow: inset 0 0 0 2px var(--rule); }
 }
 [data-theme="dark"] .observatory .ov .ov-units strong { color: #17153a; }
@@ -149,6 +148,7 @@
   .observatory .ov .ov-flow-time { grid-template-columns: auto 1fr; column-gap: 12px; & input { grid-row: 2; grid-column: 1 / -1; } & p { min-width: 0; line-height: 1.3; } & p b { display: block; } & button { justify-self: start; padding: 0 16px 0 14px; } }
   .observatory .ov .ov-flows dl { grid-template-columns: 1fr 1fr; }
   .observatory .ov .ov-units { gap: 8px; }
-  .observatory .ov .ov-units div { padding: 12px 10px; height: 190px; }
-  .observatory .ov .ov-units strong small { display: block; margin-top: 4px; font-size: 13px; }
+  .observatory .ov .ov-units div { padding: 12px 9px; height: 190px; }
+  .observatory .ov .ov-units strong { font-size: 18px; }
+  .observatory .ov .ov-units strong small { display: block; margin-top: 4px; }
 }

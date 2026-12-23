@@ -307,12 +307,14 @@ function buildLineOption({
 
   const muted = (text: string) => `<span style="color:${TOOLTIP_MUTED};font-weight:400">${text}</span>`;
   const lastPoint = data.points[data.points.length - 1];
+  // The latest value stands to the right of the line's end; a long one needs more room.
+  const endRoom = 16 + formatTick(divergingRaw && rawInView.length ? rawInView[rawInView.length - 1][1] : lastPoint[1], decimals).length * (compact ? 8 : 8.6);
 
   return {
     animation: false,
     textStyle: { fontFamily: CHART_FONT },
     aria: { enabled: true },
-    grid: { left: compact ? 50 : 62, right: compact ? 60 : 76, top: 30, bottom: 34 },
+    grid: { left: compact ? 50 : 62, right: Math.max(compact ? 60 : 76, Math.round(endRoom)), top: 30, bottom: 34 },
     tooltip: {
       ...glassTooltip(palette.zero),
       formatter: (params: unknown) => {
@@ -350,7 +352,7 @@ function buildLineOption({
       axisTick: { show: false },
       splitLine: { show: false },
       minInterval: YEAR_MS,
-      axisLabel: { color: palette.ink2, fontSize, formatter: "{yyyy}", hideOverlap: true },
+      axisLabel: { color: palette.ink2, fontSize, customValues: yearTicks(xMin, xMax, compact ? 5 : 6), formatter: (time: number) => String(new Date(time).getUTCFullYear()), hideOverlap: true },
     },
     yAxis: {
       type: "value",
@@ -634,6 +636,18 @@ function buildAnnualBarsOption({
       },
     ],
   } as EChartsOption;
+}
+
+/** Years to name along a time axis: round ones, at most `most` of them. */
+export function yearTicks(from: number, to: number, most: number): number[] {
+  const [first, last] = [from, to].map((time) => new Date(time).getUTCFullYear());
+  const step = [1, 2, 5, 10, 20, 50].find((years) => (last - first) / years <= most) ?? 100;
+  const ticks: number[] = [];
+  for (let year = Math.ceil(first / step) * step; year <= last; year += step) {
+    const time = Date.UTC(year, 0, 1);
+    if (time >= from && time <= to) ticks.push(time);
+  }
+  return ticks;
 }
 
 /**

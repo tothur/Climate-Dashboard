@@ -16,13 +16,15 @@ interface SourcesPageProps {
   footer: PageFooterProps;
 }
 
+/** For searching: capitals do not matter, and CO₂ is found by typing CO2. */
+const plain = (text: string) => text.normalize("NFKC").toLocaleLowerCase();
 const DAYS_PER_MONTH = 30.44;
 const DAYS_PER_YEAR = 365.25;
 
 export function SourcesPage({ sources, notes, notesTitle, refreshed, mode, language, ready, footer }: SourcesPageProps) {
   const copy = sourcesCopy(language);
   const [query, setQuery] = useState("");
-  const needle = query.trim().toLocaleLowerCase();
+  const needle = plain(query.trim());
 
   const oneDecimal = new Intl.NumberFormat(language === "hu" ? "hu-HU" : "en-US", { maximumFractionDigits: 1 });
   const age = (days: number | null) =>
@@ -44,7 +46,7 @@ export function SourcesPage({ sources, notes, notesTitle, refreshed, mode, langu
   for (const source of sources) counts[source.tone] += 1;
   const late = sources.filter((source) => source.tone !== "fresh").sort((a, b) => overdue(b) - overdue(a));
   const found = sources.filter((source) =>
-    [source.title, source.provider, source.sectionTitle, ...source.charts.map((chart) => chart.label)].join(" ").toLocaleLowerCase().includes(needle)
+    plain([source.title, source.provider, source.sectionTitle, ...source.charts.map((chart) => chart.label)].join(" ")).includes(needle)
   );
   const topics = [...new Map(found.map((source) => [source.section, source.sectionTitle]))].map(([section, title]) => ({
     section,

@@ -30,7 +30,7 @@ interface RecordFrame {
   /** Years between labels. */
   every: number;
 }
-const WIDE_RECORD: RecordFrame = { left: 84, edge: RECORD_EDGE, base: 440, rise: 400, mark: 8, every: 20 };
+const WIDE_RECORD: RecordFrame = { left: 92, edge: RECORD_EDGE, base: 440, rise: 400, mark: 9, every: 20 };
 const narrowRecord = (width: number): RecordFrame => ({ left: 44, edge: width - 20, base: 262, rise: 240, mark: 5, every: width < 560 ? 40 : 20 });
 
 /** Where the outcomes are drawn: the scale's two ends, then the heights of its parts. */
@@ -51,6 +51,7 @@ interface RecordProps extends Shared {
   century: Century;
   yearEnd: OverviewYearEnd | null;
   estimate: YearEstimate | null;
+  dark: boolean;
 }
 
 /** The record and the outcomes: side by side, or on a narrow page two charts under each other. */
@@ -103,7 +104,7 @@ export function RecordChart({ narrow, ...props }: RecordProps & { narrow: number
   );
 }
 
-function recordModel({ century, estimate, words, format, unit }: RecordProps, frame: RecordFrame) {
+function recordModel({ century, estimate, words, format, unit, dark }: RecordProps, frame: RecordFrame) {
   const { observed, runningMean, firstYear, latest } = century.pathways;
   const complete = century.partialLatest ? observed.slice(0, -1) : observed;
   const mean = century.partialLatest ? runningMean.slice(0, -1) : runningMean;
@@ -115,7 +116,8 @@ function recordModel({ century, estimate, words, format, unit }: RecordProps, fr
   const low = Math.min(0, coolest - 0.08);
   const high = Math.max(warmest, estimate?.high ?? 0) + 0.16;
   const y = (value: number) => frame.base - ((value - low) / (high - low)) * frame.rise;
-  const color = (value: number) => heat((value - coolest) / (warmest - coolest || 1));
+  // The hottest reds are too dark to see on dark ground.
+  const color = (value: number) => heat(((value - coolest) / (warmest - coolest || 1)) * (dark ? 0.86 : 1));
   const years: number[] = [];
   // The last label leaves room for this year's own.
   for (let year = Math.ceil(firstYear / frame.every) * frame.every; year <= last - frame.every * 0.45; year += frame.every) years.push(year);
@@ -141,7 +143,7 @@ function recordModel({ century, estimate, words, format, unit }: RecordProps, fr
 }
 
 function RecordMarks({ model, yearEnd, copy, words, format }: RecordProps & { model: ReturnType<typeof recordModel> }) {
-  const { frame, complete, mean, slot, x, y, color, years, record } = model;
+  const { frame, complete, mean, x, y, color, years, record } = model;
   const { left, edge, base, mark } = frame;
   const wide = frame === WIDE_RECORD;
   const axisY = base + (wide ? 26 : 22);
@@ -159,12 +161,12 @@ function RecordMarks({ model, yearEnd, copy, words, format }: RecordProps & { mo
       {complete.map(([year, value]) => (
         <g key={year}>
           <line className="ov-stem" x1={x(year)} x2={x(year)} y1={y(value) + mark / 2} y2={base} />
-          <rect x={x(year) - slot * 0.42} y={y(value) - mark / 2} width={slot * 0.84} height={mark} fill={color(value)} />
+          <circle className="ov-year-dot" cx={x(year)} cy={y(value)} r={mark / 2} fill={color(value)} />
         </g>
       ))}
       <path d={linePath(mean.map(([year, value]) => [x(year), y(value)] as XY))} fill="none" style={{ stroke: "var(--ink)" }} strokeWidth={wide ? 3 : 2.2} strokeLinejoin="round" strokeLinecap="round" />
       {named ? (
-        <text className="ov-strong" x={x(named[0]) + (wide ? 26 : 12)} y={y(named[1]) + (wide ? 46 : 32)}>
+        <text className="ov-strong is-over" x={x(named[0]) + (wide ? 26 : 12)} y={y(named[1]) + (wide ? 46 : 32)}>
           {words.average}
         </text>
       ) : null}
@@ -226,12 +228,20 @@ function OutcomeMarks({ model, yearEnd, estimate, narrow, copy, format }: Shared
     <>
       <defs>
         <linearGradient id="ov-outcome-glow" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#e2381c" stopOpacity=".6" />
+          <stop offset="0" stopColor="#e2381c" stopOpacity=".55" />
           <stop offset="1" stopColor="#e2381c" stopOpacity="0" />
         </linearGradient>
+        <linearGradient id="ov-outcome-rise" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#fff" />
+        </linearGradient>
+        <mask id="ov-outcome-mask" maskContentUnits="objectBoundingBox">
+          <rect width="1" height="1" fill="url(#ov-outcome-rise)" />
+        </mask>
       </defs>
-      <rect x={record} y={top + 34} width={width - record} height={base - 4 - top - 34} fill="url(#ov-outcome-glow)" />
-      <rect className="ov-likely" x={x(estimate.low)} y={base - 4} width={Math.max(3, x(estimate.high) - x(estimate.low))} height={8} />
+      {/* Warmer than the record: it rises out of the ground and has no edges of its own. */}
+      <rect x={record} y={top} width={width - record} height={base - top} fill="url(#ov-outcome-glow)" mask="url(#ov-outcome-mask)" />
+      <rect className="ov-likely" x={x(estimate.low)} y={base - 4} width={Math.max(8, x(estimate.high) - x(estimate.low))} height={8} rx={4} />
       {ticks.map((value) => (
         <text key={value} className="ov-axis is-night" x={x(value)} y={base + (narrow ? 22 : 26)} textAnchor="middle">
           {format.number(value, 2, true)}
@@ -279,7 +289,7 @@ interface CenturyFrame {
   every: number;
   row: number;
 }
-const WIDE_CENTURY: CenturyFrame = { width: CHART_WIDTH, height: 510, left: 64, right: CENTURY_RIGHT, from: 1990, base: 470, rise: 440, every: 20, row: 22 };
+const WIDE_CENTURY: CenturyFrame = { width: CHART_WIDTH, height: 510, left: 82, right: CENTURY_RIGHT, from: 1990, base: 470, rise: 440, every: 20, row: 22 };
 /** The lines end in their values only: the coloured buttons above the chart name them. */
 const narrowCentury = (width: number): CenturyFrame => ({ width, height: 350, left: 32, right: width - 54, from: 1960, base: 312, rise: 286, every: width < 560 ? 40 : 20, row: 17 });
 const edgeOf = (frame: CenturyFrame, { latest, endYear }: Century["pathways"]) => frame.left + ((latest.year - frame.from) / (endYear - frame.from)) * (frame.right - frame.left);

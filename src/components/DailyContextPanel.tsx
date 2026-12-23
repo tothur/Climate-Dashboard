@@ -99,7 +99,7 @@ function copyFor(language: Language, direction: DailyContextRecordDirection, cad
     recordForDate: monthly ? "Record for this month" : "Record for this date",
     rankForDate: (rank: number, total: number) => `Rank ${rank} of ${total}`,
     annualRank: (rank: number) => (rank === 1 ? `${extreme} year on record` : `${englishOrdinal(rank)} ${extreme} year`),
-    vsNormal: "vs normal",
+    vsNormal: "vs. normal",
     recordOnDate: (day: string) => `${capitalize(extreme)} ${day} on record`,
     oppositeOnDate: (day: string) => `${capitalize(opposite)} ${day} on record`,
     rankedDay: (rank: number, total: number, day: string) => `${englishOrdinal(rank)} ${extreme} ${day} of ${total}`,

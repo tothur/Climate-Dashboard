@@ -142,7 +142,7 @@ export function ProjectionsPage({ yearEnd, estimate, century, tipping, measured,
             )}
           </div>
         </div>
-        {ready && century ? <RecordChart century={century} yearEnd={yearEnd} estimate={estimate} narrow={narrow} {...shared} /> : null}
+        {ready && century ? <RecordChart century={century} yearEnd={yearEnd} estimate={estimate} dark={dark} narrow={narrow} {...shared} /> : null}
         <div className="ov-exits">
           <button type="button" className="ov-link" onClick={onMonths}>
             {copy.monthly}
@@ -153,7 +153,7 @@ export function ProjectionsPage({ yearEnd, estimate, century, tipping, measured,
 
       {century && pathways && scenario && level != null ? (
         <section className="ov-pane ov-cross is-pathways" id="ov-pathways" style={{ "--edge": `${edge}%`, "--right": `${100 - percent(CENTURY_RIGHT)}%` } as CSSProperties}>
-          <Terminator from={percent(RECORD_EDGE)} to={edge} depth={22} lead={-1} />
+          <Terminator from={percent(RECORD_EDGE)} to={edge} depth={10} lead={0.6} />
           <div className="ov-head">
             <div className="ov-measured">
               <h2>{words.thisCentury}</h2>
