@@ -45,7 +45,17 @@
 }
 @media (max-width: 960px) {
   .observatory[data-view] { --ov-scroll-inset: 74px; }
-  .observatory[data-view] .mobile-app-bar { background: var(--day); border-color: transparent; }
+  /* Glass like the section scroller at the other end of the screen, as wide as the panes. */
+  .observatory[data-view] .mobile-app-bar {
+    --glass: linear-gradient(180deg, #ffffffd1, #f1f1fbb3 55%, #ffffffbf); --glass-edge: #17153a24; --glass-shade: #17153a52; --glass-rim: #fff; --glass-rim-low: #ffffff40;
+    top: 10px; box-sizing: border-box; min-height: 56px; margin: 10px 12px 0; padding: 5px 5px 5px 12px; border: 0; border-radius: 99px;
+    background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
+    box-shadow: 0 0 0 .5px var(--glass-edge), 0 18px 36px -18px var(--glass-shade), 0 4px 14px -6px var(--glass-edge), inset 0 1px 1px var(--glass-rim), inset 0 0 18px var(--glass-rim-low), inset 0 -8px 14px -10px var(--glass-rim);
+  }
+  [data-theme="dark"] .observatory[data-view] .mobile-app-bar {
+    --glass: linear-gradient(180deg, #454290b8, #2a285fc2 55%, #3b3880bd); --glass-edge: #ffffff26; --glass-shade: #000000b3; --glass-rim: #ffffff73; --glass-rim-low: #ffffff14;
+  }
+  .observatory[data-view] .mobile-brand { min-height: 46px; }
   .observatory[data-view] .mobile-app-bar :is(button, strong, small, span) { color: var(--ink); font-family: inherit; }
   .observatory[data-view] .mobile-app-bar small { font-size: 12px; }
   /* A finger needs more height than a mouse. */
@@ -376,6 +386,7 @@
   & .ov-drop { background: #ffffff26; box-shadow: 0 5px 14px -4px #00000080, inset 0 1px 6px #ffffff40, inset 0 -5px 9px -5px #ffffff59; }
 }
 @media (prefers-reduced-transparency: reduce) {
+  .observatory[data-view][data-view] .mobile-app-bar { background: var(--day); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .observatory .ov .ov-dock {
     & .ov-glass, &.has-lens .ov-glass { background: var(--day); -webkit-backdrop-filter: none; backdrop-filter: none; }
     & a i.is-white { color: var(--ink); }

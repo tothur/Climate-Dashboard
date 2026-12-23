@@ -1885,7 +1885,9 @@ export function App() {
     const measure = () => {
       const mobileBar = document.querySelector<HTMLElement>(".mobile-app-bar");
       const header = mobileBar && mobileBar.offsetHeight > 0 ? mobileBar : document.querySelector<HTMLElement>(".dashboard-sidebar");
-      document.documentElement.style.setProperty("--app-header-height", `${header?.offsetHeight ?? 0}px`);
+      // The phone's bar floats: the gap above it counts too.
+      const gap = header && header === mobileBar ? Number.parseFloat(getComputedStyle(header).top) || 0 : 0;
+      document.documentElement.style.setProperty("--app-header-height", `${(header?.offsetHeight ?? 0) + gap}px`);
     };
     measure();
     window.addEventListener("resize", measure);
