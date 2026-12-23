@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { localizeHungarianUnits, parseAiSummaryJson, sentenceCount, validateOpenAiSummaryText } from "./ai-summary-validation.mjs";
+import {
+  localizeHungarianUnits,
+  parseAiSummaryJson,
+  parseSummaryItems,
+  sentenceCount,
+  summaryFingerprint,
+  validateOpenAiSummaryText,
+} from "./ai-summary-validation.mjs";
 
 const warmChecks = [
   { key: "global_surface_temperature", tone: "record" },
@@ -105,9 +112,31 @@ test("a same-date record must be described as a record for the date", () => {
     "Global surface temperature was 14.93 °C on Nov 3, a record for the date in records since 1940.",
     "Global surface temperature hit 14.93 °C, the warmest Nov 3 on record since 1940.",
     "Global surface temperature was 14.93 °C on Nov 3, 0.08 °C below the same-date record.",
+    // Wording the model used in December 2026, which was rejected although it is correct.
+    "Global surface temperature reached 13.44 °C on Dec 16, the warmest for that date in records since 1940.",
+    "At 13.67 °C on Dec 8, it was the warmest Dec 8 in records since 1940.",
   ]) {
     assert.deepEqual(validate(detailEn).ok ? "ok" : validate(detailEn).reason, "ok");
   }
+});
+
+test("a published summary is recognised again only while its facts are unchanged", () => {
+  const published = JSON.parse(JSON.stringify(parseAiSummaryJson(chatGptAnswer(warmItems))));
+  const reread = { ...published, items: parseSummaryItems(published.items) };
+  assert.equal(validateOpenAiSummaryText(reread, warmChecks, anomalySignals, contextSignals).ok, true);
+  assert.equal(parseSummaryItems(undefined), null);
+  assert.equal(parseSummaryItems(warmItems.slice(0, 2)), null);
+
+  // The value that changes comes last: every fact has to count, not just the first few.
+  const facts = (value) => ({
+    series: {
+      global_surface_temperature: { latestDate: "2026-12-16", latestValue: 13.437 },
+      arctic_sea_ice_extent: { latestDate: "2026-12-21", latestValue: value },
+    },
+  });
+  assert.equal(summaryFingerprint(10, facts(11.608)), summaryFingerprint(10, facts(11.608)));
+  assert.notEqual(summaryFingerprint(10, facts(11.608)), summaryFingerprint(10, facts(11.609)));
+  assert.match(summaryFingerprint(10, facts(11.608)), /^10\./);
 });
 
 test("normal temperatures must be stated as not unusually high", () => {

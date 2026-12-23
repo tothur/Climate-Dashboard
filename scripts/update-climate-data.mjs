@@ -21,7 +21,13 @@ import {
   parseReanalyzerDailyAnomalyJson,
   parseReanalyzerDailyJson,
 } from "./source-parsers.mjs";
-import { isDailyRecordLeadSignal, parseAiSummaryJson, validateOpenAiSummaryText } from "./ai-summary-validation.mjs";
+import {
+  isDailyRecordLeadSignal,
+  parseAiSummaryJson,
+  parseSummaryItems,
+  summaryFingerprint,
+  validateOpenAiSummaryText,
+} from "./ai-summary-validation.mjs";
 import { loadSourceOrFallback, retainPreviousSeries } from "./update-resilience.mjs";
 import { latestTrailingMonthlyMean, trailingMonthlyMeanSeries } from "./series-stats.mjs";
 
@@ -578,6 +584,7 @@ async function loadPreviousAiSummary() {
       : [];
 
     return {
+      items: parseSummaryItems(aiSummary.items) ?? undefined,
       textEn,
       textHu: typeof aiSummary.textHu === "string" && aiSummary.textHu.trim().length > 0 ? aiSummary.textHu.trim() : null,
       generatedAtIso,
@@ -2077,7 +2084,7 @@ function buildAiSummaryFingerprint(summary, ensoOutlook) {
         }
       : null,
   };
-  return `${AI_SUMMARY_PROMPT_VERSION}.${Buffer.from(JSON.stringify(compact)).toString("base64url").slice(0, 62)}`;
+  return summaryFingerprint(AI_SUMMARY_PROMPT_VERSION, compact);
 }
 
 function aiSummaryModel(warnings) {
@@ -2194,14 +2201,9 @@ function buildLocalAiSummary({ fingerprint, generatedAtIso, temperatureChecks, a
   };
 }
 
-function shouldReusePreviousAiSummary(previousAiSummary, fingerprint, now = new Date()) {
-  if (!previousAiSummary) return false;
-  if (previousAiSummary.fingerprint === fingerprint) return true;
-  if (!previousAiSummary.fingerprint.startsWith(`${AI_SUMMARY_PROMPT_VERSION}.`)) return false;
-
-  const generated = new Date(previousAiSummary.generatedAtIso);
-  if (!Number.isFinite(generated.getTime())) return false;
-  return generated.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
+// Only a summary written from exactly the same facts is reused, so the text never lags behind the published values.
+function shouldReusePreviousAiSummary(previousAiSummary, fingerprint) {
+  return previousAiSummary?.fingerprint === fingerprint;
 }
 
 function extractResponseOutputText(responsePayload) {
@@ -2398,7 +2400,7 @@ async function buildDailyAiSummary({ summary, series, ensoOutlook, previousAiSum
   const hasOpenAiApiKey = Boolean(process.env.OPENAI_API_KEY?.trim());
   const model = aiSummaryModel(warnings);
 
-  if (shouldReusePreviousAiSummary(previousAiSummary, fingerprint, new Date(generatedAtIso))) {
+  if (shouldReusePreviousAiSummary(previousAiSummary, fingerprint)) {
     const previousValidation = validateOpenAiSummaryText(previousAiSummary, temperatureChecks, anomalySignals, contextSignals);
     const validatedPreviousSummary = previousValidation.ok ? previousValidation.summary : null;
     const canReusePreviousSummary =

@@ -1,6 +1,8 @@
 // Parsing and validation of the OpenAI daily climate summary, kept separate from the update script so it can be
 // unit-tested without running a data update.
 
+import { createHash } from "node:crypto";
+
 export const AI_SUMMARY_DISALLOWED_TEXT_PATTERN = /\brecord\s+lows?\b|\brecord\s+cold\b|\bcoldest\b|\bcooling\b/i;
 export const AI_SUMMARY_STALE_TEXT_PATTERN = /\bhistorical rank\b/i;
 export const AI_SUMMARY_BACKGROUND_SIGNAL_KEYS = new Set([
@@ -17,7 +19,7 @@ export const AI_SUMMARY_BACKGROUND_SIGNAL_KEYS = new Set([
 // or an extreme for such a signal has to carry one of these qualifiers.
 const RECORD_CLAIM_PATTERN = /\brecord\b|\b(?:warmest|hottest|highest|lowest|smallest)\b/i;
 const SAME_DATE_SCOPE_PATTERN =
-  /\bsame-date\b|\bfor (?:the|this) (?:date|day|time of year)\b|\bon this date\b|\bdaily record\b|\bfor [A-Z][a-z]{2,8}\.? \d{1,2}\b|\b[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)? (?:on record|in records|since)\b/;
+  /\bsame-date\b|\bfor (?:the|this|that) (?:date|day|time of year)\b|\bon (?:this|that) date\b|\bdaily record\b|\bfor [A-Z][a-z]{2,8}\.? \d{1,2}\b|\b[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)? (?:on record|in records|since)\b/;
 
 // A sentence ends at ., ! or ? followed by the end of the text or by whitespace and a capital letter (or opening
 // quote/parenthesis). Periods inside numbers and dates ("1.56 °C", "2026. okt. 4-én") and lower-case abbreviations
@@ -61,38 +63,54 @@ export function localizeHungarianUnits(text) {
   return text.replace(/\bmillion(?=\s*km)/g, "millió").replace(/\bbillion(?=\s*(?:t|tonna)\b)/g, "milliárd");
 }
 
+function parseSummaryItem(entry) {
+  if (!isRecord(entry)) return null;
+  const signalKey = typeof entry.signalKey === "string" ? entry.signalKey.trim() : "";
+  const tone = ["heat", "ice", "ocean", "signal"].includes(entry.tone) ? entry.tone : null;
+  const titleEn = typeof entry.titleEn === "string" ? entry.titleEn.trim() : "";
+  const detailEn = typeof entry.detailEn === "string" ? entry.detailEn.trim() : "";
+  const titleHu = typeof entry.titleHu === "string" ? entry.titleHu.trim() : "";
+  const detailHu = typeof entry.detailHu === "string" ? entry.detailHu.trim() : "";
+  if (
+    !signalKey ||
+    !tone ||
+    titleEn.length < 4 ||
+    titleEn.length > 52 ||
+    detailEn.length < 12 ||
+    detailEn.length > 120 ||
+    titleHu.length < 4 ||
+    titleHu.length > 60 ||
+    detailHu.length < 12 ||
+    detailHu.length > 140
+  ) {
+    return null;
+  }
+  return { signalKey, tone, titleEn, detailEn, titleHu: localizeHungarianUnits(titleHu), detailHu: localizeHungarianUnits(detailHu) };
+}
+
+/** The three items of an answer or of a published summary, or null when any of them is missing or malformed. */
+export function parseSummaryItems(entries) {
+  if (!Array.isArray(entries) || entries.length !== 3) return null;
+  const items = entries.map(parseSummaryItem);
+  return items.some((item) => item == null) ? null : items;
+}
+
+/**
+ * Identifies the facts a summary was written from. All of them are hashed, so any new date or value gives a new
+ * fingerprint and the summary is written again; the prompt version stays readable in front.
+ */
+export function summaryFingerprint(promptVersion, facts) {
+  return `${promptVersion}.${createHash("sha256").update(JSON.stringify(facts)).digest("base64url")}`;
+}
+
 export function parseAiSummaryJson(rawText) {
   const trimmed = String(rawText ?? "").trim();
   const jsonText = trimmed.startsWith("{") ? trimmed : trimmed.match(/\{[\s\S]*\}/)?.[0] ?? "";
   if (!jsonText) return null;
   try {
     const parsed = JSON.parse(jsonText);
-    if (!isRecord(parsed) || !Array.isArray(parsed.items) || parsed.items.length !== 3) return null;
-    const items = parsed.items.map((entry) => {
-      if (!isRecord(entry)) return null;
-      const signalKey = typeof entry.signalKey === "string" ? entry.signalKey.trim() : "";
-      const tone = ["heat", "ice", "ocean", "signal"].includes(entry.tone) ? entry.tone : null;
-      const titleEn = typeof entry.titleEn === "string" ? entry.titleEn.trim() : "";
-      const detailEn = typeof entry.detailEn === "string" ? entry.detailEn.trim() : "";
-      const titleHu = typeof entry.titleHu === "string" ? entry.titleHu.trim() : "";
-      const detailHu = typeof entry.detailHu === "string" ? entry.detailHu.trim() : "";
-      if (
-        !signalKey ||
-        !tone ||
-        titleEn.length < 4 ||
-        titleEn.length > 52 ||
-        detailEn.length < 12 ||
-        detailEn.length > 120 ||
-        titleHu.length < 4 ||
-        titleHu.length > 60 ||
-        detailHu.length < 12 ||
-        detailHu.length > 140
-      ) {
-        return null;
-      }
-      return { signalKey, tone, titleEn, detailEn, titleHu: localizeHungarianUnits(titleHu), detailHu: localizeHungarianUnits(detailHu) };
-    });
-    if (items.some((item) => item == null)) return null;
+    const items = isRecord(parsed) ? parseSummaryItems(parsed.items) : null;
+    if (!items) return null;
     const textEn = items.map((item) => `- ${item.detailEn}`).join("\n");
     const textHu = items.map((item) => `- ${item.detailHu}`).join("\n");
     return { items, textEn, textHu };
