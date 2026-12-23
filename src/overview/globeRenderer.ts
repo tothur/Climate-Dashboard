@@ -32,6 +32,9 @@ const REGIONS: Record<GlobeRegion, { box: [number, number, number, number]; look
   nino34: { box: [-5, 5, -145, 25], look: [-145, 4] },
 };
 
+/** The Maps page opens on the North Atlantic. */
+const MAPS_START = { lon: REGIONS.northAtlantic.look[0] * RAD, lat: REGIONS.northAtlantic.look[1] * RAD };
+
 const wrap = (angle: number) => ((((angle + Math.PI) % TWO_PI) + TWO_PI) % TWO_PI) - Math.PI;
 
 const common = (relief: number) => `#version 300 es
@@ -161,9 +164,10 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
   };
   /** The globe's centre and radius within the canvas, in CSS pixels. */
   const disc = { x: 0, y: 0, radius: 300 };
-  const now = { ...START, zoom: 0 };
+  const start = published ? MAPS_START : START;
+  const now = { ...start, zoom: 0 };
   /** Zoom is kept as a logarithm, so that steps feel even. */
-  const goal = { ...START, zoom: 0 };
+  const goal = { ...start, zoom: 0 };
   const radius = () => disc.radius * Math.exp(now.zoom);
   const touches = new Map<number, [number, number]>();
   let pinch = 0;

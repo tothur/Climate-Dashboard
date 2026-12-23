@@ -34,7 +34,7 @@ import { STRINGS } from "./strings";
 import { Overview } from "../overview/Overview";
 import type { OverviewData, OverviewMap, OverviewReading, OverviewStamp } from "../overview/model";
 import type { MapLayer } from "../overview/mapScale";
-import { MAP_PANES, type MapView } from "../pages/mapPanes";
+import { MAP_PANES, START_VIEWS, type MapView } from "../pages/mapPanes";
 import { groupByFeed, warningSeries, type SourceChart, type SourceEntry } from "../pages/sources";
 import { PageFooter } from "../pages/PageFooter";
 // The pages' styles load with the app, in this order: later ones build on earlier ones.
@@ -2532,7 +2532,7 @@ export function App() {
     }
   };
   /** How each map is shown. Kept here, so that it lasts while other pages are open. */
-  const [mapViews, setMapViews] = useState<Record<MapLayer, MapView>>({ air: { globe: false, anomaly: false }, ocean: { globe: false, anomaly: false } });
+  const [mapViews, setMapViews] = useState<Record<MapLayer, MapView>>(START_VIEWS);
   /** What to scroll to on the page being opened. */
   const pendingTarget = useRef<string | null>(null);
   const openMaps = (layer: MapLayer) => {

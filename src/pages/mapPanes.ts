@@ -8,3 +8,6 @@ export interface MapView {
   globe: boolean;
   anomaly: boolean;
 }
+
+/** Both maps open on the anomaly, on globes that show the North Atlantic. */
+export const START_VIEWS: Record<MapLayer, MapView> = { air: { globe: true, anomaly: true }, ocean: { globe: true, anomaly: true } };
