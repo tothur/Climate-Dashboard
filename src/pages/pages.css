@@ -19,17 +19,22 @@
 .observatory .ov .ov-maps { scroll-margin-top: var(--ov-scroll-inset, 0px);
   min-height: calc(100svh - 24px); display: flex; flex-direction: column; padding-top: 84px;
 
-  /* The map leaves its corners free: title and switch sit in them. */
-  & :is(.ov-pane-title, .ov-switch) { position: absolute; top: 96px; z-index: 2; margin: 0; }
-  & .ov-pane-title { left: var(--margin); padding: 0; font-size: clamp(38px, 4vw, 72px); }
-  & .ov-pane-title small { display: block; max-width: 11em; margin-top: .6em; color: var(--ink-2); font-size: 17px; font-stretch: normal; font-variation-settings: normal; font-weight: 600; line-height: 1.35; letter-spacing: 0; }
-  & .ov-switch { right: var(--margin); }
+  /* The map leaves its corners free: the title and the switches sit in them. */
+  & :is(.ov-maps-name, .ov-maps-shape) { position: absolute; top: 96px; z-index: 2; }
+  & .ov-maps-name { left: var(--margin); display: grid; justify-items: start; gap: 14px; }
+  & .ov-maps-shape { right: var(--margin); }
+  & .ov-pane-title { margin: 0; padding: 0; font-size: clamp(38px, 4vw, 72px); }
+  & .ov-switch { margin: 0; }
   & .ov-switch button { padding-inline: 18px; white-space: nowrap; }
+  & .ov-maps-name .ov-switch button { padding-inline: 15px; }
   & .ov-switch button:disabled { opacity: .45; cursor: default; }
 
   & :is(.ov-maps-stage, .ov-maps-single) { width: min(100% - 2 * var(--margin), max(560px, (100svh - 268px) * 1.649)); margin: 0 auto; }
   & .ov-maps-stage { position: relative; aspect-ratio: 1100 / 667; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
-  & .ov-maps-stage img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  & .ov-maps-stage img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .35s; }
+  & .ov-maps-stage img.is-off { opacity: 0; }
+  & .ov-maps-stage img.is-waiting { opacity: .35; }
+  & .ov-maps-scale.is-waiting { visibility: hidden; }
 
   /* The globe takes the flat map's height, and its own box ends at the globe's edge. */
   & .ov-maps-stage.is-globe { width: min(100% - 2 * var(--margin), max(340px, 100svh - 268px)); aspect-ratio: 1; cursor: default; touch-action: auto; }
@@ -57,7 +62,7 @@
   & .ov-maps-caption { padding-bottom: 28px; }
 }
 /* The site's navigation lies over the first map only. */
-.observatory .ov .ov-maps + .ov-maps { padding-top: 56px; & :is(.ov-pane-title, .ov-switch) { top: 56px; } }
+.observatory .ov .ov-maps + .ov-maps { padding-top: 56px; & :is(.ov-maps-name, .ov-maps-shape) { top: 56px; } }
 
 /* The untouched source image has no free corners, so it starts below the title. */
 .observatory .ov .ov-maps:has(.climate-map-original) { padding-top: 226px; }
@@ -120,17 +125,17 @@
 }
 
 /* ---------- narrower windows ---------- */
-@media (max-width: 1250px), (max-aspect-ratio: 3 / 2) {
+@media (max-width: 1250px), (max-aspect-ratio: 31 / 20) {
   .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) {
     padding-top: 140px;
 
-    & :is(.ov-pane-title, .ov-switch) { position: static; }
-    & .ov-pane-title { flex: 1 1 0; }
+    & :is(.ov-maps-name, .ov-maps-shape) { position: static; }
+    & .ov-maps-name { display: flex; align-items: center; gap: 24px; }
     & .ov-maps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 var(--margin) 20px; }
   }
   .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) + .ov-maps { padding-top: 44px; }
 }
-@media (min-width: 1251px) and (max-aspect-ratio: 3 / 2) {
+@media (min-width: 1251px) and (max-aspect-ratio: 31 / 20) {
   .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) { padding-top: 96px; }
 }
 @media (max-width: 1250px) {
@@ -153,7 +158,13 @@
   .observatory .ov .ov-maps {
     & .ov-maps-zoom button { width: 36px; height: 36px; }
     & .ov-switch button { padding-inline: 14px; }
+    & .ov-maps-scale h3 { font-size: clamp(12.5px, 3.5vw, 14px); letter-spacing: -.01em; }
     & .ov-maps-caption { flex-direction: column; }
+  }
+  /* What the map shows gets a row of its own, right over the map. */
+  .observatory .ov :is(.ov-maps, .ov-maps:has(.climate-map-original)) {
+    & .ov-maps-name { display: contents; }
+    & .ov-maps-name .ov-switch { order: 1; flex: 1 0 100%; }
   }
   .observatory .ov :is(.ov-sources-top .ov-sources-facts, .ov-methods > div) { grid-template-columns: 1fr; }
 }

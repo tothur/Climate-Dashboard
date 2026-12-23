@@ -4,9 +4,10 @@ import type { MapLayer } from "../overview/mapScale";
 const MAPS = {
   en: {
     title: "Maps",
-    dock: ["Air", "Anomaly", "Ocean", "Anomaly"],
+    dock: ["Air", "Ocean"],
     temperature: "Temperature",
     about: "about",
+    quantityLabel: "What the map shows",
     shapeLabel: "Shape of the map",
     flat: "Flat",
     globe: "Globe",
@@ -18,12 +19,13 @@ const MAPS = {
   },
   hu: {
     title: "Térképek",
-    dock: ["Levegő", "Anomália", "Óceán", "Anomália"],
+    dock: ["Levegő", "Óceán"],
     temperature: "Hőmérséklet",
     about: "kb.",
+    quantityLabel: "Mit mutat a térkép",
     shapeLabel: "A térkép formája",
-    flat: "Síktérkép",
-    globe: "Földgömb",
+    flat: "Sík",
+    globe: "Gömb",
     globeLabel: (map: string, date: string) => `Forgatható földgömb: ${map}, ${date}. Húzással vagy a nyílbillentyűkkel forgatható, a plusz és mínusz billentyűvel nagyítható.`,
     zoom: "Nagyítás",
     zoomIn: "Nagyítás",

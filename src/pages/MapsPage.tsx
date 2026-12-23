@@ -11,7 +11,7 @@ import { SectionDock } from "../overview/SectionDock";
 import { Stamp } from "../overview/Stamp";
 import { hideTip, showTip, TooltipLayer } from "../overview/tooltip";
 import { mapsCopy } from "./copy";
-import { MAP_PANES, type MapPaneKey } from "./mapPanes";
+import { MAP_PANES, type MapView } from "./mapPanes";
 import { MapsGlobe } from "./MapsGlobe";
 import { PageFooter, type PageFooterProps } from "./PageFooter";
 
@@ -19,21 +19,19 @@ const SOURCE_PAGE = "https://climatereanalyzer.org/wx/todays-weather/";
 const MAP_WIDTH = 1100;
 const MAP_HEIGHT = MAP_ROWS[1] - MAP_ROWS[0];
 
-/** The page's maps: for each layer the temperature, then how far it is from normal. */
-const PANES: Array<{ key: MapPaneKey; layer: MapLayer; anomaly: boolean }> = [
-  { key: "air", layer: "air", anomaly: false },
-  { key: "airAnomaly", layer: "air", anomaly: true },
-  { key: "ocean", layer: "ocean", anomaly: false },
-  { key: "oceanAnomaly", layer: "ocean", anomaly: true },
-];
+const LAYERS: MapLayer[] = ["air", "ocean"];
+const SECTIONS = LAYERS.map((layer) => MAP_PANES[layer]);
 
-const SECTIONS = PANES.map(({ key }) => MAP_PANES[key]);
+/** What one pane switches between: the temperature, and how far it is from normal. */
+interface MapPair {
+  temperature: OverviewMap | null;
+  anomaly: OverviewMap | null;
+}
 
 interface MapsPageProps {
-  maps: Record<MapPaneKey, OverviewMap | null>;
-  /** Which maps are on a globe instead of flat. */
-  globes: Record<MapPaneKey, boolean>;
-  onGlobes: (globes: Record<MapPaneKey, boolean>) => void;
+  maps: Record<MapLayer, MapPair>;
+  views: Record<MapLayer, MapView>;
+  onViews: (views: Record<MapLayer, MapView>) => void;
   language: Language;
   dark: boolean;
   ready: boolean;
@@ -50,7 +48,6 @@ function useMapValues(kind: MapLayer | "anomaly", url: string): MapReading | "fa
   const [values, setValues] = useState<MapReading | "failed" | null>(null);
   useEffect(() => {
     let active = true;
-    hideTip();
     setValues(null);
     if (url) {
       loadMap(url, kind).then(
@@ -68,7 +65,14 @@ function useMapValues(kind: MapLayer | "anomaly", url: string): MapReading | "fa
   return values;
 }
 
-/** True once an element is within a screen of being seen: four maps at once are a lot of work for a phone. */
+/** One published map: its picture and the temperatures behind it, once it is wanted. */
+function useMapSource(map: OverviewMap | null, kind: MapLayer | "anomaly", wanted: boolean) {
+  const { url, processed, unavailable } = useClimateMap(map?.urls ?? [], !wanted);
+  const read = useMapValues(kind, processed ? url : "");
+  return { map, processed, unavailable, read, settled: wanted && (unavailable || processed === null || read !== null) };
+}
+
+/** True once an element is within a screen of being seen: every map at once is a lot of work for a phone. */
 function useNear(target: RefObject<HTMLElement>): boolean {
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -80,21 +84,19 @@ function useNear(target: RefObject<HTMLElement>): boolean {
   return near;
 }
 
-export function MapsPage({ maps, globes, onGlobes, language, dark, ready, formatDate, mapUnavailable, footer }: MapsPageProps) {
+export function MapsPage({ maps, views, onViews, language, dark, ready, formatDate, mapUnavailable, footer }: MapsPageProps) {
   const copy = mapsCopy(language);
   const words = overviewCopy(language);
   return (
     <div className="ov">
       <h1 className="visually-hidden">{copy.title}</h1>
-      {PANES.map(({ key, layer, anomaly }) => (
+      {LAYERS.map((layer) => (
         <MapPane
-          key={key}
-          id={MAP_PANES[key]}
+          key={layer}
           layer={layer}
-          anomaly={anomaly}
-          map={maps[key]}
-          globe={globes[key]}
-          onGlobe={(globe) => onGlobes({ ...globes, [key]: globe })}
+          maps={maps[layer]}
+          view={views[layer]}
+          onView={(view) => onViews({ ...views, [layer]: view })}
           language={language}
           ready={ready}
           formatDate={formatDate}
@@ -109,23 +111,34 @@ export function MapsPage({ maps, globes, onGlobes, language, dark, ready, format
 }
 
 interface MapPaneProps extends Pick<MapsPageProps, "language" | "ready" | "formatDate" | "mapUnavailable"> {
-  id: string;
   layer: MapLayer;
-  anomaly: boolean;
-  map: OverviewMap | null;
-  globe: boolean;
-  onGlobe: (globe: boolean) => void;
+  maps: MapPair;
+  view: MapView;
+  onView: (view: MapView) => void;
 }
 
-/** One map, flat or on a globe. */
-function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, formatDate, mapUnavailable }: MapPaneProps) {
+/** The temperature or its anomaly, flat or on a globe. */
+function MapPane({ layer, maps, view, onView, language, ready, formatDate, mapUnavailable }: MapPaneProps) {
   const copy = mapsCopy(language);
   const words = overviewCopy(language);
   const format = useMemo(() => overviewFormat(language, formatDate), [language]);
   const pane = useRef<HTMLElement>(null);
   const near = useNear(pane);
-  const { url, processed, unavailable } = useClimateMap(map?.urls ?? [], !ready || !near);
-  const read = useMapValues(anomaly ? "anomaly" : layer, processed ? url : "");
+  const { globe, anomaly } = view;
+  // The map in view comes first. The other follows, so that switching is immediate.
+  const [settled, setSettled] = useState(false);
+  const wanted = ready && near;
+  const temperatures = useMapSource(maps.temperature, layer, wanted && (!anomaly || settled));
+  const anomalies = useMapSource(maps.anomaly, "anomaly", wanted && (anomaly || settled));
+  const shown = anomaly ? anomalies : temperatures;
+  const { map, processed, unavailable, read } = shown;
+  useEffect(() => {
+    if (shown.settled) setSettled(true);
+  }, [shown.settled]);
+  // Until the map switched to has loaded, the other keeps its place, dimmed.
+  const other = anomaly ? temperatures : anomalies;
+  const waiting = processed === undefined && Boolean(other.processed);
+  const scale = processed ? shown : waiting ? other : null;
   const quantity = anomaly ? words.anomaly : copy.temperature;
   const values = read === "failed" ? null : read;
   const stage = useRef<HTMLDivElement>(null);
@@ -144,6 +157,11 @@ function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, for
     const value = anomaly ? bandLabel(layer, bandAt(position), words, format.number) : `${copy.about} ${format.number(temperatureAt(layer, position), 0)} °C`;
     showTip(x, y, { title: place, rows: [{ color: colorOf(values, position), label: quantity, value }] });
   };
+  const show = (change: Partial<MapView>) => {
+    hideTip();
+    if (change.anomaly !== undefined) setSettled(true);
+    onView({ ...view, ...change });
+  };
   const readFlat = (event: PointerEvent<HTMLDivElement>) => {
     const box = stage.current?.getBoundingClientRect();
     if (!box) return;
@@ -156,16 +174,19 @@ function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, for
   };
 
   return (
-    <section className="ov-pane ov-maps" id={id} ref={pane}>
+    <section className="ov-pane ov-maps" id={MAP_PANES[layer]} ref={pane}>
       <div className="ov-maps-head">
-        <h2 className="ov-pane-title">
-          {words[layer]}
-          <small>
-            {quantity}
-            {anomaly && map?.baseline ? ` ${map.baseline}` : null}
-          </small>
-        </h2>
-        <div className="ov-switch" role="group" aria-label={`${copy.shapeLabel}: ${words[layer]}, ${quantity}`}>
+        <div className="ov-maps-name">
+          <h2 className="ov-pane-title">{words[layer]}</h2>
+          <div className="ov-switch" role="group" aria-label={`${copy.quantityLabel}: ${words[layer]}`}>
+            {[false, true].map((option) => (
+              <button type="button" key={String(option)} aria-pressed={anomaly === option} onClick={() => show({ anomaly: option })}>
+                {option ? words.anomaly : copy.temperature}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="ov-switch ov-maps-shape" role="group" aria-label={`${copy.shapeLabel}: ${words[layer]}`}>
           {[false, true].map((option) => (
             <button
               type="button"
@@ -173,10 +194,7 @@ function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, for
               aria-pressed={onGlobeNow === option}
               disabled={option && globeFailed}
               title={option && globeFailed ? words.noGlobe : undefined}
-              onClick={() => {
-                hideTip();
-                onGlobe(option);
-              }}
+              onClick={() => show({ globe: option })}
             >
               {option ? copy.globe : copy.flat}
             </button>
@@ -192,15 +210,26 @@ function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, for
           onPick={(pick, x, y) => (pick ? showValue(pick.lon, pick.lat, x, y) : hideTip())}
           onFailed={() => setNoWebGl(true)}
         />
-      ) : processed ? (
+      ) : scale ? (
         <div
           className="ov-maps-stage"
+          aria-busy={waiting}
           ref={stage}
           onPointerMove={readFlat}
           onPointerDown={readFlat}
           onPointerLeave={(event) => event.pointerType === "mouse" && hideTip()}
         >
-          <img src={processed.mapUrl} alt={map?.alt ?? ""} draggable={false} />
+          {[temperatures, anomalies].map((source, i) =>
+            source.processed ? (
+              <img
+                key={i}
+                src={source.processed.mapUrl}
+                className={source !== scale ? "is-off" : waiting ? "is-waiting" : undefined}
+                alt={source === scale ? (source.map?.alt ?? "") : ""}
+                draggable={false}
+              />
+            ) : null
+          )}
         </div>
       ) : (
         <div className="ov-maps-single">
@@ -214,10 +243,13 @@ function MapPane({ id, layer, anomaly, map, globe, onGlobe, language, ready, for
         </div>
       )}
 
-      {processed ? (
-        <div className="ov-maps-scale">
-          <h3>{quantity}, °C</h3>
-          <ClimateMapScale processed={processed} scaleTicks={map?.scaleTicks} />
+      {scale?.processed ? (
+        <div className={`ov-maps-scale${waiting ? " is-waiting" : ""}`}>
+          <h3>
+            {quantity}
+            {anomaly && map?.baseline ? ` ${map.baseline}` : null}, °C
+          </h3>
+          <ClimateMapScale processed={scale.processed} scaleTicks={scale.map?.scaleTicks} />
         </div>
       ) : null}
 
