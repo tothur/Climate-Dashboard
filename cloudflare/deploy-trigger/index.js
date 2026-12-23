@@ -1,6 +1,7 @@
 /**
- * Cloudflare Worker that starts the "Deploy GitHub Pages" workflow every five
- * minutes, so the Energy system page gets a fresh MAVIR snapshot on time.
+ * Cloudflare Worker that starts the "Deploy GitHub Pages" workflow every ten
+ * minutes, so the Energy system page gets a fresh MAVIR snapshot on time
+ * (MAVIR's figures are for quarter hours, so more often would gain nothing).
  * GitHub's own schedule for frequent cron jobs is best effort and can skip
  * hours; a workflow_dispatch from here starts within seconds.
  *
@@ -25,15 +26,18 @@ function githubHeaders(token) {
   };
 }
 
-async function activeRunCount(fetcher, base, headers) {
-  let total = 0;
-  for (const status of ["queued", "in_progress"]) {
-    const response = await fetcher(`${base}/runs?status=${status}&per_page=1`, { headers, signal: AbortSignal.timeout(20_000) });
-    if (!response.ok) throw new Error(`Listing ${status} runs failed: HTTP ${response.status}`);
-    const body = await response.json();
-    total += Number(body.total_count) || 0;
-  }
-  return total;
+/** The workflow stops a build after 20 minutes, so an older run that still counts as unfinished is a leftover. */
+const RUN_LIMIT_MS = 30 * 60_000;
+
+/**
+ * Whether a recent run is still under way. This reads the runs themselves: the count GitHub gives for
+ * `?status=in_progress` can lag behind and report runs that finished long ago, which would block every dispatch.
+ */
+async function activeRun(fetcher, base, headers, now) {
+  const response = await fetcher(`${base}/runs?per_page=10`, { headers, signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error(`Listing runs failed: HTTP ${response.status} · ${(await response.text()).slice(0, 200)}`);
+  const { workflow_runs: runs = [] } = await response.json();
+  return runs.find((run) => run.status !== "completed" && now - Date.parse(run.run_started_at ?? run.created_at) < RUN_LIMIT_MS);
 }
 
 export async function dispatchDeploy(env, options = {}) {
@@ -47,8 +51,8 @@ export async function dispatchDeploy(env, options = {}) {
 
   // A run that is already queued or deploying will publish fresh data; a new
   // dispatch would only cancel it (the workflow's concurrency group).
-  const active = await activeRunCount(fetcher, base, headers);
-  if (active > 0) return { status: "skipped", reason: "run_active", active };
+  const active = await activeRun(fetcher, base, headers, options.now ?? Date.now());
+  if (active) return { status: "skipped", reason: "run_active", run: active.id, runStatus: active.status };
 
   const response = await fetcher(`${base}/dispatches`, {
     method: "POST",

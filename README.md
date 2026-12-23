@@ -194,7 +194,7 @@ The Energy system page reads `public/data/energy/hungary-latest.json`, written b
 
 The snapshot is not committed on every refresh. Instead `.github/workflows/deploy-pages.yml` refreshes it before each build, in a `continue-on-error` step, so a MAVIR failure never blocks the climate deployment; the snapshot already on the site (`ENERGY_PUBLISHED_URL`) is published again, or the last committed one if that cannot be read, and the page marks it as lagging or stale. Open pages re-read the snapshot every minute.
 
-GitHub's own 5-minute schedule on that workflow is best effort and can skip hours, so a Cloudflare Worker (`cloudflare/deploy-trigger/`) starts the workflow every five minutes through `workflow_dispatch`, skipping a beat when a run is already queued or deploying. One-time setup:
+GitHub's own 5-minute schedule on that workflow is best effort and can skip hours, so a Cloudflare Worker (`cloudflare/deploy-trigger/`) starts the workflow every ten minutes through `workflow_dispatch`, skipping a beat when a run is already queued or deploying. One-time setup:
 
 1. Create a fine-grained GitHub token for this repository only, with **Actions: Read and write** permission.
 2. Log in to Cloudflare: `npx wrangler@4 login`

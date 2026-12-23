@@ -26,19 +26,34 @@ test("Cloudflare cron dispatches the Pages workflow when no run is active", asyn
   assert.deepEqual(JSON.parse(dispatch.options.body), { ref: "main" });
 });
 
-test("Cloudflare cron skips the dispatch while a run is queued or deploying", async () => {
-  let dispatched = false;
+/** Answers the run list with these runs and records whether a dispatch followed. */
+function github(runs) {
+  const seen = { dispatched: false };
   const fetcher = async (url) => {
-    if (String(url).includes("status=in_progress")) return json({ total_count: 1 });
-    if (String(url).includes("/runs?")) return json({ total_count: 0 });
-    dispatched = true;
+    if (String(url).includes("/runs?")) return json({ total_count: 2, workflow_runs: runs });
+    seen.dispatched = true;
     return new Response(null, { status: 204 });
   };
+  return { seen, fetcher };
+}
+const now = Date.parse("2026-12-23T10:00:00Z");
+const run = (status, startedAt) => ({ id: 1, status, created_at: startedAt, run_started_at: startedAt });
 
-  const result = await dispatchDeploy(env, { fetcher });
+test("Cloudflare cron skips the dispatch while a run is queued or deploying", async () => {
+  for (const status of ["queued", "pending", "in_progress"]) {
+    const { seen, fetcher } = github([run(status, "2026-12-23T09:59:00Z"), run("completed", "2026-12-23T09:50:00Z")]);
+    const result = await dispatchDeploy(env, { fetcher, now });
+    assert.equal(result.status, "skipped");
+    assert.equal(seen.dispatched, false);
+  }
+});
 
-  assert.equal(result.status, "skipped");
-  assert.equal(dispatched, false);
+test("finished and long abandoned runs never block the Cloudflare cron", async () => {
+  // GitHub's own count says two runs are active; the runs themselves say otherwise.
+  const { seen, fetcher } = github([run("completed", "2026-12-23T09:50:00Z"), run("queued", "2026-12-22T09:00:00Z")]);
+  const result = await dispatchDeploy(env, { fetcher, now });
+  assert.equal(result.status, "dispatched");
+  assert.equal(seen.dispatched, true);
 });
 
 test("Cloudflare cron reports a rejected dispatch", async () => {
