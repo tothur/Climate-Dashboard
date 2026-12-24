@@ -17,7 +17,6 @@ const RAD = Math.PI / 180;
 const TWO_PI = Math.PI * 2;
 /** How far the strongest anomalies stand out from the sphere, as a share of its radius. */
 const RELIEF = 0.035;
-const START = { lon: -100 * RAD, lat: 28 * RAD };
 const MAX_LAT = 86 * RAD;
 export const MAX_ZOOM = 4;
 /** A touch that moves less than this is a tap, and keeps the value it shows. */
@@ -32,8 +31,8 @@ const REGIONS: Record<GlobeRegion, { box: [number, number, number, number]; look
   nino34: { box: [-5, 5, -145, 25], look: [-145, 4] },
 };
 
-/** The Maps page opens on the North Atlantic. */
-const MAPS_START = { lon: REGIONS.northAtlantic.look[0] * RAD, lat: REGIONS.northAtlantic.look[1] * RAD };
+/** Every globe opens on the North Atlantic, and stays there until someone moves it. */
+const START = { lon: REGIONS.northAtlantic.look[0] * RAD, lat: REGIONS.northAtlantic.look[1] * RAD };
 
 const wrap = (angle: number) => ((((angle + Math.PI) % TWO_PI) + TWO_PI) % TWO_PI) - Math.PI;
 
@@ -164,10 +163,9 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
   };
   /** The globe's centre and radius within the canvas, in CSS pixels. */
   const disc = { x: 0, y: 0, radius: 300 };
-  const start = published ? MAPS_START : START;
-  const now = { ...start, zoom: 0 };
+  const now = { ...START, zoom: 0 };
   /** Zoom is kept as a logarithm, so that steps feel even. */
-  const goal = { ...start, zoom: 0 };
+  const goal = { ...START, zoom: 0 };
   const radius = () => disc.radius * Math.exp(now.zoom);
   const touches = new Map<number, [number, number]>();
   let pinch = 0;
@@ -179,8 +177,6 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
   let bandAmount = 0;
   let drag: { id: number; x: number; y: number; t: number; travel: number } | null = null;
   let velocity = [0, 0];
-  // On the Maps page people read places, which should hold still.
-  let spinning = !calm && !published;
   let visible = true;
   let dirty = true;
   let ratio = 1;
@@ -351,14 +347,11 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     const dt = Math.min((time - last) / 1000, 0.05);
     last = time;
     if (!visible || gl.isContextLost()) return;
-    if (!drag) {
-      if (spinning && !region) goal.lon += dt * 0.07;
-      if (Math.abs(velocity[0]) + Math.abs(velocity[1]) > 1e-4) {
-        goal.lon += velocity[0] * dt;
-        goal.lat = limitLat(goal.lat + velocity[1] * dt);
-        const friction = Math.exp(-dt * 3);
-        velocity = velocity.map((v) => v * friction);
-      }
+    if (!drag && Math.abs(velocity[0]) + Math.abs(velocity[1]) > 1e-4) {
+      goal.lon += velocity[0] * dt;
+      goal.lat = limitLat(goal.lat + velocity[1] * dt);
+      const friction = Math.exp(-dt * 3);
+      velocity = velocity.map((v) => v * friction);
     }
     const ease = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate));
     let moving = 0;
@@ -430,7 +423,6 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     }
     if (drag && drag.id !== event.pointerId) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, travel: 0 };
-    spinning = false;
     velocity = [0, 0];
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add("is-held");
@@ -510,7 +502,6 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
     const step = turn[event.key];
     if (!step) return;
     event.preventDefault();
-    spinning = false;
     if (published) onHover(null, 0, 0);
     const share = Math.exp(-goal.zoom);
     goal.lon += step[0] * share;
@@ -579,7 +570,6 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
       velocity = [0, 0];
       dirty = true;
       if (!next) return;
-      spinning = false;
       const { box, look } = REGIONS[next];
       regionBox = box.map((degrees) => degrees * RAD);
       goal.lon = now.lon + wrap(look[0] * RAD - now.lon);
