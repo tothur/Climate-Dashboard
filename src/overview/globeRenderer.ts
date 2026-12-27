@@ -467,6 +467,9 @@ export function createGlobe({ canvas, stage, onHover, published }: GlobeOptions)
   let holding = false;
   const onTouchStart = (event: TouchEvent) => {
     holding = [...event.touches].some((touch) => pick(touch) != null);
+    // Otherwise Safari takes a finger that rests before turning the globe for a long press, and selects the page's text.
+    // The Maps page needs the double tap that this would also stop; its styles alone rule out selecting.
+    if (holding && !published && event.cancelable) event.preventDefault();
   };
   const onTouchMove = (event: TouchEvent) => {
     if (holding && event.cancelable) event.preventDefault();

@@ -101,7 +101,7 @@
 .observatory .ov .ov-hero {
   height: clamp(760px, calc(100svh - 24px), 1060px);
 
-  & canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .6s; }
+  & canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; opacity: 0; transition: opacity .6s; }
   & canvas.is-ready { opacity: 1; }
   & canvas.is-off { cursor: default; }
   & canvas.is-held { cursor: grabbing; }
